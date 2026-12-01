@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: MIT */
+/* Base layer: page defaults, focus ring, motion and the state variants components share. */
+
+/* Radix state attributes as named variants (no arbitrary `data-[...]` values in components). */
+@custom-variant state-open (&[data-state="open"]);
+@custom-variant state-closed (&[data-state="closed"]);
+@custom-variant state-checked (&[data-state="checked"]);
+@custom-variant state-unchecked (&[data-state="unchecked"]);
+@custom-variant state-active (&[data-state="active"]);
+@custom-variant state-selected (&[data-selected="true"]);
+@custom-variant state-highlighted (&[data-highlighted]);
+@custom-variant state-disabled (&[data-disabled]);
+@custom-variant current-page (&[aria-current="page"]);
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    /* Reserve the scrollbar's width so pages with and without scrolling are laid out alike. */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    line-height: var(--text-md--line-height);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+  }
+
+  /* One focus ring everywhere: 2 px accent, 2 px offset. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-text);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  /* No double-tap zoom: quick taps on steppers and checkboxes stay taps. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* Unlayered, so it beats every layered utility without !important. */
+/* Colour and opacity transitions, the only animated properties besides overlay entry. */
+@utility transition-fast {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Position, size and layer changes of a widget in the layout editor and on the home screen grid. */
+@utility transition-layout {
+  transition-property: left, top, width, height;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+}
+
+/* A widget on the home screen grid from `sm` (`--c`, `--r`: first column and row, `--w`, `--h`: cells). */
+@utility placed {
+  @variant sm {
+    grid-column: var(--c) / span var(--w);
+    grid-row: var(--r) / span var(--h);
+  }
+}
+
+/* Rows that scroll sideways without a visible scrollbar (the section strip). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * With the section strip, the top bar and the strip cover the top of the page on the phone: scroll
+ * targets (including the router's scroll to a new page) end up below them.
+ */
+html:has([data-section-strip]) {
+  @variant max-md {
+    scroll-padding-top: calc(var(--spacing) * 18 + var(--spacing-control) + 1px);
+  }
+}
+
+/* Bottom inset of notched phones, for bars fixed to the screen bottom. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Top inset of notched phones plus the usual padding, for headers of full-screen overlays. */
+@utility pt-safe-3 {
+  padding-top: calc(var(--spacing) * 3 + env(safe-area-inset-top));
+}
+
+@utility pb-safe-3 {
+  padding-bottom: calc(var(--spacing) * 3 + env(safe-area-inset-bottom));
+}
+
+/* Toasts on the phone sit just above the tab bar. */
+@utility bottom-toast {
+  bottom: calc(var(--spacing) * 16 + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
+
+/* Number inputs without the native spin buttons (the app renders its own steppers). */
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+}

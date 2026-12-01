@@ -1,0 +1,87 @@
+{
+  "tenant": {
+    "title": "Kiosk-Ansicht",
+    "description": "So sieht der Startbildschirm im Kiosk aus. Neue Zugänge starten mit dieser Ansicht, bis sie unter Mein Profil eine eigene Übersicht speichern. Die eigenen Übersichten ändern sich dadurch nicht."
+  },
+  "personalSourcePersonal": "Du nutzt deine eigene Übersicht.",
+  "personalSourceTenant": "Du siehst noch die Kiosk-Ansicht der Wohnung. Sobald du speicherst, bekommst du eine eigene Übersicht, die unabhängig davon bleibt.",
+  "itemsTitle": "Startbildschirm",
+  "itemsEmpty": "Noch keine Widgets. Füge das erste hinzu.",
+  "remove": "{name} entfernen",
+  "drag": "{name} verschieben",
+  "resize": "Größe von {name} ändern",
+  "inactive": "ausgeschaltet",
+  "kiosk": {
+    "title": "Kiosk",
+    "description": "Darstellung auf dem Gerät im Flur.",
+    "theme": "Farbschema",
+    "themes": {
+      "auto": "Automatisch",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "darkFrom": "Dunkel ab",
+    "darkTo": "Dunkel bis",
+    "darkHelp": "Gilt im Farbschema „Automatisch“, in Ortszeit der Wohnung."
+  },
+  "save": "Speichern",
+  "discard": "Änderungen verwerfen",
+  "saved": "Übersicht gespeichert",
+  "saveFailed": "Die Übersicht konnte nicht gespeichert werden",
+  "reset": "Auf Standard zurücksetzen",
+  "resetDone": "Übersicht zurückgesetzt",
+  "resetFailed": "Zurücksetzen fehlgeschlagen",
+  "resetConfirm": {
+    "title": "Eigene Übersicht zurücksetzen?",
+    "description": "Danach siehst du wieder die Übersicht der Wohnung.",
+    "confirm": "Zurücksetzen"
+  },
+  "dnd": {
+    "instructions": "Leertaste drücken, um das Widget aufzunehmen. Mit den Pfeiltasten in freie Felder verschieben, mit der Leertaste ablegen, mit Escape abbrechen.",
+    "start": "{name} aufgenommen.",
+    "end": "{name} abgelegt.",
+    "cancel": "Verschieben von {name} abgebrochen."
+  },
+  "size": {
+    "label": "Größe",
+    "1x1": "1 × 1",
+    "2x1": "2 × 1",
+    "3x1": "3 × 1",
+    "4x1": "4 × 1",
+    "1x2": "1 × 2",
+    "2x2": "2 × 2",
+    "3x2": "3 × 2",
+    "4x2": "4 × 2"
+  },
+  "home": {
+    "open": "{name} öffnen",
+    "back": "Zurück"
+  },
+  "itemsHint": "Halte ein Widget gedrückt und setze es an eine freie Stelle. Größe und Entfernen findest du am Widget.",
+  "phoneHint": {
+    "tenant": "Am Handy änderst du Reihenfolge und Größe. Tablet und Kiosk haben vier Spalten, dort kann die Anordnung anders aussehen. Eine neue Reihenfolge ordnet die Widgets dort Zeile für Zeile neu, frei gelassene Felder fallen weg.",
+    "personal": "Am Handy änderst du Reihenfolge und Größe. Tablet und Computer haben vier Spalten, dort kann die Anordnung anders aussehen. Eine neue Reihenfolge ordnet die Widgets dort Zeile für Zeile neu, frei gelassene Felder fallen weg."
+  },
+  "listLabel": "Widgets in Reihenfolge",
+  "moveUp": "{name} nach oben",
+  "moveDown": "{name} nach unten",
+  "addWidget": "Widget hinzufügen",
+  "gridLabel": "Startbildschirm",
+  "gallery": {
+    "title": "Widget hinzufügen",
+    "description": "Wähle ein Modul. Die Größe kannst du danach ändern.",
+    "close": "Schließen",
+    "empty": "Alle verfügbaren Module sind schon dabei.",
+    "new": "neu",
+    "add": "{name} hinzufügen"
+  },
+  "modules": {
+    "title": "Module",
+    "empty": "Noch keine Module in dieser Wohnung."
+  },
+  "module": {
+    "back": "Heute",
+    "fallbackTitle": "Modul",
+    "unavailable": "Dieses Modul gibt es nicht oder es ist ausgeschaltet."
+  }
+}

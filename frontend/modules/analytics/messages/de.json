@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "name": "Auswertung",
+    "description": "Wer wie viel geputzt hat und wann. Braucht einen Putzplan und einen Kalender."
+  },
+  "config": {
+    "sections": {
+      "label": "Auswertungen",
+      "help": "Was gezeigt wird. Mit den Pfeilen änderst du die Reihenfolge.",
+      "items": {
+        "label": "Auswertung",
+        "options": {
+          "participation": "Beteiligung je Mitbewohner",
+          "tasks": "Erledigungsquote je Aufgabe",
+          "hours": "Erledigungen nach Uhrzeit",
+          "delay": "Verspätung in der Putz-Woche"
+        }
+      },
+      "none": "Schalte mindestens eine Auswertung ein.",
+      "up": "{name} nach oben",
+      "down": "{name} nach unten"
+    },
+    "default_period": {
+      "label": "Zeitraum beim Öffnen",
+      "options": {
+        "since_move_in": "Seit letztem Mieterwechsel",
+        "month": "Letzter Monat",
+        "quarter": "Letzte 3 Monate",
+        "half_year": "Letzte 6 Monate",
+        "year": "Letztes Jahr",
+        "all": "Gesamte Zeit"
+      },
+      "help": "Der Zeitraum, mit dem die Auswertung startet. In der Ansicht lässt er sich jederzeit ändern."
+    }
+  },
+  "period": {
+    "since_move_in": "Seit letztem Mieterwechsel",
+    "month": "Letzter Monat",
+    "quarter": "Letzte 3 Monate",
+    "half_year": "Letzte 6 Monate",
+    "year": "Letztes Jahr",
+    "all": "Gesamte Zeit"
+  },
+  "widget": {
+    "period": "Zeitraum",
+    "range": "{from} bis {to}",
+    "requires": "Die Auswertung braucht einen Putzplan und einen Kalender. Die Verwaltung legt sie an.",
+    "stale": "Der Stand konnte nicht aktualisiert werden.",
+    "noData": "In diesem Zeitraum gibt es noch nichts auszuwerten.",
+    "doneOf": "{done}/{assigned} erledigt",
+    "absent": "{days} abwesend",
+    "completions": "{count, plural, one {# Erledigung} other {# Erledigungen}}"
+  },
+  "participation": {
+    "title": "Beteiligung je Mitbewohner",
+    "moved": "ausgezogen"
+  },
+  "tasks": {
+    "title": "Erledigungsquote je Aufgabe",
+    "absences": "Abwesenheiten berücksichtigen"
+  },
+  "hours": {
+    "heading": "Erledigungen nach Uhrzeit",
+    "hint": "Häufigkeit je Stunde, 0–23 Uhr",
+    "chart": "Erledigungen je Stunde des Tages",
+    "cell": "{hour} Uhr: {count}"
+  },
+  "delay": {
+    "heading": "Verspätung in der Putz-Woche",
+    "hint": "Tag 1–{days} ist die Putz-Woche, danach folgt die Zeit zum Nachholen.",
+    "chart": "Erledigungen je Tag seit Rundenbeginn",
+    "cell": "Tag {day}: {count}"
+  },
+  "tile": {
+    "unknown": "Auswertung nicht erreichbar",
+    "none": "Noch nichts auszuwerten.",
+    "caption": "erledigt",
+    "summary": "{quota} % erledigt · {period}",
+    "periods": {
+      "since_move_in": "seit Einzug",
+      "month": "letzter Monat",
+      "quarter": "3 Monate",
+      "half_year": "6 Monate",
+      "year": "letztes Jahr",
+      "all": "gesamt"
+    },
+    "share": "{done} von {assigned}"
+  },
+  "errors": {
+    "analytics_requirement_missing": "Die Auswertung braucht einen Putzplan und einen Kalender.",
+    "requires_chores": "Es gibt noch keinen Putzplan.",
+    "requires_calendar": "Es gibt noch keinen Kalender."
+  }
+}

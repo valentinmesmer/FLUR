@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "name": "Einkaufsliste (Bring!)",
+    "description": "Die Einkaufsliste der Wohnung bei Bring!."
+  },
+  "widget": {
+    "empty": "Die Liste ist leer.",
+    "add": "Artikel hinzufügen",
+    "buy": "{name} als gekauft markieren",
+    "bought": "{name} ist gekauft.",
+    "undo": "Rückgängig",
+    "restore": "Zurück auf die Liste",
+    "recently": "Zuletzt gekauft",
+    "editSpecification": "Angaben zu {name} bearbeiten"
+  },
+  "dialog": {
+    "addTitle": "Artikel hinzufügen",
+    "addAction": "Hinzufügen",
+    "editTitle": "Angaben bearbeiten",
+    "editAction": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "tags": {
+    "label": "Angaben",
+    "help": "Zum Beispiel 1 kg oder bio. Jede Angabe steht für sich.",
+    "input": "Angabe",
+    "placeholder": "z. B. 1 kg oder bio",
+    "add": "Angabe hinzufügen",
+    "remove": "Angabe {tag} entfernen",
+    "comma": "Eine Angabe darf kein Komma enthalten."
+  },
+  "form": {
+    "name": "Artikel",
+    "nameRequired": "Gib einen Namen für den Artikel ein.",
+    "email": "E-Mail-Adresse",
+    "emailHelp": "Das Konto bei Bring!.",
+    "list": "Liste",
+    "listHelp": "Die Liste, die FLUR anzeigt.",
+    "loadLists": "Listen laden",
+    "loading": "Die Listen werden geladen …",
+    "noLists": "Dieses Konto hat keine Listen.",
+    "chosen": "Gewählt: {name}",
+    "noneChosen": "Noch keine Liste gewählt.",
+    "showRecently": "Zuletzt gekauft anzeigen"
+  },
+  "errors": {
+    "bring_auth_failed": "Bring! hat die Anmeldung abgelehnt. Prüfe die E-Mail-Adresse und das Passwort des Moduls."
+  },
+  "tile": {
+    "unknown": "Liste nicht erreichbar",
+    "empty": "Nichts zu kaufen.",
+    "toBuy": "Artikel zu kaufen",
+    "summary": "{count} Artikel"
+  },
+  "secrets": {
+    "password": {
+      "label": "Passwort",
+      "help": "Das Passwort des Bring!-Kontos. Es steht nicht in der Konfiguration."
+    }
+  }
+}

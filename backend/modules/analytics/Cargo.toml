@@ -1,0 +1,30 @@
+[package]
+name = "flur-module-analytics"
+description = "FLUR module type `analytics`: evaluations of the cleaning plan and the calendar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+flur-module-api.workspace = true
+axum.workspace = true
+chrono.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+rstest.workspace = true
+serde_norway.workspace = true
+tokio.workspace = true
+tower.workspace = true

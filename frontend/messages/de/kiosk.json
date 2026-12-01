@@ -1,0 +1,18 @@
+{
+  "pair": {
+    "title": "Gerät koppeln",
+    "description": "Gib den Code ein, den ein Admin der WG unter Verwaltung > Geräte erzeugt hat.",
+    "codeLabel": "Kopplungscode",
+    "codeHelp": "8 Zeichen. Du kannst den Code auch einfügen.",
+    "charLabel": "Zeichen {index} von {total}",
+    "submit": "Koppeln",
+    "after": "Danach zeigt dieses Gerät die Ansicht der WG, ohne Anmeldung."
+  },
+  "shell": {
+    "offline": "Keine Verbindung. Angezeigt werden die letzten Daten."
+  },
+  "view": {
+    "empty": "Auf diesem Gerät ist noch nichts zu sehen. Ein Admin richtet die Ansicht unter Verwaltung > Kiosk-Ansicht ein.",
+    "stale": "Stand der letzten Aktualisierung. Das Gerät holt die Daten neu, sobald die Verbindung steht."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "name": "Putzplan",
+    "description": "Aufgaben für die Wohnung, die reihum an die Bewohner gehen."
+  },
+  "widget": {
+    "current": "Diese Runde",
+    "previous": "Vergangene Runde",
+    "next": "Kommende Runde",
+    "planned": "Vorschau, kann sich noch ändern",
+    "goPrevious": "Vorherige Runde",
+    "goNext": "Nächste Runde",
+    "goCurrent": "Zur aktuellen Runde",
+    "range": "{from} bis {to}",
+    "catchUpUntil": "Nachholen bis {date}",
+    "empty": "Der Putzplan ist noch leer. Die Verwaltung legt die Aufgaben an.",
+    "nothingDue": "In dieser Runde ist nichts zu tun.",
+    "stale": "Der Stand konnte nicht aktualisiert werden.",
+    "doTask": "{name} als erledigt markieren",
+    "undoTask": "{name} wieder auf offen setzen",
+    "doneOn": "Erledigt {date}",
+    "doneLate": "Nachgeholt {date}",
+    "statusCatchUp": "Nachholen",
+    "statusMissed": "Verpasst"
+  },
+  "tile": {
+    "unknown": "Putzplan nicht erreichbar",
+    "allDone": "Alles erledigt.",
+    "none": "Keine Aufgaben.",
+    "open": "Aufgaben offen",
+    "summary": "{count} offen"
+  },
+  "weekday": {
+    "monday": "Montag",
+    "tuesday": "Dienstag",
+    "wednesday": "Mittwoch",
+    "thursday": "Donnerstag",
+    "friday": "Freitag",
+    "saturday": "Samstag",
+    "sunday": "Sonntag"
+  },
+  "errors": {
+    "chores_already_done": "Diese Aufgabe ist schon erledigt.",
+    "chores_not_done": "Diese Aufgabe ist nicht als erledigt markiert.",
+    "chores_not_started": "Diese Runde hat noch nicht begonnen.",
+    "chores_window_closed": "Die Runde und die Zeit zum Nachputzen sind vorbei."
+  },
+  "task": {
+    "name": "Aufgabe",
+    "description": "Beschreibung",
+    "every": "Alle … Runden",
+    "everyHelp": "„Alle … Runden“: 1 = jede Runde, 2 = jede zweite Runde.",
+    "remove": "{name} entfernen"
+  },
+  "form": {
+    "rhythm": "Rhythmus",
+    "startWeekday": "Wechsel am",
+    "lengthDays": "Tage pro Runde",
+    "previewWeeks": "Eine Runde: {start} bis {end}.",
+    "previewDays": "Eine Runde: {days} Tage.",
+    "rhythmHelp": "Änderungen am Rhythmus gelten ab der nächsten Runde. Die laufende und alle früheren Runden bleiben unverändert.",
+    "catchUp": "Nachholen erlauben",
+    "catchUpHelp": "Nicht geschaffte Aufgaben können nach der Runde noch erledigt werden.",
+    "catchUpDays": "Tage zum Nachholen",
+    "tasks": "Aufgaben",
+    "add": "Aufgabe hinzufügen",
+    "tasksPerPerson": "Aufgaben pro Person",
+    "tasksPerPersonHelp": "Pro Runde. Was nicht passt, kommt in der nächsten Runde dran.",
+    "noTasks": "Noch keine Aufgaben."
+  }
+}

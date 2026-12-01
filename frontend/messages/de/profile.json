@@ -1,0 +1,27 @@
+{
+  "title": "Mein Profil",
+  "noResident": "Du bist noch keiner Bewohner:in dieser Wohnung zugeordnet. Die Verwaltung kann dich verknüpfen.",
+  "account": {
+    "title": "Konto",
+    "description": "Diese Angaben kommen von deinem Anmeldekonto und lassen sich hier nicht ändern.",
+    "name": "Name",
+    "email": "E-Mail",
+    "notSet": "Nicht angegeben"
+  },
+  "resident": {
+    "title": "Meine Daten",
+    "description": "Vorname, Nachname und Einzug ändert die Verwaltung.",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "entry": "Einzug",
+    "nickname": "Spitzname",
+    "nicknameHelp": "Wird in der Wohnung statt des Vornamens angezeigt.",
+    "birthDate": "Geburtstag",
+    "save": "Speichern",
+    "saved": "Profil gespeichert"
+  },
+  "view": {
+    "title": "Meine Übersicht",
+    "description": "Passe an, welche Module du siehst. Sie gilt nur für dich und ist getrennt von der Kiosk-Ansicht. Solange du keine speicherst, siehst du die Kiosk-Ansicht."
+  }
+}

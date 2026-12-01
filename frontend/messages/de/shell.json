@@ -1,0 +1,40 @@
+{
+  "skipToContent": "Zum Inhalt springen",
+  "home": "FLUR Startseite",
+  "toAccount": "Zu meinen Wohnungen",
+  "unknownTenant": "Diese Wohnung gibt es nicht, oder du hast keinen Zugang.",
+  "nav": {
+    "label": "Hauptnavigation",
+    "today": "Heute",
+    "modules": "Module",
+    "profile": "Profil",
+    "admin": "Verwaltung",
+    "flats": "Meine Wohnungen",
+    "platform": "Plattform",
+    "flat": "Wohnung",
+    "sections": "Bereiche"
+  },
+  "userMenu": {
+    "title": "Konto",
+    "open": "Kontomenü von {name}",
+    "anonymous": "Unbekannt",
+    "account": "Meine Wohnungen",
+    "signOut": "Abmelden",
+    "sourceCode": "Quellcode",
+    "platform": "Plattform"
+  },
+  "tenantHome": {
+    "placeholder": "Die Übersicht deiner Wohnung folgt hier."
+  },
+  "flatSwitcher": {
+    "title": "Wohnung wechseln",
+    "open": "{name} – Wohnung wechseln"
+  },
+  "install": {
+    "title": "FLUR als App",
+    "prompt": "Mit eigenem Icon auf dem Startbildschirm und ohne Browserleiste.",
+    "install": "Installieren",
+    "ios": "Tippe auf <share></share> Teilen und dann auf <strong>Zum Home-Bildschirm</strong>.",
+    "dismiss": "Hinweis ausblenden"
+  }
+}

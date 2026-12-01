@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Conventional Commits and sign-off. Installed by support/scripts/install-git-hooks.sh.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+exec bun "$root/support/scripts/check-commit-msg.ts" "$1"

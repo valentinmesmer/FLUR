@@ -1,0 +1,73 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/module-api",
+  "crates/core",
+  "crates/server",
+  "modules/clock",
+  "modules/mvg",
+  "modules/transit",
+  "modules/bring",
+  "modules/chores",
+  "modules/calendar",
+  "modules/expenses",
+  "modules/analytics",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/valentinmesmer/FLUR"
+rust-version = "1.87"
+
+[workspace.dependencies]
+# internal
+flur-module-api = { path = "crates/module-api" }
+flur-core = { path = "crates/core" }
+
+# approved external dependencies (T01)
+anyhow = "1"
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "matched-path", "original-uri"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = "0.10"
+insta = { version = "1", features = ["json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rstest = { version = "0.28", default-features = false }
+schemars = { version = "1", features = ["uuid1", "chrono04"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "migrate", "macros", "json", "tls-rustls-ring-webpki"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "signal", "net", "time"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["request-id", "trace", "propagate-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+utoipa = { version = "6", features = ["uuid", "chrono"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# approved external dependencies (T04)
+base64 = "0.22"
+jsonwebtoken = { version = "11", features = ["rust_crypto"] }
+rand = "0.10"
+sha2 = "0.10"
+
+# approved external dependencies (T09)
+futures = "0.3"
+redis = { version = "1.2", default-features = false, features = ["tokio-comp", "connection-manager", "script"] }
+
+# approved external dependencies (T12)
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+
+# approved external dependencies (dev only; ADR-005 keeps YAML out of the runtime)
+serde_norway = "0.9"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"

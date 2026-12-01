@@ -1,0 +1,30 @@
+[package]
+name = "flur-module-chores"
+description = "FLUR module type `chores`: cleaning plan with rotating tasks, rounds of N days and catch-up"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+flur-module-api.workspace = true
+axum.workspace = true
+chrono.workspace = true
+schemars.workspace = true
+serde.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+serde_json.workspace = true
+rstest.workspace = true
+serde_norway.workspace = true
+tokio.workspace = true
+tower.workspace = true

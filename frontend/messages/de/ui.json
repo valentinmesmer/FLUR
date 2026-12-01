@@ -1,0 +1,284 @@
+{
+  "common": {
+    "close": "Schließen",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen"
+  },
+  "datePicker": {
+    "placeholder": "Datum wählen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "chooseYear": "Jahr wählen",
+    "clear": "Datum entfernen"
+  },
+  "brand": {
+    "wordmark": "FLUR"
+  },
+  "panel": {
+    "collapse": "Bereich einklappen",
+    "expand": "Bereich ausklappen"
+  },
+  "toast": {
+    "region": "Meldungen",
+    "dismiss": "Meldung schließen"
+  },
+  "state": {
+    "stale": "Die Daten sind möglicherweise veraltet."
+  },
+  "dataTable": {
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {page} von {pages}",
+    "range": "{from}–{to} von {total}",
+    "sortAscending": "Aufsteigend sortieren nach {column}",
+    "sortDescending": "Absteigend sortieren nach {column}"
+  },
+  "dev": {
+    "title": "Komponentenkatalog",
+    "description": "Alle Bausteine von FLUR in allen Varianten und Zuständen.",
+    "settings": {
+      "label": "Darstellung",
+      "theme": "Farbschema",
+      "themeLight": "Hell",
+      "themeDark": "Dunkel",
+      "themeSystem": "System",
+      "scale": "Größe",
+      "scaleDefault": "Standard",
+      "scaleKiosk": "Kiosk"
+    },
+    "sections": {
+      "colors": "Farben",
+      "typography": "Typografie",
+      "buttons": "Schaltflächen",
+      "forms": "Formularfelder",
+      "tabs": "Tabs",
+      "panels": "Panel, Liste und Badge",
+      "overlays": "Dialog, Sheet und Toast",
+      "states": "Zustände",
+      "tiles": "Kachel-Bausteine",
+      "people": "Initialen",
+      "table": "Tabelle",
+      "navigation": "Kopfzeile und Navigation",
+      "code": "Code-Editor"
+    },
+    "colors": {
+      "surfaces": "Flächen",
+      "accent": "Text, Akzent und Status",
+      "categories": "Kategorien"
+    },
+    "typography": {
+      "pageTitle": "Seitentitel",
+      "panelTitle": "Panel-Titel",
+      "body": "Fließtext in normaler Größe mit gutem Zeilenabstand.",
+      "secondary": "Sekundärer Text und Tabellenzellen.",
+      "meta": "Meta-Angaben und Bildunterschriften.",
+      "numbers": "Zahlen: 07:45 · 12.11.2026 · 1.234",
+      "mono": "flur-instance-0042",
+      "key": "Kennzahl 23",
+      "clock": "07:45"
+    },
+    "buttons": {
+      "primary": "Speichern",
+      "secondary": "Abbrechen",
+      "ghost": "Mehr anzeigen",
+      "danger": "Löschen",
+      "disabled": "Gesperrt",
+      "large": "Abhaken",
+      "iconLabel": "Einstellungen öffnen",
+      "linkLabel": "Zur Übersicht",
+      "stepperTitle": "Diese Runde",
+      "stepperDescription": "Mo., 30.11. bis So., 06.12.",
+      "stepperPrevious": "Zurück",
+      "stepperNext": "Weiter",
+      "stepperReset": "Zur aktuellen Runde"
+    },
+    "forms": {
+      "name": "Name",
+      "nameHelp": "So sehen dich die anderen.",
+      "namePlaceholder": "Vor- und Nachname",
+      "email": "E-Mail-Adresse",
+      "emailError": "Die Adresse ist ungültig. Prüfe sie auf Tippfehler.",
+      "note": "Notiz",
+      "noteHelp": "Optional, höchstens 200 Zeichen.",
+      "disabled": "Gesperrtes Feld",
+      "room": "Zimmer",
+      "roomPlaceholder": "Zimmer wählen",
+      "roomOne": "Zimmer 1",
+      "roomTwo": "Zimmer 2",
+      "roomThree": "Zimmer 3",
+      "date": "Datum",
+      "time": "Uhrzeit",
+      "checkbox": "Ich habe die Hausordnung gelesen",
+      "switch": "Erinnerungen per E-Mail",
+      "radio": "Rhythmus",
+      "weekly": "Wöchentlich",
+      "biweekly": "Alle zwei Wochen",
+      "monthly": "Monatlich",
+      "monthlyHelp": "Am ersten Tag des Monats."
+    },
+    "tabs": {
+      "form": "Formular",
+      "yaml": "YAML",
+      "formBody": "Die Konfiguration als Formular.",
+      "yamlBody": "Die Konfiguration als Text.",
+      "label": "Ansicht der Konfiguration"
+    },
+    "panels": {
+      "title": "Aufgabenplan",
+      "action": "Alle ansehen",
+      "collapsible": "Einkaufsliste",
+      "collapsed": "Vorräte",
+      "listLabel": "Aufgaben dieser Woche",
+      "rowOwn": "Wäsche waschen",
+      "rowOwnMeta": "heute",
+      "rowPlain": "Müll rausbringen",
+      "rowPlainMeta": "morgen",
+      "rowOverdue": "Küche wischen",
+      "rowInteractive": "Altglas wegbringen",
+      "rowInteractiveMeta": "Samstag",
+      "rowSecondary": "Zuletzt von Jonas erledigt",
+      "badgeOverdue": "Überfällig",
+      "badgeDelayed": "5 Minuten später",
+      "badgeCancelled": "Fällt aus",
+      "badgeNeutral": "Pausiert"
+    },
+    "overlays": {
+      "openDialog": "Dialog öffnen",
+      "openConfirm": "Löschen bestätigen",
+      "openSheet": "Sheet öffnen",
+      "showToast": "Meldung zeigen",
+      "showUndoToast": "Meldung mit Rückgängig",
+      "showErrorToast": "Fehlermeldung zeigen",
+      "dialogTitle": "Einladung senden",
+      "dialogDescription": "Die Person bekommt einen Link per E-Mail.",
+      "dialogBody": "Der Link ist sieben Tage gültig.",
+      "send": "Einladen",
+      "confirmTitle": "Gemeinschaftsraum löschen",
+      "confirmDescription": "Alle Buchungen in diesem Raum werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirmObject": "Gemeinschaftsraum Erdgeschoss",
+      "confirmAction": "Raum löschen",
+      "sheetTitle": "Zimmer bearbeiten",
+      "sheetDescription": "Änderungen gelten sofort für alle Mitbewohner.",
+      "sheetBody": "Hier stehen die Felder des Zimmers.",
+      "toastSaved": "Gespeichert",
+      "toastRemoved": "Aufgabe gelöscht",
+      "toastUndo": "Rückgängig",
+      "toastErrorTitle": "Bring! hat die Anmeldung abgelehnt",
+      "toastErrorBody": "Prüfe das Passwort des Moduls."
+    },
+    "states": {
+      "emptyTitle": "Leer",
+      "empty": "Noch keine Einkäufe auf der Liste.",
+      "emptyAction": "Artikel hinzufügen",
+      "errorTitle": "Fehler",
+      "error": "Die Abfahrten konnten nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.",
+      "staleTitle": "Veraltet",
+      "stale": "Letzter Stand von 07:40",
+      "staleBody": "U3 Richtung Moosach, 4 Minuten",
+      "loadingTitle": "Lädt"
+    },
+    "tiles": {
+      "label": "Einkaufsliste",
+      "labelSized": "Einkaufsliste {size}",
+      "figureCaption": "Artikel zu kaufen",
+      "summary": "{count} Artikel",
+      "secondary": "1 Stück",
+      "message": "Nichts zu kaufen.",
+      "groups": ["Obst", "Backen", "Vorrat"],
+      "clock": "Uhr",
+      "clockTime": "07:45",
+      "clockCaption": "Montag, 16. November",
+      "clockFact": "KW 47",
+      "items": [
+        "Apfel",
+        "Brot",
+        "Butter",
+        "Eier",
+        "Hafermilch",
+        "Joghurt",
+        "Käse",
+        "Mehl",
+        "Nudeln",
+        "Reis",
+        "Tomaten",
+        "Zucker"
+      ],
+      "calendarSized": "Kalender {size}",
+      "calendarSummary": "{count} heute",
+      "calendarGroups": ["Heute", "Morgen", "Nächste Tage"],
+      "calendarEntries": [
+        {
+          "group": 0,
+          "primary": "Müll rausbringen",
+          "secondary": "Jonas"
+        },
+        {
+          "group": 0,
+          "primary": "Geburtstag Anna"
+        },
+        {
+          "group": 0,
+          "primary": "Heizung ablesen",
+          "secondary": "Lea"
+        },
+        {
+          "group": 1,
+          "lead": "morgen",
+          "primary": "Glas wegbringen",
+          "secondary": "Anna"
+        },
+        {
+          "group": 1,
+          "lead": "morgen",
+          "primary": "Handwerker Bad"
+        },
+        {
+          "group": 2,
+          "lead": "Do",
+          "primary": "WG-Abend"
+        },
+        {
+          "group": 2,
+          "lead": "Sa",
+          "primary": "Lea verreist"
+        }
+      ]
+    },
+    "people": {
+      "anna": "Anna Meier",
+      "jean": "Jean-Luc Picard",
+      "single": "Madonna"
+    },
+    "table": {
+      "label": "Mitglieder",
+      "staleLabel": "Mitglieder (veraltet)",
+      "loadingLabel": "Mitglieder (lädt)",
+      "emptyLabel": "Mitglieder (leer)",
+      "errorLabel": "Mitglieder (Fehler)",
+      "name": "Name",
+      "role": "Rolle",
+      "joined": "Beigetreten",
+      "admin": "Admin",
+      "member": "Mitglied",
+      "empty": "Noch keine Mitglieder. Lade jemanden ein.",
+      "invite": "Einladen",
+      "error": "Die Mitglieder konnten nicht geladen werden.",
+      "actions": "Aktionen",
+      "edit": "{name} bearbeiten"
+    },
+    "nav": {
+      "label": "Hauptnavigation",
+      "dashboard": "Übersicht",
+      "members": "Mitglieder",
+      "settings": "Einstellungen",
+      "pageTitle": "Mitglieder",
+      "pageDescription": "Wer in der WG wohnt und was er darf.",
+      "pageAction": "Mitglied einladen",
+      "back": "Zurück"
+    },
+    "code": {
+      "label": "YAML-Beispiel",
+      "note": "Monaco mit FLUR-Theme; nur auf dieser Seite geladen."
+    }
+  }
+}

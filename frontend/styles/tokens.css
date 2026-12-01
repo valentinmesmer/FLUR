@@ -1,0 +1,235 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * FLUR design tokens. Frozen contract (design-system.md): components and modules use only these.
+ *
+ * Light values live in `@theme`; dark values override the same variables, either explicitly
+ * (`[data-theme="dark"]`) or through the system setting (`prefers-color-scheme`) unless the
+ * light theme is forced. The kiosk scale (`[data-scale="kiosk"]`) steps the type scale and the
+ * control size up. The two dark blocks must stay identical (checked by styles/tokens.test.ts).
+ */
+
+@theme static {
+  /* Reset Tailwind defaults so only FLUR tokens generate utilities. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+  --breakpoint-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  /* Colour: paper and ink */
+  --color-bg: #f4f2ed;
+  --color-surface: #fbfaf7;
+  --color-surface-sunken: #ece9e2;
+  --color-border: #dcd7cc;
+  --color-border-strong: #bfb8aa;
+  --color-text: #1d1c1a;
+  --color-text-muted: #615d55;
+  --color-accent: #2f6b4f;
+  --color-accent-contrast: #ffffff;
+  --color-accent-soft: #e2ede6;
+  --color-warning: #8f5b00;
+  --color-danger: #b3261e;
+
+  /* Category palette (user-selectable in module configs) */
+  --color-category-slate-fg: #3f4a55;
+  --color-category-slate-bg: #e4e8ec;
+  --color-category-green-fg: #2d5e3e;
+  --color-category-green-bg: #e0ebe2;
+  --color-category-teal-fg: #1f5b5b;
+  --color-category-teal-bg: #dceaea;
+  --color-category-blue-fg: #2c4f7a;
+  --color-category-blue-bg: #e0e8f2;
+  --color-category-violet-fg: #54407a;
+  --color-category-violet-bg: #e8e3f1;
+  --color-category-rose-fg: #8a3347;
+  --color-category-rose-bg: #f3e1e5;
+  --color-category-amber-fg: #7a4f00;
+  --color-category-amber-bg: #f5e8cc;
+  --color-category-brown-fg: #66452b;
+  --color-category-brown-bg: #ebe2d8;
+
+  /* Typography */
+  --font-sans:
+    var(--font-atkinson-next), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.5rem;
+  --text-display: 4.5rem;
+  --text-display--line-height: 4.75rem;
+  --tracking-wordmark: 0.08em;
+
+  /* Content widths: dashboard 1440 px, detail and admin pages 880 px */
+  --container-content: 90rem;
+  --container-detail: 55rem;
+
+  /* Space: 4 px base, steps 4, 8, 12, 16, 24, 32, 48, 64 (utilities 1, 2, 3, 4, 6, 8, 12, 16) */
+  --spacing: 0.25rem;
+  /* Control height (utility `h-control`) and icon size (`size-icon`); the kiosk scale raises both */
+  --spacing-control: 2.5rem;
+  --spacing-icon: 1.25rem;
+
+  /* Shape */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+
+  /* Depth: overlays only (dialog, sheet, popover, toast) */
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.12);
+
+  /* Breakpoints (layout doc): 640 / 900 / 1280 */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 56.25rem;
+  --breakpoint-lg: 80rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: flur-fade-in var(--duration-base) var(--ease-out);
+  --animate-slide-up: flur-slide-up var(--duration-base) var(--ease-out);
+  --animate-slide-in-right: flur-slide-in-right var(--duration-base) var(--ease-out);
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  color-scheme: light;
+}
+
+/* Touch devices: 44 px controls (thumb target); the kiosk scale sets its own size below. */
+@media (pointer: coarse) {
+  :root:not([data-scale="kiosk"]) {
+    --spacing-control: 2.75rem;
+  }
+}
+
+/* Dark: explicit */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #141412;
+  --color-surface: #1c1b19;
+  --color-surface-sunken: #0f0f0e;
+  --color-border: #2e2c28;
+  --color-border-strong: #46433d;
+  --color-text: #ece9e2;
+  --color-text-muted: #a6a196;
+  --color-accent: #82c7a3;
+  --color-accent-contrast: #0f1a14;
+  --color-accent-soft: #1e2f26;
+  --color-warning: #e6b865;
+  --color-danger: #f2a39b;
+  --color-category-slate-fg: #b9c3cd;
+  --color-category-slate-bg: #262c32;
+  --color-category-green-fg: #a5d4b2;
+  --color-category-green-bg: #1f2d24;
+  --color-category-teal-fg: #9cd0d0;
+  --color-category-teal-bg: #1b2d2d;
+  --color-category-blue-fg: #a9c4e6;
+  --color-category-blue-bg: #1f2a38;
+  --color-category-violet-fg: #c5b5e6;
+  --color-category-violet-bg: #2a2336;
+  --color-category-rose-fg: #ebb0bd;
+  --color-category-rose-bg: #38232a;
+  --color-category-amber-fg: #e6c27a;
+  --color-category-amber-bg: #35290f;
+  --color-category-brown-fg: #d6b79c;
+  --color-category-brown-bg: #30261d;
+}
+
+/* Dark: system setting, unless light is forced */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #141412;
+    --color-surface: #1c1b19;
+    --color-surface-sunken: #0f0f0e;
+    --color-border: #2e2c28;
+    --color-border-strong: #46433d;
+    --color-text: #ece9e2;
+    --color-text-muted: #a6a196;
+    --color-accent: #82c7a3;
+    --color-accent-contrast: #0f1a14;
+    --color-accent-soft: #1e2f26;
+    --color-warning: #e6b865;
+    --color-danger: #f2a39b;
+    --color-category-slate-fg: #b9c3cd;
+    --color-category-slate-bg: #262c32;
+    --color-category-green-fg: #a5d4b2;
+    --color-category-green-bg: #1f2d24;
+    --color-category-teal-fg: #9cd0d0;
+    --color-category-teal-bg: #1b2d2d;
+    --color-category-blue-fg: #a9c4e6;
+    --color-category-blue-bg: #1f2a38;
+    --color-category-violet-fg: #c5b5e6;
+    --color-category-violet-bg: #2a2336;
+    --color-category-rose-fg: #ebb0bd;
+    --color-category-rose-bg: #38232a;
+    --color-category-amber-fg: #e6c27a;
+    --color-category-amber-bg: #35290f;
+    --color-category-brown-fg: #d6b79c;
+    --color-category-brown-bg: #30261d;
+  }
+}
+
+/* Kiosk scale: one step up, nothing below 16 px, touch targets 56 px */
+:root[data-scale="kiosk"] {
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.5rem;
+  --text-sm: 1.125rem;
+  --text-sm--line-height: 1.625rem;
+  --text-md: 1.25rem;
+  --text-md--line-height: 1.75rem;
+  --text-lg: 1.5rem;
+  --text-lg--line-height: 2rem;
+  --text-xl: 2rem;
+  --text-xl--line-height: 2.5rem;
+  --text-2xl: 2.5rem;
+  --text-2xl--line-height: 3rem;
+  --spacing-control: 3.5rem;
+  --spacing-icon: 1.5rem;
+}
+
+@keyframes flur-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes flur-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flur-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

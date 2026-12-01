@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Fast checks for the areas touched by the commit. Installed by support/scripts/install-git-hooks.sh.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+[[ -n "$staged" ]] || exit 0
+
+# SPDX headers on staged source files
+# shellcheck disable=SC2086
+echo "$staged" | tr '\n' '\0' | xargs -0 bun support/scripts/spdx.ts --check
+
+# Rust formatting
+if echo "$staged" | grep -q '^backend/.*\.rs$'; then
+  if command -v cargo >/dev/null 2>&1; then
+    (cd backend && cargo fmt --all --check)
+  else
+    echo "pre-commit: cargo not found, skipping rustfmt" >&2
+  fi
+fi
+
+# Frontend formatting/lint (Biome)
+if echo "$staged" | grep -q '^frontend/'; then
+  biome="frontend/node_modules/.bin/biome"
+  if [[ -x "$biome" ]]; then
+    echo "$staged" | grep '^frontend/' | tr '\n' '\0' | xargs -0 "$biome" check --no-errors-on-unmatched
+  else
+    echo "pre-commit: Biome not installed (cd frontend && bun install), skipping" >&2
+  fi
+fi

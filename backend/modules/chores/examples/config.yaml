@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Cleaning plan: tasks change on Wednesday and run for a week (Wednesday to Tuesday), a task can
+# be done up to two days late. Every task goes to the next resident in turn; everybody gets one
+# task per round at most.
+start_weekday: wednesday
+length_days: 7
+catch_up_days: 2
+tasks_per_person: 1
+tasks:
+  - key: kitchen
+    name: Küche
+    description: Herd, Arbeitsfläche und Boden
+  - key: bathroom
+    name: Bad
+    description: Waschbecken, Dusche, WC und Boden
+  - key: trash
+    name: Müll rausbringen
+  - key: windows
+    name: Fenster putzen
+    every_periods: 4

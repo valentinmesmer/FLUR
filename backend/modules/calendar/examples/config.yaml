@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Flat calendar: which kinds of entries it shows. Todos and absences can be entered by the flat,
+# birthdays come from the residents' profiles and are read-only. Leave a kind out to switch it off.
+kinds:
+  - todo
+  - birthday
+  - absence

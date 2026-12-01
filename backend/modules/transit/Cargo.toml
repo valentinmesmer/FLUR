@@ -1,0 +1,33 @@
+[package]
+name = "flur-module-transit"
+description = "FLUR module type `transit`: config, domain logic, Transitous client, routes and cache"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+utoipa.workspace = true
+flur-module-api.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+chrono.workspace = true
+reqwest.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+rstest.workspace = true
+serde_norway.workspace = true
+tokio.workspace = true
+tower.workspace = true

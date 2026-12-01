@@ -1,0 +1,45 @@
+[package]
+name = "flur-server"
+description = "FLUR backend binary: configuration, router assembly, module registry, startup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "flur-server"
+path = "src/main.rs"
+
+[dependencies]
+flur-core.workspace = true
+flur-module-api.workspace = true
+# module crates (append-only, one line per module task):
+flur-module-clock = { path = "../../modules/clock" }
+flur-module-mvg = { path = "../../modules/mvg" }
+flur-module-transit = { path = "../../modules/transit" }
+flur-module-bring = { path = "../../modules/bring" }
+flur-module-chores = { path = "../../modules/chores" }
+flur-module-calendar = { path = "../../modules/calendar" }
+flur-module-expenses = { path = "../../modules/expenses" }
+flur-module-analytics = { path = "../../modules/analytics" }
+anyhow.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+chrono.workspace = true
+rstest.workspace = true
+tower.workspace = true

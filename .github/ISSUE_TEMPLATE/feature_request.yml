@@ -1,0 +1,17 @@
+name: Feature request
+description: Idea for a feature, module or core hook
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which problem should be solved?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: markdown
+    attributes:
+      value: Larger changes (new module, core hook, architecture) are discussed here first, see CONTRIBUTING.md.

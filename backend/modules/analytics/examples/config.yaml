@@ -1,0 +1,8 @@
+# Which evaluations the module shows, in this order (default: all).
+sections:
+  - participation
+  - tasks
+  - hours
+  - delay
+# Period the view opens with.
+default_period: since_move_in

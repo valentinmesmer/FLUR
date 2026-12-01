@@ -1,0 +1,75 @@
+{
+  "list": {
+    "title": "Module",
+    "description": "Jedes Modul kann mehrfach mit eigener Konfiguration angelegt werden.",
+    "create": "Modul hinzufügen",
+    "empty": "Noch kein Modul angelegt.",
+    "listTitle": "Angelegte Module",
+    "unavailable": "nicht verfügbar",
+    "disabled": "ausgeschaltet",
+    "edit": "{name} bearbeiten",
+    "editShort": "Bearbeiten"
+  },
+  "create": {
+    "title": "Modul hinzufügen",
+    "description": "Wähle den Typ und gib einen Namen ein. Danach setzt du die Geheimnisse und die Konfiguration.",
+    "type": "Modultyp",
+    "requires": "Braucht zuerst: {names}",
+    "name": "Name",
+    "nameHelp": "Bis zu 60 Zeichen, in dieser Wohnung einmalig.",
+    "cancel": "Abbrechen",
+    "submit": "Anlegen"
+  },
+  "edit": {
+    "notFound": "Dieses Modul gibt es nicht.",
+    "unavailable": "Dieser Modultyp ist auf dem Server nicht verfügbar. Die Konfiguration bleibt erhalten.",
+    "name": "Name",
+    "enabled": "Eingeschaltet",
+    "enabledHelp": "Ausgeschaltete Module behalten ihre Daten, erscheinen aber nirgends. Du kannst sie trotzdem bearbeiten; beim Einschalten wird die Konfiguration geprüft.",
+    "configTitle": "Konfiguration",
+    "save": "Speichern",
+    "check": "Prüfen",
+    "delete": "Modul löschen",
+    "saved": "Modul gespeichert",
+    "saveFailed": "Das Modul konnte nicht gespeichert werden",
+    "checkOk": "Die Konfiguration ist gültig",
+    "checkFailed": "Die Konfiguration ist nicht gültig",
+    "fixErrors": "{count, plural, one {Ein Fehler} other {# Fehler}} in der Konfiguration.",
+    "changedElsewhere": "Dieses Modul wurde zwischenzeitlich geändert. Speichern überschreibt die Änderung.",
+    "deleteFailed": "Das Modul konnte nicht gelöscht werden",
+    "deleteConfirm": {
+      "title": "Modul löschen?",
+      "description": "Das Modul und alle seine Daten werden endgültig gelöscht und aus allen Übersichten entfernt.",
+      "confirm": "Modul löschen"
+    }
+  },
+  "editor": {
+    "exportYaml": "Als YAML exportieren",
+    "parseError": "Ungültiges YAML in Zeile {line}: {message}",
+    "importYaml": "YAML importieren",
+    "imported": "YAML importiert",
+    "importFailed": "YAML konnte nicht importiert werden",
+    "errorsLabel": "Fehler der Konfiguration",
+    "rootPath": "Konfiguration",
+    "emptyList": "Noch keine Einträge.",
+    "addItem": "Eintrag hinzufügen",
+    "itemNumber": "Eintrag {number}",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "removeItem": "Eintrag entfernen"
+  },
+  "secrets": {
+    "title": "Geheimnisse",
+    "description": "Zugangsdaten dieses Moduls. Gespeicherte Werte sind danach nicht mehr lesbar.",
+    "save": "Speichern",
+    "replace": "Ersetzen",
+    "remove": "Entfernen",
+    "saved": "Geheimnis gespeichert.",
+    "removed": "Geheimnis entfernt.",
+    "notSet": "Nicht gesetzt",
+    "setOn": "Gesetzt am {date}",
+    "replacePlaceholder": "Neuer Wert ersetzt den gespeicherten",
+    "removeTitle": "Geheimnis entfernen?",
+    "removeDescription": "Das Modul kann danach nicht mehr auf den Dienst zugreifen, bis du ein neues Geheimnis setzt."
+  }
+}

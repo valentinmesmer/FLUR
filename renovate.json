@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)", "helpers:pinGitHubActionDigestsToSemver"],
+  "baseBranches": ["development"],
+  "gitSignOff": true,
+  "dependencyDashboard": true,
+  "packageRules": [
+    { "matchManagers": ["cargo"], "groupName": "rust dependencies", "matchUpdateTypes": ["minor", "patch"] },
+    { "matchManagers": ["bun", "npm"], "groupName": "frontend dependencies", "matchUpdateTypes": ["minor", "patch"] },
+    { "matchManagers": ["github-actions"], "groupName": "github actions" },
+    { "matchManagers": ["docker-compose", "dockerfile"], "groupName": "container images" }
+  ]
+}

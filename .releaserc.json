@@ -1,0 +1,12 @@
+{
+  "branches": [
+    "main",
+    { "name": "development", "prerelease": "dev", "channel": "dev" }
+  ],
+  "tagFormat": "v${version}",
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    ["@semantic-release/github", { "successComment": false, "failComment": false, "releasedLabels": false }]
+  ]
+}

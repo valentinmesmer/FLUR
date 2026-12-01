@@ -1,0 +1,6 @@
+{
+  "empty": "Die Übersicht ist noch leer. Die Verwaltung der Wohnung legt fest, was hier erscheint.",
+  "emptyAdmin": "Die Übersicht ist noch leer. Lege fest, welche Module hier erscheinen.",
+  "setUpView": "Übersicht einrichten",
+  "widgetFailed": "{name} lässt sich gerade nicht anzeigen."
+}

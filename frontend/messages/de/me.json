@@ -1,0 +1,17 @@
+{
+  "title": "Meine Wohnungen",
+  "globalAdmin": "Du bist Administrator der Plattform.",
+  "tenants": {
+    "title": "Wohnungen",
+    "empty": "Du bist noch in keiner Wohnung. Eine Verwalterin oder ein Verwalter muss dich einladen.",
+    "open": "{name} öffnen",
+    "openShort": "Öffnen",
+    "role": {
+      "tenant_admin": "Verwaltung",
+      "member": "Nutzer:in"
+    }
+  },
+  "language": {
+    "title": "Sprache"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Einladung",
+  "confirm": "Mit der Annahme trittst du der WG bei.",
+  "accept": "Einladung annehmen",
+  "accepting": "Die Einladung wird angenommen …",
+  "signOut": "Abmelden",
+  "signedOut": {
+    "description": "Erstelle dein Konto mit der eingeladenen E-Mail-Adresse oder melde dich an.",
+    "register": "Konto erstellen",
+    "signIn": "Ich habe schon ein Konto"
+  }
+}

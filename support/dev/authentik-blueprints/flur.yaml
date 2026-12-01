@@ -1,0 +1,346 @@
+# SPDX-License-Identifier: MIT
+#
+# FLUR reference setup for Authentik (see concept identity-and-onboarding, "Authentik reference setup").
+# Provider is confidential, signs with RS256 (certificate key, verifiable via JWKS), issues
+# openid/email/profile/offline_access. Group `flur-admins` (incl. `akadmin`) becomes global admin in FLUR.
+version: 1
+metadata:
+  name: FLUR development setup
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  # Invite-only sign-up: the enrollment flow starts with an invitation stage that cancels the flow
+  # without a valid `?itoken=`, and nothing links to the flow publicly. The flow is defined here, not
+  # metaapplied from Authentik's example blueprints (those are not instantiated, so they cannot be
+  # referenced). Email verification uses SMTP from AUTHENTIK_EMAIL__* in the compose file.
+  - model: authentik_flows.flow
+    id: flow-enrollment
+    identifiers:
+      slug: default-enrollment-flow
+    attrs:
+      name: Default enrollment Flow
+      title: Welcome to FLUR
+      designation: enrollment
+      authentication: require_unauthenticated
+
+  - model: authentik_stages_invitation.invitationstage
+    id: stage-invitation
+    identifiers:
+      name: default-enrollment-invitation
+    attrs:
+      continue_flow_without_invitation: false
+
+  - model: authentik_stages_prompt.prompt
+    id: prompt-username
+    identifiers:
+      name: default-enrollment-field-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      placeholder_expression: false
+      order: 0
+
+  - model: authentik_stages_prompt.prompt
+    id: prompt-password
+    identifiers:
+      name: default-enrollment-field-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      placeholder_expression: false
+      order: 0
+
+  - model: authentik_stages_prompt.prompt
+    id: prompt-password-repeat
+    identifiers:
+      name: default-enrollment-field-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (repeat)
+      type: password
+      required: true
+      placeholder: Password (repeat)
+      placeholder_expression: false
+      order: 1
+
+  - model: authentik_stages_prompt.prompt
+    id: prompt-name
+    identifiers:
+      name: default-enrollment-field-name
+    attrs:
+      field_key: name
+      label: Name
+      type: text
+      required: true
+      placeholder: Name
+      placeholder_expression: false
+      order: 0
+
+  - model: authentik_stages_prompt.prompt
+    id: prompt-email
+    identifiers:
+      name: default-enrollment-field-email
+    attrs:
+      field_key: email
+      label: Email
+      # Read-only: the address comes from the invitation FLUR creates (its `fixed_data`), and
+      # Authentik discards any other submitted value.
+      type: text_read_only
+      required: true
+      placeholder: Email
+      placeholder_expression: false
+      order: 1
+
+  - model: authentik_stages_prompt.promptstage
+    id: stage-prompt-first
+    identifiers:
+      name: default-enrollment-prompt-first
+    attrs:
+      fields:
+        - !KeyOf prompt-username
+        - !KeyOf prompt-password
+        - !KeyOf prompt-password-repeat
+
+  - model: authentik_stages_prompt.promptstage
+    id: stage-prompt-second
+    identifiers:
+      name: default-enrollment-prompt-second
+    attrs:
+      fields:
+        - !KeyOf prompt-name
+        - !KeyOf prompt-email
+
+  - model: authentik_stages_user_write.userwritestage
+    id: stage-user-write
+    identifiers:
+      name: default-enrollment-user-write
+    attrs:
+      create_users_as_inactive: true
+      user_creation_mode: always_create
+
+  - model: authentik_stages_email.emailstage
+    id: stage-email-verification
+    identifiers:
+      name: default-enrollment-email-verification
+    attrs:
+      use_global_settings: true
+      template: email/account_confirmation.html
+      activate_user_on_success: true
+
+  - model: authentik_stages_user_login.userloginstage
+    id: stage-user-login
+    identifiers:
+      name: default-enrollment-user-login
+    attrs: {}
+
+  # First stage: without a valid invitation token nobody gets any further.
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-invitation
+      order: 0
+
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-prompt-first
+      order: 10
+
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-prompt-second
+      order: 11
+
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-user-write
+      order: 20
+
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-email-verification
+      order: 30
+
+  - model: authentik_flows.flowstagebinding
+    attrs: {}
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-user-login
+      order: 100
+
+  # `enrollment_flow: null`: the login page shows no public "Sign up" link (explicit, so a stack that
+  # already applied the old blueprint loses the link too). Enrolling needs an
+  # invitation link (`<authentik>/if/flow/default-enrollment-flow/?itoken=<uuid>`).
+  - model: authentik_stages_identification.identificationstage
+    identifiers:
+      name: default-authentication-identification
+    attrs:
+      user_fields:
+        - username
+        - email
+      enrollment_flow: null
+
+  # The former public development invitation: removed from stacks that already have it.
+  - model: authentik_stages_invitation.invitation
+    state: absent
+    identifiers:
+      pk: 6c1f0b0e-3c7a-4f0e-9b57-2f1d8a6e4c11
+
+  # FLUR's service account: may create invitations and read flows, nothing else. FLUR uses it to
+  # create one single-use registration link per click of an invited person.
+  - model: authentik_rbac.role
+    id: role-flur-service
+    identifiers:
+      name: flur-service
+    attrs:
+      permissions:
+        - authentik_stages_invitation.add_invitation
+        - authentik_flows.view_flow
+        # Locking accounts after a move-out (accounts.lock job).
+        - authentik_core.view_user
+        - authentik_core.change_user
+
+  - model: authentik_core.group
+    id: group-flur-service
+    identifiers:
+      name: flur-service
+    attrs:
+      roles:
+        - !KeyOf role-flur-service
+
+  - model: authentik_core.user
+    id: user-flur-service
+    identifiers:
+      username: flur-service
+    attrs:
+      name: FLUR
+      type: service_account
+      path: goauthentik.io/service-accounts
+      groups:
+        - !KeyOf group-flur-service
+
+  - model: authentik_core.token
+    identifiers:
+      identifier: flur-service-token
+    attrs:
+      intent: api
+      expiring: false
+      user: !KeyOf user-flur-service
+      key: !Env FLUR_AUTHENTIK_API_TOKEN
+
+  # Global admins: members of this group. The Authentik bootstrap user `akadmin` is one of them,
+  # so no extra FLUR admin account is needed.
+  - model: authentik_core.group
+    id: group-flur-admins
+    identifiers:
+      name: flur-admins
+
+  - model: authentik_core.user
+    identifiers:
+      username: akadmin
+    attrs:
+      is_active: true
+      # Lists every group: the blueprint sets the full group list, so keep the bootstrap admin group.
+      groups:
+        - !KeyOf group-flur-admins
+        - !Find [authentik_core.group, [name, authentik Admins]]
+
+
+  # Scope mappings: explicit, so the claims FLUR relies on (email, name, groups) are part of the repo.
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-openid
+    identifiers:
+      name: flur openid
+    attrs:
+      scope_name: openid
+      description: OpenID Connect
+      expression: |
+        return {}
+
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-email
+    identifiers:
+      name: flur email
+    attrs:
+      scope_name: email
+      description: Email address
+      expression: |
+        return {
+            "email": request.user.email,
+        }
+
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-profile
+    identifiers:
+      name: flur profile
+    attrs:
+      scope_name: profile
+      description: Name and groups
+      expression: |
+        return {
+            "name": request.user.name,
+            "preferred_username": request.user.username,
+            "groups": [group.name for group in request.user.ak_groups.all()],
+        }
+
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-offline-access
+    identifiers:
+      name: flur offline_access
+    attrs:
+      scope_name: offline_access
+      description: Refresh tokens
+      expression: |
+        return {}
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-flur
+    identifiers:
+      name: flur
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: flur
+      client_secret: !Env FLUR_OIDC_CLIENT_SECRET
+      redirect_uris:
+        - matching_mode: strict
+          url: http://localhost:3000/api/auth/callback/oidc
+      # RS256 via the certificate Authentik generates itself on first start (without a signing key
+      # Authentik falls back to HS256, which cannot be verified via JWKS)
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      access_token_validity: minutes=10
+      refresh_token_validity: days=30
+      issuer_mode: per_provider
+      sub_mode: user_id
+      include_claims_in_id_token: true
+      property_mappings:
+        - !KeyOf scope-openid
+        - !KeyOf scope-email
+        - !KeyOf scope-profile
+        - !KeyOf scope-offline-access
+
+  - model: authentik_core.application
+    identifiers:
+      slug: flur
+    attrs:
+      name: FLUR
+      provider: !KeyOf provider-flur
+      meta_launch_url: http://localhost:3000

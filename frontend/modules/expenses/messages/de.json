@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "name": "Ausgaben teilen",
+    "description": "Gemeinsame Ausgaben der Wohnung erfassen, aufteilen und ausgleichen."
+  },
+  "config": {
+    "currency": {
+      "label": "Währung",
+      "help": "Alle Beträge dieser Kasse sind in dieser Währung. Eine Änderung rechnet bestehende Beträge nicht um.",
+      "options": {
+        "EUR": "Euro (EUR)",
+        "CHF": "Schweizer Franken (CHF)",
+        "GBP": "Pfund (GBP)",
+        "USD": "US-Dollar (USD)",
+        "PLN": "Złoty (PLN)",
+        "CZK": "Tschechische Krone (CZK)",
+        "SEK": "Schwedische Krone (SEK)",
+        "NOK": "Norwegische Krone (NOK)",
+        "DKK": "Dänische Krone (DKK)"
+      }
+    }
+  },
+  "widget": {
+    "add": "Eintrag",
+    "views": "Ansicht",
+    "tabBalances": "Salden",
+    "tabEntries": "Ausgaben",
+    "empty": "Noch keine Ausgaben.",
+    "noEntries": "Noch keine Ausgaben.",
+    "stale": "Der Stand konnte nicht aktualisiert werden.",
+    "loadMore": "Mehr laden",
+    "settleTitle": "So wird ausgeglichen",
+    "settled": "Alles ausgeglichen.",
+    "record": "Als bezahlt eintragen",
+    "recordFor": "Zahlung von {from} an {to} als bezahlt eintragen",
+    "recorded": "Zahlung eingetragen.",
+    "undo": "Rückgängig",
+    "stats": "Statistik",
+    "statsTotal": "Gesamtausgaben",
+    "statsMine": "Meine Ausgaben",
+    "statsPaid": "Von mir bezahlt"
+  },
+  "balance": {
+    "gets": "bekommt {amount}",
+    "owes": "schuldet {amount}",
+    "even": "ausgeglichen",
+    "movedOut": "ausgezogen",
+    "you": "Du",
+    "stats": "bezahlt {paid} · Anteil {share}",
+    "youStats": "Du · bezahlt {paid} · Anteil {share}"
+  },
+  "entry": {
+    "transfer": "Rückzahlung",
+    "paidBy": "{name} hat bezahlt · {count, plural, one {# Person} other {# Personen}} · {date}",
+    "receivedBy": "Einnahme · {name} hat erhalten · {count, plural, one {# Person} other {# Personen}} · {date}",
+    "withCategory": "{category} · {text}",
+    "income": "+{amount}",
+    "category": {
+      "groceries": "Lebensmittel",
+      "household": "Haushalt",
+      "rent": "Miete",
+      "utilities": "Nebenkosten",
+      "leisure": "Freizeit",
+      "transport": "Verkehr",
+      "other": "Sonstiges"
+    },
+    "pays": "{from} zahlt {to}",
+    "fromTo": "{from} an {to}",
+    "transferDetail": "{from} an {to} · {date}"
+  },
+  "dialog": {
+    "addTitle": "Eintrag hinzufügen",
+    "editTitle": "Ausgabe ändern",
+    "editTransferTitle": "Rückzahlung ändern",
+    "addAction": "Eintragen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "deleteTitle": "Eintrag löschen?",
+    "deleteDescription": "„{name}“ wird aus der Kasse entfernt. Das lässt sich nicht rückgängig machen.",
+    "deleteAction": "Eintrag löschen",
+    "editIncomeTitle": "Einnahme ändern"
+  },
+  "form": {
+    "title": "Wofür?",
+    "titleRequired": "Bitte einen Titel eingeben.",
+    "amount": "Betrag ({currency})",
+    "amountInvalid": "Bitte einen Betrag über 0 eingeben, zum Beispiel 12,50.",
+    "date": "Datum",
+    "payer": "Bezahlt von",
+    "receiver": "An",
+    "receiverInvalid": "Bitte jemand anderen als den Zahlenden wählen.",
+    "split": "Aufteilen",
+    "splitOptions": {
+      "equal": "Gleichmäßig",
+      "shares": "Nach Anteilen",
+      "amounts": "Beträge"
+    },
+    "participants": "Beteiligte",
+    "noParticipants": "Bitte mindestens eine Person wählen.",
+    "amountOf": "Betrag von {name}",
+    "shareInvalid": "Bitte nur Beträge wie 12,50 eingeben.",
+    "splitMismatch": "Die Beträge ergeben nicht den Gesamtbetrag.",
+    "distributed": "Alles verteilt.",
+    "remaining": "noch {amount} zu verteilen",
+    "over": "{amount} zu viel verteilt",
+    "kind": "Art",
+    "kindOptions": {
+      "expense": "Ausgabe",
+      "income": "Einnahme",
+      "transfer": "Rückzahlung"
+    },
+    "payerIncome": "Erhalten von",
+    "category": "Kategorie",
+    "categoryNone": "Keine",
+    "weightOf": "Anteile von {name}",
+    "weightHint": "0 oder leer: nicht beteiligt. Anteile von 1 bis 100.",
+    "weightInvalid": "Bitte ganze Anteile von 1 bis 100 eingeben.",
+    "noShare": "–",
+    "invalidShort": "ungültig",
+    "needTotal": "Erst den Gesamtbetrag eingeben.",
+    "unknownResident": "Eine Person gehört nicht (mehr) zur Wohnung."
+  },
+  "tile": {
+    "unknown": "Ausgaben nicht erreichbar",
+    "none": "Noch keine Ausgaben.",
+    "allEven": "Alles ausgeglichen.",
+    "openCount": "Ausgleichszahlungen",
+    "summaryOpen": "{count} offen",
+    "figure": {
+      "gets": "bekommst du",
+      "owes": "schuldest du",
+      "even": "ausgeglichen"
+    },
+    "summary": {
+      "gets": "+{amount}",
+      "owes": "−{amount}",
+      "even": "Ausgeglichen"
+    },
+    "to": "An {name}",
+    "from": "Von {name}"
+  },
+  "errors": {
+    "expenses_too_many_entries": "Diese Kasse hat die höchste Zahl an Einträgen erreicht."
+  }
+}

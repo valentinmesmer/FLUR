@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "name": "Kalender",
+    "description": "Gemeinsamer Kalender der Wohnung mit Aufgaben, Geburtstagen und Abwesenheiten."
+  },
+  "config": {
+    "kinds": {
+      "label": "Einträge",
+      "help": "Was der Kalender zeigt. Aufgaben und Abwesenheiten trägt die Wohnung selbst ein, Geburtstage kommen aus den Profilen.",
+      "items": {
+        "options": {
+          "todo": "Aufgaben",
+          "birthday": "Geburtstage",
+          "absence": "Abwesenheiten"
+        }
+      }
+    }
+  },
+  "kind": {
+    "todo": "Aufgabe",
+    "birthday": "Geburtstag",
+    "absence": "Abwesenheit"
+  },
+  "entry": {
+    "birthday": "{name} hat Geburtstag",
+    "turns": "wird {age}",
+    "absence": "{name} ist abwesend",
+    "until": "bis {date}",
+    "doneOn": "Erledigt {date}",
+    "overdue": "Überfällig"
+  },
+  "widget": {
+    "today": "Heute",
+    "previous": "Voriger Monat",
+    "next": "Nächster Monat",
+    "add": "Eintragen",
+    "empty": "Dieser Kalender zeigt nichts. Die Verwaltung wählt in den Einstellungen, welche Einträge er zeigt.",
+    "stale": "Der Stand konnte nicht aktualisiert werden.",
+    "doTodo": "{name} als erledigt markieren",
+    "undoTodo": "{name} wieder auf offen setzen",
+    "edit": "{name} ändern",
+    "tomorrow": "Morgen",
+    "showEarlier": "Frühere anzeigen",
+    "hideEarlier": "Frühere ausblenden",
+    "emptyMonth": "In diesem Monat ist nichts eingetragen.",
+    "nothingAhead": "Ab heute ist in diesem Monat nichts mehr eingetragen."
+  },
+  "dialog": {
+    "addTitle": "Eintragen",
+    "addAction": "Eintragen",
+    "editTitle": "Eintrag ändern",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "deleteTitle": "Eintrag löschen?",
+    "deleteDescription": "„{name}“ wird aus dem Kalender entfernt. Das lässt sich nicht rückgängig machen.",
+    "deleteAction": "Eintrag löschen",
+    "deleteDescriptionScope": {
+      "this_and_future": "„{name}“ wird ab diesem Tag aus dem Kalender entfernt, die früheren Einträge bleiben. Das lässt sich nicht rückgängig machen.",
+      "series": "Alle Einträge von „{name}“ werden aus dem Kalender entfernt. Das lässt sich nicht rückgängig machen."
+    }
+  },
+  "form": {
+    "kind": "Art",
+    "resident": "Wer",
+    "title": {
+      "todo": "Was ist zu tun?",
+      "absence": "Notiz"
+    },
+    "titleRequired": "Bitte einen Text eingeben.",
+    "day": "Tag",
+    "from": "Von",
+    "to": "Bis",
+    "repeat": "Wiederholen",
+    "repeatOptions": {
+      "never": "Nie",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "biweekly": "Alle 2 Wochen",
+      "monthly": "Monatlich"
+    },
+    "until": "Endet am",
+    "untilHelp": "Ohne Datum wird 12 Monate im Voraus eingetragen.",
+    "scope": "Gilt für",
+    "scopeOptions": {
+      "this": "Nur diesen Eintrag",
+      "this_and_future": "Diesen und alle folgenden",
+      "series": "Die ganze Serie"
+    }
+  },
+  "tile": {
+    "unknown": "Kalender nicht erreichbar",
+    "today": "Einträge heute",
+    "todayAndOverdue": "Heute und überfällig",
+    "summary": "{count} heute",
+    "overdue": "{count} überfällig",
+    "nothingToday": "Heute nichts geplant",
+    "tomorrow": "morgen",
+    "group": {
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "week": "Nächste Tage",
+      "later": "Demnächst"
+    },
+    "nothingAhead": "In den nächsten zwei Wochen nichts eingetragen."
+  },
+  "errors": {
+    "calendar_kind_unavailable": "Diese Art von Eintrag gibt es in diesem Kalender nicht."
+  },
+  "repeat": {
+    "daily": "{interval, plural, one {Täglich} other {Alle # Tage}}",
+    "weekly": "{interval, plural, one {Wöchentlich} other {Alle # Wochen}}",
+    "monthly": "{interval, plural, one {Monatlich} other {Alle # Monate}}"
+  }
+}

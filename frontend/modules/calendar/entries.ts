@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MIT
+import type { ApiSchemas } from "@/module-sdk";
+import { addDays, addMonths, firstOf, lastOf, laterOf, type Month, monthOf } from "./days";
+
+export type Calendar = ApiSchemas["Calendar"];
+export type Entry = ApiSchemas["EntryView"];
+export type KindInfo = ApiSchemas["KindView"];
+export type NewEntry = ApiSchemas["NewEntry"];
+export type EntryChange = ApiSchemas["EntryChange"];
+
+/** The query of the entries touching the days `from` to `to` (both included). */
+export function entriesPath(from: string, to: string): string {
+  return `/entries?from=${from}&to=${to}`;
+}
+
+/**
+ * The entries of the next `days` days from `today`, for the home-screen tiles; it reaches back as
+ * far as the current month of the widget, so overdue todos come along.
+ */
+export function upcomingPath(today: string, days: number): string {
+  return entriesPath(overdueFrom(today), addDays(today, days - 1));
+}
+
+/** A todo ticked off or back, as the cache shows it at once (the server answer replaces it). */
+export function markTicked(
+  calendar: Calendar | undefined,
+  id: string,
+  done: boolean,
+): Calendar | undefined {
+  if (!calendar) return calendar;
+  return {
+    ...calendar,
+    entries: calendar.entries.map((entry) =>
+      entry.id === id ? { ...entry, done_on: done ? calendar.today : null } : entry,
+    ),
+  };
+}
+
+/** The info of a kind, `undefined` when the calendar does not offer it. */
+export function kindInfo(calendar: Calendar, kind: string): KindInfo | undefined {
+  return calendar.kinds.find((info) => info.kind === kind);
+}
+
+export type Frequency = ApiSchemas["Frequency"];
+export type Scope = ApiSchemas["Scope"];
+
+/** The repeats offered, like in Apple's calendar: a unit and every n-th of it. */
+export const REPEATS = {
+  daily: { frequency: "daily", interval: 1 },
+  weekly: { frequency: "weekly", interval: 1 },
+  biweekly: { frequency: "weekly", interval: 2 },
+  monthly: { frequency: "monthly", interval: 1 },
+} as const satisfies Record<string, { frequency: Frequency; interval: number }>;
+
+export type RepeatKey = keyof typeof REPEATS;
+
+/** Whether a todo is open and its day has passed. */
+export function isOverdue(entry: Entry, today: string): boolean {
+  return entry.kind === "todo" && entry.done_on === null && entry.ends_on < today;
+}
+
+export interface AgendaDay {
+  day: string;
+  entries: Entry[];
+}
+
+export interface Agenda {
+  /**
+   * Todos from before today that are open or were ticked today, also from before `first`; only
+   * filled when the shown days include today.
+   */
+  overdue: Entry[];
+  /** Days before today that are over; only filled when the shown days include today. */
+  earlier: AgendaDay[];
+  /** Days from today on, or every day when today is not shown. */
+  days: AgendaDay[];
+}
+
+/** How many months before the current one are searched for overdue todos (CA5 allows 366 days). */
+const OVERDUE_MONTHS = 3;
+
+/** The first day searched for overdue todos: the first of the month three months before today's. */
+function overdueFrom(today: string): string {
+  return firstOf(addMonths(monthOf(today), -OVERDUE_MONTHS));
+}
+
+/** The query of the list of a month; the current one reaches back for what is overdue. */
+export function agendaPath(month: Month, today: string): string {
+  const first = firstOf(month);
+  const last = lastOf(month);
+  const current = first <= today && today <= last;
+  return entriesPath(current ? overdueFrom(today) : first, last);
+}
+
+/** A todo of an earlier day that is open, or was ticked today and so stays where it was. */
+function isLeftOver(entry: Entry, today: string): boolean {
+  return (
+    isOverdue(entry, today) ||
+    (entry.kind === "todo" && entry.done_on === today && entry.ends_on < today)
+  );
+}
+
+/** Per todo series, the day of its newest occurrence that has begun. */
+export function newestBegun(entries: readonly Entry[], today: string): Map<string, string> {
+  const newest = new Map<string, string>();
+  for (const { kind, series_id, starts_on } of entries) {
+    if (kind !== "todo" || !series_id || starts_on > today) continue;
+    newest.set(series_id, laterOf(newest.get(series_id) ?? starts_on, starts_on));
+  }
+  return newest;
+}
+
+/** An earlier occurrence of a series that a later one has replaced: the same todo, listed once. */
+export function isSuperseded(entry: Entry, newest: ReadonlyMap<string, string>): boolean {
+  const day = entry.series_id ? newest.get(entry.series_id) : undefined;
+  return day !== undefined && entry.starts_on < day;
+}
+
+/** Groups entries by day in date order; entries of one day keep their order (rule CA6). */
+function byDay(placed: readonly { day: string; entry: Entry }[]): AgendaDay[] {
+  const days = new Map<string, Entry[]>();
+  for (const { day, entry } of placed) days.set(day, [...(days.get(day) ?? []), entry]);
+  return [...days]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, entries]) => ({ day, entries }));
+}
+
+/**
+ * The list of the days `first` to `last`. Every entry appears once: on its first day, but not
+ * before `first`. When today is shown, an entry still running counts from today, a todo whose day
+ * has passed is overdue while open or ticked today (also one from before `first`), and what else
+ * is over is earlier. Apart from those, only what touches the shown days appears. A repeating todo
+ * is overdue once: only its newest occurrence that has begun counts, so the missed ones before it
+ * are left out of the current month (they stay open in the data).
+ */
+export function planAgenda(
+  entries: readonly Entry[],
+  first: string,
+  last: string,
+  today: string,
+): Agenda {
+  const current = first <= today && today <= last;
+  const newest = newestBegun(entries, today);
+  const overdue: Entry[] = [];
+  const earlier: { day: string; entry: Entry }[] = [];
+  const ahead: { day: string; entry: Entry }[] = [];
+  for (const entry of entries) {
+    if (entry.starts_on > last) continue;
+    if (current && isSuperseded(entry, newest) && isLeftOver(entry, today)) continue;
+    if (current && isLeftOver(entry, today)) {
+      overdue.push(entry);
+      continue;
+    }
+    if (entry.ends_on < first) continue;
+    const day = laterOf(entry.starts_on, first);
+    if (!current) ahead.push({ day, entry });
+    else if (entry.ends_on < today) earlier.push({ day, entry });
+    else ahead.push({ day: laterOf(day, today), entry });
+  }
+  return { overdue, earlier: byDay(earlier), days: byDay(ahead) };
+}

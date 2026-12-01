@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Shared pot ("WG-Kasse"). The currency is an ISO 4217 code, one of: EUR, CHF, GBP, USD, PLN, CZK,
+# SEK, NOK, DKK. Changing it later does not convert existing amounts.
+currency: EUR

@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: MIT */
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/base.css";

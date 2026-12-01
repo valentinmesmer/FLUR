@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "FLUR",
+    "tagline": "Die WG-Zentrale für euren Alltag"
+  },
+  "home": {
+    "title": "Willkommen bei FLUR",
+    "placeholder": "Die Oberfläche wird gerade aufgebaut."
+  },
+  "state": {
+    "loading": "Lädt …",
+    "empty": "Noch nichts vorhanden.",
+    "error": "Etwas ist schiefgelaufen.",
+    "stale": "Die Daten sind möglicherweise veraltet."
+  }
+}

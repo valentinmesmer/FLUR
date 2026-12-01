@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "name": "Abfahrten (MVG)",
+    "description": "Nächste Abfahrten an einer Haltestelle in München."
+  },
+  "widget": {
+    "stale": "Stand von {time}. Die MVG antwortet gerade nicht.",
+    "planned": "planmäßig {time}",
+    "delayed": "+{minutes} Min.",
+    "cancelled": "Fällt aus",
+    "messages": "Hinweise",
+    "empty": "Keine Abfahrten in den nächsten Minuten."
+  },
+  "sheet": {
+    "title": "Hinweise zur Abfahrt"
+  },
+  "form": {
+    "station": "Haltestelle",
+    "stationHelp": "Suche nach dem Namen. Die Haltestelle kommt mit ihrer MVG-Kennung in die Konfiguration.",
+    "stationSearch": "Name der Haltestelle",
+    "search": "Suchen",
+    "change": "Haltestelle ändern",
+    "searching": "Suche läuft …",
+    "noStations": "Keine Haltestelle gefunden.",
+    "chosen": "Gewählt: {name} ({id})",
+    "noneChosen": "Noch keine Haltestelle gewählt.",
+    "transportTypes": "Verkehrsmittel",
+    "transportTypesHelp": "Mindestens ein Verkehrsmittel. Zur Wahl stehen nur die, die an dieser Haltestelle halten.",
+    "colorOf": "Farbe für {type}",
+    "chooseStationFirst": "Wähle zuerst eine Haltestelle.",
+    "noTransportTypes": "Für diese Haltestelle sind keine Verkehrsmittel bekannt.",
+    "delayThreshold": "Verspätung ab Minuten",
+    "refreshSeconds": "Aktualisierung in Sekunden",
+    "grouping": "Gruppierung",
+    "groupingHelp": "Gruppen zeigen Kacheln ab 2×2 und die Detailansicht, kleinere Kacheln zeigen eine Liste.",
+    "groupings": {
+      "none": "Keine",
+      "noneHelp": "Alle Abfahrten in einer Liste, die nächste zuerst.",
+      "type": "Nach Verkehrsmittel",
+      "typeHelp": "Eine Gruppe je U-Bahn, S-Bahn, Bus und so weiter.",
+      "type_direction": "Nach Verkehrsmittel und Richtung",
+      "type_directionHelp": "Je Verkehrsmittel eine Gruppe je Linie und Ziel. Mit nur einem Verkehrsmittel gibt es nur die Richtungen."
+    }
+  },
+  "transport": {
+    "UBAHN": "U-Bahn",
+    "SBAHN": "S-Bahn",
+    "BUS": "Stadtbus",
+    "TRAM": "Tram",
+    "BAHN": "Regionalzug"
+  },
+  "color": {
+    "blue": "Blau",
+    "green": "Grün",
+    "amber": "Bernstein",
+    "rose": "Rosé",
+    "teal": "Petrol",
+    "violet": "Violett",
+    "brown": "Braun",
+    "slate": "Grau"
+  },
+  "tile": {
+    "unknown": "Keine Daten",
+    "in": "{minutes, plural, =0 {jetzt} other {# Min}}",
+    "towards": "Richtung {destination}",
+    "minutes": "Min"
+  }
+}

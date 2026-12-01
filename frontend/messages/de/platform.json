@@ -1,0 +1,119 @@
+{
+  "layout": {
+    "label": "Administration",
+    "modules": "Modultypen",
+    "forbidden": "Nur Plattformadministration kann diesen Bereich öffnen.",
+    "tenants": "Wohnungen",
+    "users": "Konten",
+    "audit": "Protokoll",
+    "system": "Systemstatus"
+  },
+  "modules": {
+    "title": "Modultypen",
+    "description": "Welche Module die Plattform anbietet. Deaktivierte Typen sind in keiner Wohnung nutzbar.",
+    "tableLabel": "Modultypen",
+    "columns": {
+      "type": "Typ",
+      "state": "Status",
+      "version": "Konfigurationsversion",
+      "actions": "Aktionen"
+    },
+    "enabled": "Aktiv",
+    "disabled": "Deaktiviert",
+    "notCompiled": "Nicht in diesem Server enthalten",
+    "enable": "Aktivieren",
+    "disable": "Deaktivieren",
+    "empty": "Keine Modultypen gefunden.",
+    "updated": "Modultyp gespeichert.",
+    "disableTitle": "Modultyp deaktivieren?",
+    "disableDescription": "Alle Module dieses Typs in allen Wohnungen werden ausgeschaltet. Ihre Daten bleiben erhalten.",
+    "disableConfirm": "Deaktivieren"
+  },
+  "tenants": {
+    "title": "Wohnungen",
+    "description": "Alle Wohnungen der Plattform. Archivierte Wohnungen sind für alle Nutzer:innen gesperrt.",
+    "tableLabel": "Wohnungen",
+    "columns": {
+      "name": "Name",
+      "slug": "Adresse",
+      "timezone": "Zeitzone",
+      "status": "Status",
+      "created": "Angelegt",
+      "actions": "Aktionen"
+    },
+    "archived": "archiviert",
+    "active": "aktiv",
+    "edit": "Bearbeiten",
+    "inviteAdmin": "Verwaltung einladen",
+    "restore": "Wiederherstellen",
+    "restored": "Wohnung wiederhergestellt.",
+    "archive": "Archivieren",
+    "empty": "Noch keine Wohnungen.",
+    "add": "Wohnung anlegen",
+    "addTitle": "Wohnung anlegen",
+    "addDescription": "Die Adresse lässt sich später nicht ändern. Danach lädst du die erste Verwaltung ein.",
+    "nameLabel": "Name",
+    "addressLabel": "Adresse",
+    "addressHelp": "Dieselbe Adresse darf mehrfach vorkommen. Der Link der Wohnung wird automatisch vergeben.",
+    "addressInvalid": "Die Adresse muss mindestens 3 Zeichen mit Buchstaben oder Ziffern enthalten.",
+    "timezoneLabel": "Zeitzone",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "editTitle": "Wohnung bearbeiten",
+    "updated": "Wohnung gespeichert.",
+    "save": "Speichern",
+    "archiveTitle": "Wohnung archivieren?",
+    "archiveDescription": "Nutzer:innen können die Wohnung danach nicht mehr öffnen. Die Daten bleiben erhalten.",
+    "archiveConfirm": "Archivieren"
+  },
+  "users": {
+    "title": "Konten",
+    "description": "Konten, die sich anmelden können. Gesperrte Konten werden bei der nächsten Anfrage abgewiesen.",
+    "tableLabel": "Konten",
+    "searchLabel": "Suche nach E-Mail oder Name",
+    "search": "Suchen",
+    "columns": {
+      "name": "Name",
+      "email": "E-Mail",
+      "lastLogin": "Letzte Anmeldung",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "unnamed": "Ohne Namen",
+    "neverLoggedIn": "noch nie",
+    "active": "aktiv",
+    "disabled": "gesperrt",
+    "enable": "Entsperren",
+    "enabled": "Konto entsperrt.",
+    "disable": "Sperren",
+    "disableTitle": "Konto sperren?",
+    "disableDescription": "Die Person wird bei der nächsten Anfrage abgewiesen, bis du das Konto wieder entsperrst.",
+    "disableConfirm": "Sperren",
+    "disabledDone": "Konto gesperrt.",
+    "empty": "Noch keine Konten.",
+    "emptySearch": "Kein Konto passt zur Suche."
+  },
+  "audit": {
+    "title": "Protokoll",
+    "description": "Plattformereignisse wie angelegte oder gesperrte Wohnungen und Konten. Werte stehen nicht im Protokoll."
+  },
+  "system": {
+    "title": "Systemstatus",
+    "description": "Version und Bereitschaft des laufenden Servers.",
+    "panel": "Server",
+    "version": "Version",
+    "status": "Status",
+    "statuses": {
+      "ready": "bereit",
+      "degraded": "eingeschränkt",
+      "not_ready": "nicht bereit"
+    },
+    "checks": {
+      "database": "Datenbank",
+      "migrations": "Migrationen",
+      "redis": "Redis",
+      "ok": "ok",
+      "failed": "Fehler"
+    }
+  }
+}

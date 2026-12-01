@@ -1,0 +1,2 @@
+[alias]
+openapi = "run -q -p flur-server -- openapi"

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# MVG departures: one station, filtered by transport type.
+station:
+  global_id: "de:09162:130" # stable MVG station id
+  name: Josephsplatz
+transport_types:
+  - UBAHN
+grouping: none # none | type | type_direction
+delay_threshold_minutes: 2 # show a delay badge from this many minutes
+refresh_seconds: 60

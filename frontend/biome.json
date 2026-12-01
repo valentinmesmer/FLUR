@@ -1,0 +1,38 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!!.next", "!!node_modules", "!!next-env.d.ts", "!!lib/api/schema.d.ts"]
+  },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["modules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "!@/module-sdk",
+                      "!@/module-sdk/**",
+                      "!@/components/ui",
+                      "!@/components/ui/**"
+                    ],
+                    "message": "Modules may import only @/module-sdk and @/components/ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
