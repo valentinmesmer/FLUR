@@ -9,7 +9,7 @@ use chrono::NaiveDate;
 use flur_module_api::{ApiError, InstanceCtx, ResidentId};
 
 use crate::config::Config;
-use crate::domain::{Planned, Rhythm, Roster, Round, TaskRule, plan_round};
+use crate::domain::{Planned, Rhythm, Roster, Round, Span, TaskRule, plan_round, turn_of};
 use crate::store;
 
 /// How many missed rounds are filled in after a long pause. Older ones stay empty.
@@ -44,7 +44,7 @@ pub async fn ensure_rounds(ctx: &InstanceCtx<Config>) -> Result<(), ApiError> {
     let rules = TaskRule::from_tasks(&config.tasks);
     let instance = ctx.instance_id();
 
-    let stored = store::periods(&mut *ctx.tx().await?, instance, today).await?;
+    let mut stored = store::periods(&mut *ctx.tx().await?, instance, today).await?;
     // A plan that never had tasks keeps no rounds, so its rhythm applies at once.
     if config.tasks.is_empty() && stored.is_empty() {
         return Ok(());
@@ -70,24 +70,24 @@ pub async fn ensure_rounds(ctx: &InstanceCtx<Config>) -> Result<(), ApiError> {
             .map(|resident| resident.id)
             .collect();
         let latest = round.latest_for(&handed_out(ctx, round.start).await?);
-        let load: HashMap<ResidentId, usize> =
-            store::load_in_round(&mut *ctx.tx().await?, instance, round.start)
-                .await?
-                .into_iter()
-                .map(|(resident, count)| (resident, usize::try_from(count).unwrap_or(usize::MAX)))
-                .collect();
 
         let planned = plan_round(
             &rules,
             round.index,
+            turn_of(&stored, round.start),
             &Roster {
                 all: &all,
                 active: &active,
                 latest: &latest,
             },
             per_person,
-            load,
         );
+        if !stored.iter().any(|span| span.start == round.start) {
+            stored.push(Span {
+                start: round.start,
+                end: round.end,
+            });
+        }
         let mut conn = ctx.tx().await?;
         store::insert_round(&mut conn, ctx.tenant_id(), instance, &round).await?;
         for item in &planned {
@@ -116,6 +116,8 @@ pub async fn preview_round(
     let per_person = usize::from(config.tasks_per_person.max(1));
 
     let mut handed = handed_out(ctx, current.start).await?;
+    let stored = store::periods(&mut *ctx.tx().await?, ctx.instance_id(), current.start).await?;
+    let turn = turn_of(&stored, current.start);
     let all: Vec<ResidentId> = ctx
         .residents()
         .list()
@@ -125,7 +127,7 @@ pub async fn preview_round(
         .collect();
 
     let mut planned = Vec::new();
-    for round in ahead {
+    for (turn, round) in (turn + 1..).zip(ahead) {
         let active: HashSet<ResidentId> = ctx
             .residents()
             .active_on(round.start)
@@ -136,13 +138,13 @@ pub async fn preview_round(
         planned = plan_round(
             &rules,
             round.index,
+            turn,
             &Roster {
                 all: &all,
                 active: &active,
                 latest: &round.latest_for(&handed),
             },
             per_person,
-            HashMap::new(),
         );
         for item in &planned {
             handed.insert(item.task_key.clone(), (round.start, item.resident));

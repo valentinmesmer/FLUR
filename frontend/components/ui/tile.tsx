@@ -346,6 +346,13 @@ export function leadRepeatsGroup(line: TileLine, grouped: boolean): boolean {
   return grouped && line.leadIsGroup === true && line.group !== undefined;
 }
 
+/**
+ * A list column is one grid of lead, name and trailing (TL16): every row is a subgrid row, so the
+ * leads of a column share one width and the names start flush. A row without a (visible) lead
+ * starts its name at the left edge, one without trailing runs it to the right edge.
+ */
+const COLUMN_GRID = "grid grid-cols-tile gap-x-3 gap-y-2";
+
 function Row({
   line,
   secondary,
@@ -355,16 +362,19 @@ function Row({
   secondary: boolean;
   grouped: boolean;
 }) {
+  const lead = line.lead && !leadRepeatsGroup(line, grouped);
   return (
-    <li className="flex min-w-0 items-center gap-3">
-      {line.lead && !leadRepeatsGroup(line, grouped) ? (
-        <span className="shrink-0 text-sm tabular-nums text-text-muted sm:text-md">
+    <li className="col-span-full grid grid-cols-subgrid items-center">
+      {lead ? (
+        <span className="truncate text-sm tabular-nums text-text-muted sm:text-md">
           {line.lead}
         </span>
       ) : null}
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-md text-text sm:text-lg",
+          "min-w-0 truncate text-md text-text sm:text-lg",
+          lead ? "col-start-2" : "col-start-1",
+          line.trailing ? "col-end-3" : "col-end-4",
           line.struck && "line-through",
         )}
       >
@@ -374,7 +384,7 @@ function Row({
         ) : null}
       </span>
       {line.trailing ? (
-        <span className="shrink-0 text-md font-semibold tabular-nums text-text sm:text-lg">
+        <span className="col-start-3 text-md font-semibold tabular-nums text-text sm:text-lg">
           {line.trailing}
         </span>
       ) : null}
@@ -384,7 +394,7 @@ function Row({
 
 function Heading({ group }: { group: string }) {
   return (
-    <li className="truncate border-t border-border text-sm leading-6 font-semibold text-text-muted first:border-t-0 sm:leading-7">
+    <li className="col-span-full truncate border-t border-border text-sm leading-6 font-semibold text-text-muted first:border-t-0 sm:leading-7">
       {group}
     </li>
   );
@@ -453,7 +463,7 @@ function List({
         {fitted.map((slots, index) => (
           // Columns are positional and never reorder.
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions
-          <ul key={index} className="flex min-w-0 flex-col gap-2">
+          <ul key={index} className={cn(COLUMN_GRID, "min-w-0")}>
             {slots.map((slot) =>
               slot.kind === "heading" ? (
                 <Heading key={`heading-${slot.group}`} group={slot.group} />
@@ -470,7 +480,7 @@ function List({
           ref={probeRef}
           aria-hidden="true"
           inert
-          className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-col gap-2"
+          className={cn(COLUMN_GRID, "pointer-events-none invisible absolute inset-x-0 top-0")}
         >
           {/* A first and a later heading: only later ones carry the hairline, so both are measured. */}
           <Heading group={label} />

@@ -22,7 +22,9 @@ use uuid::Uuid;
 
 use crate::ChoresModule;
 use crate::config::{Config, Task};
-use crate::domain::{Rhythm, Status, WindowError, check_window, status};
+use crate::domain::{
+    Rhythm, Status, TaskRule, WindowError, check_window, resting, sort_by_rotation, status,
+};
 use crate::materialize::{ensure_rounds, preview_round};
 use crate::store::{self, Row};
 
@@ -112,8 +114,14 @@ pub struct PeriodView {
     pub planned: bool,
     /// An earlier round than this one can be read (`offset - 1`).
     pub has_previous: bool,
-    /// The tasks, in plan order.
+    /// The tasks, by their person in rotation order, then in plan order.
     pub assignments: Vec<AssignmentView>,
+    /// Names of the people living in the flat without a task, in rotation order; empty for past
+    /// rounds.
+    pub free: Vec<String>,
+    /// Names of the tasks due every round that sit this one out, in plan order; empty for past
+    /// rounds.
+    pub skipped: Vec<String>,
 }
 
 /// Response of `GET /overview`.
@@ -251,14 +259,15 @@ fn task_of<'a>(config: &'a Config, key: &str) -> Option<&'a Task> {
 /// Display names of every resident of the tenant, also those who moved out (rule V4).
 type Names = HashMap<ResidentId, String>;
 
-async fn names(ctx: &InstanceCtx<Config>) -> Result<Names, ApiError> {
-    Ok(ctx
-        .residents()
-        .list()
-        .await?
+/// Every resident of the tenant with their name, in rotation order (rule CH6).
+async fn residents(ctx: &InstanceCtx<Config>) -> Result<(Vec<ResidentId>, Names), ApiError> {
+    let list = ctx.residents().list().await?;
+    let order = list.iter().map(|resident| resident.id).collect();
+    let names = list
         .into_iter()
         .map(|resident| (resident.id, resident.display_name))
-        .collect())
+        .collect();
+    Ok((order, names))
 }
 
 fn name_of(names: &Names, id: ResidentId) -> String {
@@ -319,8 +328,8 @@ async fn overview(
         Some(round) => (*round, true),
         None => rhythm.past_round(&stored, current, back),
     };
-    let names = names(&ctx).await?;
-    let assignments = if offset > 0 {
+    let (order, names) = residents(&ctx).await?;
+    let mut assignments: Vec<AssignmentView> = if offset > 0 {
         let planned = preview_round(&ctx, current, &ahead).await?;
         let mut views: Vec<(usize, AssignmentView)> = planned
             .iter()
@@ -368,6 +377,34 @@ async fn overview(
             })
             .collect()
     };
+    // Both branches are in plan order here.
+    sort_by_rotation(&mut assignments, &order, |view| view.resident_id);
+    // Past rounds do not say who rested: the flat and the plan may have changed since.
+    let (free, skipped) = if offset < 0 || config.tasks.is_empty() {
+        (Vec::new(), Vec::new())
+    } else {
+        let active = ctx
+            .residents()
+            .active_on(round.start)
+            .await?
+            .into_iter()
+            .map(|resident| resident.id)
+            .collect();
+        let handed: Vec<(&str, ResidentId)> = assignments
+            .iter()
+            .map(|view| (view.task_key.as_str(), view.resident_id))
+            .collect();
+        let rules = TaskRule::from_tasks(&config.tasks);
+        let (free, skipped) = resting(&rules, &order, &active, &handed);
+        (
+            free.into_iter().map(|id| name_of(&names, id)).collect(),
+            skipped
+                .iter()
+                .filter_map(|key| task_of(config, key))
+                .map(|task| task.name.trim().to_owned())
+                .collect(),
+        )
+    };
 
     Ok(ApiJson(Overview {
         today,
@@ -381,6 +418,8 @@ async fn overview(
             planned: offset > 0,
             has_previous,
             assignments,
+            free,
+            skipped,
         },
     }))
 }
@@ -508,7 +547,8 @@ async fn respond(
         store::get(&mut conn, ctx.instance_id(), id).await?
     };
     let row = row.ok_or_else(ApiError::not_found)?;
-    Ok(ApiJson(view(ctx, &row, task, &names(ctx).await?)))
+    let (_, names) = residents(ctx).await?;
+    Ok(ApiJson(view(ctx, &row, task, &names)))
 }
 
 #[derive(utoipa::OpenApi)]

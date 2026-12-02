@@ -6931,7 +6931,9 @@
           "current",
           "planned",
           "has_previous",
-          "assignments"
+          "assignments",
+          "free",
+          "skipped"
         ],
         "properties": {
           "assignments": {
@@ -6939,7 +6941,7 @@
             "items": {
               "$ref": "#/components/schemas/AssignmentView"
             },
-            "description": "The tasks, in plan order."
+            "description": "The tasks, by their person in rotation order, then in plan order."
           },
           "catch_up_until": {
             "type": [
@@ -6953,6 +6955,13 @@
             "type": "boolean",
             "description": "`true` for the round that contains today."
           },
+          "free": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the people living in the flat without a task, in rotation order; empty for past\nrounds."
+          },
           "has_previous": {
             "type": "boolean",
             "description": "An earlier round than this one can be read (`offset - 1`)."
@@ -6965,6 +6974,13 @@
           "planned": {
             "type": "boolean",
             "description": "`true` for a round that lies ahead: computed on the fly, not stored, so it can still change."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the tasks due every round that sit this one out, in plan order; empty for past\nrounds."
           },
           "start": {
             "type": "string",

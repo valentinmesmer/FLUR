@@ -714,6 +714,26 @@ describe("Tile", () => {
     vi.unstubAllGlobals();
   });
 
+  it("TLG18: names start after the shared lead column, else at the left edge", () => {
+    inSize(
+      "2x1",
+      <Tile
+        label="Kalender"
+        lines={[
+          { key: "a", primary: "Abfluss", trailing: "!" },
+          { key: "b", primary: "Biomüll", lead: "Sa., 5.12." },
+        ]}
+      />,
+    );
+    // jsdom has no layout: the grid placement is what lines the names up (TL16).
+    const name = (text: string) => screen.getByText(text).className;
+    expect(name("Abfluss")).toContain("col-start-1");
+    expect(name("Abfluss")).toContain("col-end-3");
+    expect(name("Biomüll")).toContain("col-start-2");
+    expect(name("Biomüll")).toContain("col-end-4");
+    for (const row of rows()) expect(row.className).toContain("grid-cols-subgrid");
+  });
+
   it("TLG4: 1x2 does not render the secondary part", () => {
     inSize(
       "1x2",

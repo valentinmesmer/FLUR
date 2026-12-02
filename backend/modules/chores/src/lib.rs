@@ -3,9 +3,9 @@
 //! Module type `chores`: a cleaning plan for the flat (concept doc `module-chores`).
 //!
 //! The plan (tasks and rhythm) is the instance config. Tasks are handed out in rounds of a
-//! configurable number of days (for example Wednesday to Wednesday) and rotate through the
-//! residents; each task has its own frequency and each person gets a limited number of tasks per
-//! round. Tasks can be done late within a catch-up window. The pure rules are in
+//! configurable number of days (for example Wednesday to Wednesday) and move on from resident to
+//! resident like a wheel; rarer tasks have their own turn on top. Tasks can be done late within a
+//! catch-up window. The pure rules are in
 //! [`domain`], the stored rounds in [`store`] and [`materialize`], the HTTP surface in [`routes`].
 
 pub mod config;

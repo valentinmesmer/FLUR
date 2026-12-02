@@ -32,7 +32,7 @@ space  ──► rows that fit, columns that fit, figure scale            (how m
 | `loading` | skeleton instead of the content | |
 | `message` | one muted sentence instead of the content: empty or unreachable | "Nichts zu kaufen." |
 
-A line is one text row; every part truncates. `lead` is short and fixed (badge, day), `primary` the name, `secondary` muted context after it, `trailing` a right-aligned status or time.
+A line is one text row; every part truncates. `lead` is short and fixed (badge, day), `primary` the name, `secondary` muted context after it, `trailing` a right-aligned status or time. The leads of a column line up (TL16).
 
 ### Detail per size (`tileDetail`)
 
@@ -73,6 +73,7 @@ Figure-only tiles show the figure in every size: alone at `1x1`, with `facts` at
 - **TL13** `groupFill="order"` in ungrouped sizes (one high, and `1x2`): only the lines of the first group are shown, without heading, in the usual columns.
 - **TL14** A time-based module whose first horizon (today) is empty says so in `summary` and starts its groups with the next one that has entries, each line carrying its day as `lead` ("morgen", "Mi., 25.11."), so no later entry looks like today's. `message` stays for "nothing at all" and "unreachable" (TL7). The calendar is the reference ([module-calendar](module-calendar.md#widget-and-tile)).
 - **TL15** A line whose `lead` only repeats its group heading is marked `leadIsGroup` by the module ("morgen" under "Morgen"); the lead is hidden in grouped sizes and stays in ungrouped ones, so the day stays visible (`leadRepeatsGroup`). No text comparison: it works in every language.
+- **TL16** A list column is one grid of three columns: lead, name, trailing. Every row sits on it (`subgrid`), so the leads of a column share the width of the widest one and the names start flush ("Sa., 5.12." and "Di., 8.12."), without fixed widths. A row without a visible lead starts its name at the left edge, one without trailing runs it to the right edge; headings span the column.
 
 ## Golden test cases
 
@@ -97,6 +98,7 @@ Figure-only tiles show the figure in every size: alone at `1x1`, with `facts` at
 | TLG15 | `2x1` with `order`, groups Heute and Morgen | only Heute's lines, no headings |
 | TLG16 | calendar tile, nothing today, one entry tomorrow | summary "Heute nichts geplant", one line with lead "morgen" |
 | TLG17 | `leadRepeatsGroup`: lead "morgen", group "Morgen", grouped and ungrouped | hidden grouped, shown ungrouped |
+| TLG18 | rows with and without lead and trailing | with lead: name in the second column; without: name from the first; without trailing: name to the last |
 
 ## Source map
 

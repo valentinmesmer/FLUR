@@ -364,6 +364,14 @@ async fn ch11_overview_and_ticking_off() {
         assignment(&overview, "kitchen")["resident_id"]
     );
     assert_eq!(assignment(&ahead, "kitchen")["can_complete"], false);
+    // Everybody keeps their place in the list, the tasks move down by one (CH12).
+    let listed: Vec<&str> = ahead["period"]["assignments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["task_key"].as_str().unwrap())
+        .collect();
+    assert_eq!(listed, ["trash", "kitchen", "bath"]);
 
     // Actor principle: every task is everybody's to tick off, Anna's as well as Ben's.
     let mine = assignment(&overview, "kitchen"); // Anna's

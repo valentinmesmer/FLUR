@@ -90,22 +90,6 @@ pub async fn latest_per_task(
     .await
 }
 
-/// How many tasks each resident has in the round.
-pub async fn load_in_round(
-    conn: &mut PgConnection,
-    instance: InstanceId,
-    period_start: NaiveDate,
-) -> Result<Vec<(ResidentId, i64)>, sqlx::Error> {
-    sqlx::query_as(
-        "select resident_id, count(*) from m_chores_assignment \
-         where instance_id = $1 and period_start = $2 group by resident_id",
-    )
-    .bind(instance)
-    .bind(period_start)
-    .fetch_all(conn)
-    .await
-}
-
 /// Stores one planned task of a round. A concurrent request that planned the same round wins.
 pub async fn insert(
     conn: &mut PgConnection,

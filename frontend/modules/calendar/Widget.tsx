@@ -242,9 +242,7 @@ function EntryRow({
   );
   const done = entry.done_on !== null;
   const primary = describe.primary(entry);
-  const secondary = [dated ? describe.short(entry.starts_on) : undefined, describe.secondary(entry)]
-    .filter(Boolean)
-    .join(" · ");
+  const secondary = describe.secondary(entry, dated);
 
   return (
     <ListRow
@@ -260,7 +258,7 @@ function EntryRow({
           <Icon icon={KIND_ICON[entry.kind]} />
         )
       }
-      secondary={secondary || undefined}
+      secondary={secondary}
       trailing={
         <>
           {/* The dated rows are the "overdue" group: its heading says it already. */}

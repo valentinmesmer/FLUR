@@ -274,7 +274,7 @@ pub struct TaskRule {
     pub key: String,
     /// Due every n-th round.
     pub every_periods: i64,
-    /// Position in the plan; spreads the first round (rule CH6).
+    /// Position in the plan; where a rare task starts (rule CH7).
     pub ordinal: usize,
 }
 
@@ -291,6 +291,11 @@ impl TaskRule {
                 ordinal,
             })
             .collect()
+    }
+
+    /// Whether the task is part of the wheel (rule CH6): it is due in every round.
+    fn every_round(&self) -> bool {
+        self.every_periods <= 1
     }
 }
 
@@ -317,39 +322,71 @@ fn position(order: &[ResidentId], resident: ResidentId) -> Option<usize> {
     order.iter().position(|candidate| *candidate == resident)
 }
 
-/// Hands out the tasks of round `index` (rules CH5–CH8). The result depends only on the arguments.
+/// How far the wheel has turned in the round starting on `start`: the number of stored rounds
+/// before it (rule CH6). Unlike the grid index it grows by one per round whatever the rhythm does.
+#[must_use]
+pub fn turn_of(stored: &[Span], start: NaiveDate) -> usize {
+    stored.iter().filter(|span| span.start < start).count()
+}
+
+/// Hands out the tasks of the round with number `index`, the `turn`-th of the plan
+/// (rules CH5–CH8). The result depends only on the arguments.
 ///
 /// * `tasks` – the plan in plan order; tasks that are not due, or already handed out in this
 ///   round, are skipped;
-/// * `per_person` – how many tasks one person gets per round at most;
-/// * `load` – tasks each resident already has in this round (when a task is added mid-round).
-///
-/// Due tasks that do not fit stay due and come first in the next round.
+/// * `per_person` – how many tasks of the wheel one person gets per round at most.
 #[must_use]
 pub fn plan_round(
     tasks: &[TaskRule],
     index: i64,
+    turn: usize,
     roster: &Roster<'_>,
     per_person: usize,
-    mut load: HashMap<ResidentId, usize>,
 ) -> Vec<Planned> {
-    let mut due: Vec<(&TaskRule, i64)> = tasks
+    let home: Vec<ResidentId> = roster
+        .all
         .iter()
-        .filter_map(|task| match roster.latest.get(&task.key) {
-            None => Some((task, i64::MIN)),
-            Some((last, _)) if last + task.every_periods <= index => Some((task, *last)),
-            Some(_) => None,
-        })
+        .copied()
+        .filter(|resident| roster.active.contains(resident))
         .collect();
-    // The longest waiting task first, then plan order.
-    due.sort_by_key(|(task, last)| (*last, task.ordinal));
+    if home.is_empty() {
+        return Vec::new();
+    }
+    let handed_now = |task: &TaskRule| {
+        roster
+            .latest
+            .get(&task.key)
+            .filter(|(last, _)| *last == index)
+            .map(|(_, holder)| *holder)
+    };
+
+    // The wheel: one seat per task or per place, whichever there are more of. Seats beyond the
+    // places mean the task sits out, seats without a task mean somebody has a round off.
+    let wheel: Vec<&TaskRule> = tasks.iter().filter(|task| task.every_round()).collect();
+    let places = home.len() * per_person;
+    let seats = wheel.len().max(places);
+    let mut load: HashMap<ResidentId, usize> = HashMap::new();
+    for holder in wheel.iter().filter_map(|task| handed_now(task)) {
+        *load.entry(holder).or_default() += 1;
+    }
 
     let mut planned = Vec::new();
-    for (task, _) in due {
-        let Some(resident) = next_in_turn(task, roster, per_person, &load) else {
-            break;
+    for task in tasks.iter().filter(|task| handed_now(task).is_none()) {
+        let resident = if let Some(spoke) = wheel.iter().position(|t| t.key == task.key) {
+            let seat = (spoke + turn) % seats;
+            let resident = home[seat % home.len()];
+            let taken = load.entry(resident).or_default();
+            if seat >= places || *taken >= per_person {
+                continue;
+            }
+            *taken += 1;
+            resident
+        } else {
+            match next_holder(task, index, roster) {
+                Some(resident) => resident,
+                None => continue,
+            }
         };
-        *load.entry(resident).or_default() += 1;
         planned.push(Planned {
             task_key: task.key.clone(),
             resident,
@@ -358,29 +395,54 @@ pub fn plan_round(
     planned
 }
 
-/// The next person in turn who still has room (rules CH6–CH8): the turn continues after the last
-/// holder of the task, and among the people with room the one with the fewest tasks wins.
-fn next_in_turn(
-    task: &TaskRule,
-    roster: &Roster<'_>,
-    per_person: usize,
-    load: &HashMap<ResidentId, usize>,
-) -> Option<ResidentId> {
-    let order = roster.all;
-    if order.is_empty() {
+/// Who gets a rare task, if it is due (rules CH5, CH7): the first person living in the flat after
+/// its last holder in rotation order; a new task starts at its position in the plan.
+fn next_holder(task: &TaskRule, index: i64, roster: &Roster<'_>) -> Option<ResidentId> {
+    let latest = roster.latest.get(&task.key);
+    if latest.is_some_and(|(last, _)| last + task.every_periods > index) {
         return None;
     }
-    let cursor = roster
-        .latest
-        .get(&task.key)
+    let order = roster.all;
+    let cursor = latest
         .and_then(|(_, holder)| position(order, *holder))
-        .map_or(task.ordinal, |last| last + 1)
-        % order.len();
-    let count = |resident: &ResidentId| load.get(resident).copied().unwrap_or(0);
+        .map_or(task.ordinal, |last| last + 1);
     (0..order.len())
         .map(|step| order[(cursor + step) % order.len()])
-        .filter(|resident| roster.active.contains(resident) && count(resident) < per_person)
-        .min_by_key(count)
+        .find(|resident| roster.active.contains(resident))
+}
+
+/// Who and what rests in a round (rule CH12): the people living in the flat without a task, in
+/// rotation order, and the keys of the tasks of the wheel nobody has, in plan order. `handed`
+/// holds the task key and holder of every assignment of the round.
+#[must_use]
+pub fn resting(
+    tasks: &[TaskRule],
+    order: &[ResidentId],
+    active: &HashSet<ResidentId>,
+    handed: &[(&str, ResidentId)],
+) -> (Vec<ResidentId>, Vec<String>) {
+    let free = order
+        .iter()
+        .copied()
+        .filter(|who| active.contains(who) && !handed.iter().any(|(_, holder)| holder == who))
+        .collect();
+    let skipped = tasks
+        .iter()
+        .filter(|task| task.every_round() && !handed.iter().any(|(key, _)| *key == task.key))
+        .map(|task| task.key.clone())
+        .collect();
+    (free, skipped)
+}
+
+/// Orders the entries of a round as they are listed (rule CH12): by their holder's place in the
+/// rotation order `order`, so everybody keeps their place from round to round. The sort is stable:
+/// entries of one person stay as they came in (plan order). Unknown holders go last.
+pub fn sort_by_rotation<T>(
+    entries: &mut [T],
+    order: &[ResidentId],
+    holder: impl Fn(&T) -> ResidentId,
+) {
+    entries.sort_by_key(|entry| position(order, holder(entry)).unwrap_or(order.len()));
 }
 
 #[cfg(test)]
@@ -562,26 +624,18 @@ mod tests {
             }
         }
 
+        /// Plans round `index` of a plan whose rounds are numbered from 0.
         fn plan(&self, tasks: &[TaskRule], index: i64) -> Vec<Planned> {
-            self.plan_with(tasks, index, HashMap::new())
-        }
-
-        fn plan_with(
-            &self,
-            tasks: &[TaskRule],
-            index: i64,
-            load: HashMap<ResidentId, usize>,
-        ) -> Vec<Planned> {
             plan_round(
                 tasks,
                 index,
+                usize::try_from(index).unwrap(),
                 &Roster {
                     all: &self.all,
                     active: &self.active,
                     latest: &self.latest,
                 },
                 self.per_person,
-                load,
             )
         }
 
@@ -609,7 +663,7 @@ mod tests {
             [pair("kitchen", 2), pair("bath", 3), pair("trash", 1)]
         );
         assert_eq!(
-            pairs(&flat.advance(&tasks, 3)),
+            pairs(&flat.advance(&tasks, 2)),
             [pair("kitchen", 3), pair("bath", 1), pair("trash", 2)]
         );
     }
@@ -631,51 +685,48 @@ mod tests {
         );
     }
 
-    /// CG7: a resident moves out: their task goes to the next one in turn, nobody gets two
-    /// tasks while another resident has none.
+    /// CG7: a resident moves out: the wheel has one seat less, nobody gets two tasks.
     #[test]
     fn cg7_move_out_keeps_the_hand_out_fair() {
         let tasks = [rule("kitchen", 0), rule("bath", 1), rule("trash", 2)];
         let mut flat = Flat::new(&[1, 2, 3, 4], &[1, 2, 3, 4]);
         flat.advance(&tasks, 0); // kitchen 1, bath 2, trash 3
         flat.active.remove(&resident(2));
-        // kitchen: after 1 -> 3; bath: after 2 -> 3 is busy, so 4; trash: after 3 -> 4 is busy, so 1.
         assert_eq!(
             pairs(&flat.advance(&tasks, 1)),
             [pair("kitchen", 3), pair("bath", 4), pair("trash", 1)]
         );
     }
 
-    /// CG8: more tasks than places: the surplus waits and goes first in the next round.
+    /// CG8: more tasks than places: tasks take turns sitting out.
     #[test]
-    fn cg8_surplus_tasks_wait_for_the_next_round() {
+    fn cg8_surplus_tasks_take_turns_sitting_out() {
         let tasks = [rule("a", 0), rule("b", 1), rule("c", 2)];
         let mut flat = Flat::new(&[1, 2], &[1, 2]);
         assert_eq!(
             pairs(&flat.advance(&tasks, 0)),
             [pair("a", 1), pair("b", 2)]
         );
-        // c waited, so it comes first; b has to wait now.
         assert_eq!(
             pairs(&flat.advance(&tasks, 1)),
-            [pair("c", 1), pair("a", 2)]
+            [pair("a", 2), pair("c", 1)]
         );
         assert_eq!(
             pairs(&flat.advance(&tasks, 2)),
-            [pair("b", 1), pair("a", 2)]
+            [pair("b", 1), pair("c", 2)]
         );
     }
 
-    /// CG9: a newcomer joins the rotation in their place of the order.
+    /// CG9: a newcomer joins a rare task's turn at their place of the order.
     #[test]
     fn cg9_newcomers_join_the_turn() {
-        let tasks = [rule("kitchen", 0)];
+        let tasks = [every("windows", 0, 2)];
         let mut flat = Flat::new(&[1, 2, 4], &[1, 2, 4]);
-        flat.latest.insert("kitchen".into(), (4, resident(2)));
-        assert_eq!(pairs(&flat.plan(&tasks, 5)), [pair("kitchen", 4)]);
+        flat.latest.insert("windows".into(), (3, resident(2)));
+        assert_eq!(pairs(&flat.plan(&tasks, 5)), [pair("windows", 4)]);
         flat.all.insert(2, resident(3)); // 3 entered between 2 and 4
         flat.active.insert(resident(3));
-        assert_eq!(pairs(&flat.plan(&tasks, 5)), [pair("kitchen", 3)]);
+        assert_eq!(pairs(&flat.plan(&tasks, 5)), [pair("windows", 3)]);
     }
 
     /// CG10: nobody at home, nobody to hand a task to.
@@ -708,28 +759,128 @@ mod tests {
         assert!(!flat.plan(&[every("new", 1, 4)], index).is_empty());
     }
 
-    /// CG13: a task added mid-round goes to somebody who has the fewest tasks.
+    /// CG13: a task added mid-round goes to the person of its seat.
     #[test]
-    fn cg13_added_task_avoids_busy_residents() {
-        let flat = Flat::new(&[1, 2, 3], &[1, 2, 3]);
-        let load = HashMap::from([(resident(1), 1)]);
-        assert_eq!(
-            pairs(&flat.plan_with(&[rule("new", 0)], 0, load)),
-            [pair("new", 2)]
-        );
+    fn cg13_added_task_goes_to_its_seat() {
+        let mut flat = Flat::new(&[1, 2, 3], &[1, 2, 3]);
+        flat.latest.insert("a".into(), (0, resident(1)));
+        let tasks = [rule("a", 0), rule("new", 1)];
+        assert_eq!(pairs(&flat.plan(&tasks, 0)), [pair("new", 2)]);
     }
 
     /// CG14: a full round takes no more tasks, until the limit is raised.
     #[test]
     fn cg14_full_rounds_take_no_more_tasks() {
+        let tasks = [rule("a", 0), rule("b", 1), rule("new", 2)];
         let mut flat = Flat::new(&[1, 2], &[1, 2]);
-        let load = HashMap::from([(resident(1), 1), (resident(2), 1)]);
-        assert!(
-            flat.plan_with(&[rule("new", 0)], 0, load.clone())
-                .is_empty()
-        );
+        flat.latest.insert("a".into(), (0, resident(1)));
+        flat.latest.insert("b".into(), (0, resident(2)));
+        assert!(flat.plan(&tasks, 0).is_empty());
         flat.per_person = 2;
-        assert_eq!(flat.plan_with(&[rule("new", 0)], 0, load).len(), 1);
+        assert_eq!(pairs(&flat.plan(&tasks, 0)), [pair("new", 1)]);
+    }
+
+    /// CG23: the wheel. Per round the tasks of every person (`-`: a round off); tasks missing in a
+    /// round sit it out.
+    #[rstest]
+    // More tasks than people: two sit out.
+    #[case("ABCDEFG", 5, 1, &["A B C D E", "G A B C D", "F G A B C", "E F G A B"])]
+    // Fewer tasks than people: two have a round off.
+    #[case("ABC", 5, 1, &["A B C - -", "- A B C -", "- - A B C", "C - - A B"])]
+    // Two tasks per person, not all places taken.
+    #[case("ABCDEFGH", 5, 2, &["AF BG CH D E", "E AF BG CH D"])]
+    // Two tasks per person and still one too many.
+    #[case("ABCDEFG", 3, 2, &["AD BE CF", "CG AD BE", "BF CG AD"])]
+    fn cg23_the_wheel_turns_one_seat_per_round(
+        #[case] names: &str,
+        #[case] people: u128,
+        #[case] per_person: usize,
+        #[case] rounds: &[&str],
+    ) {
+        let ids: Vec<u128> = (1..=people).collect();
+        let tasks: Vec<TaskRule> = names
+            .chars()
+            .enumerate()
+            .map(|(ordinal, name)| rule(&name.to_string(), ordinal))
+            .collect();
+        let mut flat = Flat::new(&ids, &ids);
+        flat.per_person = per_person;
+        for (index, expected) in (0..).zip(rounds) {
+            let planned = pairs(&flat.advance(&tasks, index));
+            let listed: Vec<String> = ids
+                .iter()
+                .map(|who| {
+                    let own: String = planned
+                        .iter()
+                        .filter(|(_, holder)| holder == who)
+                        .map(|(task, _)| task.as_str())
+                        .collect();
+                    if own.is_empty() { "-".into() } else { own }
+                })
+                .collect();
+            assert_eq!(listed.join(" "), *expected, "round {index}");
+        }
+    }
+
+    /// CG24: a rare task comes on top of the wheel and goes to the next person every time.
+    #[test]
+    fn cg24_rare_tasks_have_their_own_turn() {
+        let tasks = [
+            rule("a", 0),
+            rule("b", 1),
+            rule("c", 2),
+            every("windows", 3, 4),
+        ];
+        let mut flat = Flat::new(&[1, 2, 3, 4], &[1, 2, 3, 4]);
+        let mut holders = Vec::new();
+        for index in 0..16 {
+            let planned = pairs(&flat.advance(&tasks, index));
+            assert_eq!(planned.len(), if index % 4 == 0 { 4 } else { 3 });
+            holders.extend(
+                planned
+                    .into_iter()
+                    .filter(|(task, _)| task == "windows")
+                    .map(|(_, who)| who),
+            );
+        }
+        assert_eq!(holders, [4, 1, 2, 3]);
+    }
+
+    /// CG25: the wheel counts stored rounds, so a transition round of any length is one step.
+    #[test]
+    fn cg25_the_turn_counts_stored_rounds() {
+        let stored = [
+            span((12, 4), (12, 11)),
+            span((11, 25), (12, 4)),
+            span((11, 18), (11, 25)),
+        ];
+        assert_eq!(turn_of(&stored, date(2026, 11, 18)), 0);
+        assert_eq!(turn_of(&stored, date(2026, 11, 25)), 1);
+        assert_eq!(turn_of(&stored, date(2026, 12, 4)), 2);
+        assert_eq!(turn_of(&stored, date(2026, 12, 11)), 3);
+    }
+
+    /// CG26: people without a task and tasks of the wheel nobody has; a rare task that is not
+    /// due does not sit out.
+    #[rstest]
+    #[case(&[("a", 2)], &[1, 3], &["b"])]
+    #[case(&[("a", 1), ("b", 2), ("windows", 3)], &[], &[])]
+    #[case(&[], &[1, 2, 3], &["a", "b"])]
+    fn cg26_who_and_what_rests(
+        #[case] handed: &[(&str, u128)],
+        #[case] free: &[u128],
+        #[case] skipped: &[&str],
+    ) {
+        let tasks = [rule("a", 0), rule("b", 1), every("windows", 2, 4)];
+        let flat = Flat::new(&[1, 2, 3, 4], &[1, 2, 3]);
+        let handed: Vec<(&str, ResidentId)> = handed
+            .iter()
+            .map(|(task, who)| (*task, resident(*who)))
+            .collect();
+        let (people, keys) = resting(&tasks, &flat.all, &flat.active, &handed);
+        let expected: Vec<ResidentId> = free.iter().copied().map(resident).collect();
+        assert_eq!(people, expected);
+        assert_eq!(keys, skipped);
     }
 
     // ---- rhythm changes (CH1, CH5, CH12) ------------------------------------------------

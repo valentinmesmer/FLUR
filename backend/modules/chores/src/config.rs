@@ -40,8 +40,8 @@ pub struct Config {
     #[serde(default = "default_catch_up_days")]
     #[schemars(range(min = 0, max = 28))]
     pub catch_up_days: u8,
-    /// How many tasks one person gets per round at most, 1–10. With more tasks than places
-    /// (people × this number) the remaining tasks wait for the next round.
+    /// How many of the tasks due every round one person gets at most, 1–10. With more tasks than
+    /// places (people × this number) tasks take turns sitting out.
     #[serde(default = "one")]
     #[schemars(range(min = 1, max = 10))]
     pub tasks_per_person: u8,
@@ -111,7 +111,7 @@ impl Weekday {
     }
 }
 
-/// One task of the plan. It goes to the next person in turn; `every_periods` says how often.
+/// One task of the plan. It goes to the next person each time; `every_periods` says how often.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Task {

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Cleaning plan: tasks change on Wednesday and run for a week (Wednesday to Tuesday), a task can
 # be done up to two days late. Every task goes to the next resident in turn; everybody gets one
-# task per round at most.
+# weekly task at most, the windows come on top every fourth round.
 start_weekday: wednesday
 length_days: 7
 catch_up_days: 2

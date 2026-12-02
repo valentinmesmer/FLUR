@@ -74,6 +74,8 @@ const OVERVIEW: Overview = {
     current: true,
     planned: false,
     has_previous: true,
+    free: [],
+    skipped: [],
     assignments: [
       assignment({ id: "a1", task_key: "a1", task_name: "Küche", resident_id: "r1" }),
       assignment({
@@ -98,6 +100,8 @@ const PAST: Overview = {
     current: false,
     planned: false,
     has_previous: true,
+    free: [],
+    skipped: [],
     assignments: [
       assignment({
         id: "b1",
@@ -138,6 +142,8 @@ const AHEAD: Overview = {
     current: false,
     planned: true,
     has_previous: true,
+    free: [],
+    skipped: [],
     assignments: [
       assignment({
         id: "00000000-0000-0000-0000-000000000000",
@@ -306,6 +312,18 @@ describe("chores widget", () => {
     // Back to the current round.
     await user.click(screen.getByRole("button", { name: "Zur aktuellen Runde" }));
     expect(await screen.findByText("Diese Runde")).toBeTruthy();
+  });
+
+  it("names who is free and which tasks sit out, only when there are any", async () => {
+    stub({ ...OVERVIEW, period: { ...OVERVIEW.period, free: ["Cem"], skipped: ["Fenster"] } });
+    show();
+    expect(await screen.findByText("Frei: Cem")).toBeTruthy();
+    expect(screen.getByText("Setzt aus: Fenster")).toBeTruthy();
+    cleanup();
+    stub(OVERVIEW);
+    show();
+    await screen.findByText("Diese Runde");
+    expect(screen.queryByText(/Frei:|Setzt aus:/)).toBeNull();
   });
 
   it("paging back is disabled without an earlier round; no way back on the current one", async () => {

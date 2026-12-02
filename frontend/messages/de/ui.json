@@ -210,7 +210,7 @@
         {
           "group": 0,
           "primary": "Müll rausbringen",
-          "secondary": "Jonas"
+          "secondary": "Wöchentlich"
         },
         {
           "group": 0,
@@ -218,14 +218,12 @@
         },
         {
           "group": 0,
-          "primary": "Heizung ablesen",
-          "secondary": "Lea"
+          "primary": "Heizung ablesen"
         },
         {
           "group": 1,
           "lead": "morgen",
-          "primary": "Glas wegbringen",
-          "secondary": "Anna"
+          "primary": "Glas wegbringen"
         },
         {
           "group": 1,
@@ -234,13 +232,14 @@
         },
         {
           "group": 2,
-          "lead": "Do",
+          "lead": "Fr., 4.12.",
           "primary": "WG-Abend"
         },
         {
           "group": 2,
-          "lead": "Sa",
-          "primary": "Lea verreist"
+          "lead": "Mi., 9.12.",
+          "primary": "Lea verreist",
+          "secondary": "bis So., 13.12."
         }
       ]
     },

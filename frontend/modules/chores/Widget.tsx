@@ -133,6 +133,16 @@ export function Widget({ instance }: WidgetProps<ChoresConfig>) {
               ))}
             </List>
           )}
+          {period.free.length > 0 ? (
+            <p className="text-md text-text-muted">
+              {t("widget.free", { names: period.free.join(", ") })}
+            </p>
+          ) : null}
+          {period.skipped.length > 0 ? (
+            <p className="text-md text-text-muted">
+              {t("widget.skipped", { names: period.skipped.join(", ") })}
+            </p>
+          ) : null}
         </section>
       </div>
     );

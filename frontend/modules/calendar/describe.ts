@@ -50,8 +50,12 @@ export function useDescribe() {
     }
   };
 
-  const secondary = (entry: Entry): string | undefined => {
-    const parts: (string | undefined)[] = [];
+  /**
+   * The muted detail of a row, the same in widget and tile. `dated` rows (overdue todos, listed
+   * away from their own day) lead it with that day: `Mo., 23.11. · Alle 3 Tage`.
+   */
+  const secondary = (entry: Entry, dated: boolean): string | undefined => {
+    const parts: (string | undefined)[] = [dated ? short(entry.starts_on) : undefined];
     switch (entry.kind) {
       case "todo":
         parts.push(entry.recurrence ? repeat(entry.recurrence) : undefined);
@@ -73,5 +77,5 @@ export function useDescribe() {
     return text === "" ? undefined : text;
   };
 
-  return { short, heading, who, primary, secondary, repeat };
+  return { short, heading, primary, secondary, repeat };
 }

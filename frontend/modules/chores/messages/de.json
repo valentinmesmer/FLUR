@@ -15,6 +15,8 @@
     "catchUpUntil": "Nachholen bis {date}",
     "empty": "Der Putzplan ist noch leer. Die Verwaltung legt die Aufgaben an.",
     "nothingDue": "In dieser Runde ist nichts zu tun.",
+    "free": "Frei: {names}",
+    "skipped": "Setzt aus: {names}",
     "stale": "Der Stand konnte nicht aktualisiert werden.",
     "doTask": "{name} als erledigt markieren",
     "undoTask": "{name} wieder auf offen setzen",
@@ -49,7 +51,7 @@
     "name": "Aufgabe",
     "description": "Beschreibung",
     "every": "Alle … Runden",
-    "everyHelp": "„Alle … Runden“: 1 = jede Runde, 2 = jede zweite Runde.",
+    "everyHelp": "„Alle … Runden“: 1 = jede Runde, 2 = jede zweite Runde. Seltenere Aufgaben kommen zusätzlich dazu.",
     "remove": "{name} entfernen"
   },
   "form": {
@@ -65,7 +67,7 @@
     "tasks": "Aufgaben",
     "add": "Aufgabe hinzufügen",
     "tasksPerPerson": "Aufgaben pro Person",
-    "tasksPerPersonHelp": "Pro Runde. Was nicht passt, kommt in der nächsten Runde dran.",
+    "tasksPerPersonHelp": "Pro Runde. Bei mehr Aufgaben setzen sie reihum aus.",
     "noTasks": "Noch keine Aufgaben."
   }
 }

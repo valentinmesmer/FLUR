@@ -95,6 +95,11 @@
   }
 }
 
+/* A tile list column: lead, name, trailing; rows sit on it as subgrid, so leads line up (TL16). */
+@utility grid-cols-tile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
 /* Rows that scroll sideways without a visible scrollbar (the section strip). */
 @utility no-scrollbar {
   scrollbar-width: none;

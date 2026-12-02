@@ -570,7 +570,7 @@ describe("calendar tile", () => {
     ends_on: "2026-11-17",
   });
 
-  it("2x1 lists overdue todos with their day before today's entries", async () => {
+  it("2x1 lists overdue todos with their day in the detail before today's entries", async () => {
     stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
     tile("2x1");
     expect(await screen.findByText("1 überfällig · 2 heute")).toBeTruthy();
@@ -580,11 +580,14 @@ describe("calendar tile", () => {
     expect(screen.getAllByText("Altglas wegbringen").length).toBeGreaterThan(0);
   });
 
-  it("1x2 shows overdue and today together", async () => {
+  it("1x2 shows overdue and today together, the badge marking the overdue one", async () => {
     stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
     tile("1x2");
     expect((await screen.findAllByText("Biomüll")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Altglas wegbringen").length).toBeGreaterThan(0);
+    // One cell wide shows no detail, so the badge is what says it is overdue.
+    expect(screen.getAllByText("Überfällig").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Di., 17.11.")).toBeNull();
   });
 
   it("2x2 puts overdue todos first in Heute", async () => {
@@ -593,11 +596,39 @@ describe("calendar tile", () => {
     await screen.findAllByText("Biomüll");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       "Heute",
-      "Di., 17.11.BiomüllÜberfällig",
+      "BiomüllDi., 17.11.Überfällig",
       "Ben ist abwesendUrlaub · bis So., 22.11.",
       "Altglas wegbringen",
       "Nächste Tage",
       "Mi., 25.11.Anna hat Geburtstagwird 28",
+    ]);
+  });
+
+  it("2x2 gives every row of a group the same shape and every todo its repeat rule", async () => {
+    const every3 = { frequency: "daily" as const, interval: 3, until: null };
+    stub({
+      ...CALENDAR,
+      entries: [
+        { ...OVERDUE, recurrence: every3 },
+        entry({ id: "bio2", kind: "todo", title: "Biomüll", recurrence: every3 }),
+        entry({
+          id: "bio3",
+          kind: "todo",
+          title: "Biomüll",
+          starts_on: "2026-11-23",
+          ends_on: "2026-11-23",
+          recurrence: every3,
+        }),
+      ],
+    });
+    tile("2x2");
+    await screen.findAllByText("1 überfällig · 1 heute");
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Heute",
+      "BiomüllDi., 17.11. · Alle 3 TageÜberfällig",
+      "BiomüllAlle 3 Tage",
+      "Nächste Tage",
+      "Mo., 23.11.BiomüllAlle 3 Tage",
     ]);
   });
 

@@ -2205,7 +2205,7 @@ export interface components {
         Period: "since_move_in" | "month" | "quarter" | "half_year" | "year" | "all";
         /** @description One round with its tasks. */
         PeriodView: {
-            /** @description The tasks, in plan order. */
+            /** @description The tasks, by their person in rotation order, then in plan order. */
             assignments: components["schemas"]["AssignmentView"][];
             /**
              * Format: date
@@ -2214,6 +2214,11 @@ export interface components {
             catch_up_until?: string | null;
             /** @description `true` for the round that contains today. */
             current: boolean;
+            /**
+             * @description Names of the people living in the flat without a task, in rotation order; empty for past
+             *     rounds.
+             */
+            free: string[];
             /** @description An earlier round than this one can be read (`offset - 1`). */
             has_previous: boolean;
             /**
@@ -2223,6 +2228,11 @@ export interface components {
             last_day: string;
             /** @description `true` for a round that lies ahead: computed on the fly, not stored, so it can still change. */
             planned: boolean;
+            /**
+             * @description Names of the tasks due every round that sit this one out, in plan order; empty for past
+             *     rounds.
+             */
+            skipped: string[];
             /**
              * Format: date
              * @description First day of the round.
