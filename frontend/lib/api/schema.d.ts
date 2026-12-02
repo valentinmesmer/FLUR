@@ -1089,15 +1089,23 @@ export interface components {
             /** @description Name of the task. */
             task_name: string;
         };
-        /** @description One audit event as admins read it. Never contains values or free text (rule A3). */
+        /**
+         * @description One audit event as admins read it. Never contains changed values (rule A3); names
+         *     are resolved on read (rule A6).
+         */
         AuditEventView: {
             /** @description Action key, `<area>.<entity>.<verb>`. */
             action: string;
             /**
              * Format: uuid
-             * @description The actor's user or device id, if any.
+             * @description The actor's user or device id, if any. Withheld for global admins in a flat's log.
              */
             actor_id?: string | null;
+            /**
+             * @description Current name of the account or kiosk device; absent for the system, for a record
+             *     that no longer exists and for global admins in a flat's log.
+             */
+            actor_name?: string | null;
             /** @description `global_admin`, `tenant_admin`, `member`, `kiosk` or `system`. */
             actor_role: string;
             /** @description `user`, `kiosk` or `system`. */
@@ -1122,6 +1130,8 @@ export interface components {
              * @description The resident the action was performed for, if person-related.
              */
             subject_id?: string | null;
+            /** @description Current name of that resident, only if the actor is not that resident. */
+            subject_name?: string | null;
         };
         /** @description Response of `GET /entries`. */
         Calendar: {
@@ -1960,9 +1970,14 @@ export interface components {
                 action: string;
                 /**
                  * Format: uuid
-                 * @description The actor's user or device id, if any.
+                 * @description The actor's user or device id, if any. Withheld for global admins in a flat's log.
                  */
                 actor_id?: string | null;
+                /**
+                 * @description Current name of the account or kiosk device; absent for the system, for a record
+                 *     that no longer exists and for global admins in a flat's log.
+                 */
+                actor_name?: string | null;
                 /** @description `global_admin`, `tenant_admin`, `member`, `kiosk` or `system`. */
                 actor_role: string;
                 /** @description `user`, `kiosk` or `system`. */
@@ -1987,6 +2002,8 @@ export interface components {
                  * @description The resident the action was performed for, if person-related.
                  */
                 subject_id?: string | null;
+                /** @description Current name of that resident, only if the actor is not that resident. */
+                subject_name?: string | null;
             }[];
             /**
              * Format: int32

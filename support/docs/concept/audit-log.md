@@ -32,10 +32,11 @@ create index on audit_event (tenant_id, created_at desc);
 3. **A3** No field values, no secrets, no free text in audit rows.
 4. **A4** Retention: 12 months, deleted daily by job `audit.prune`.
 5. **A5** Tenant admins read their tenant's log (`GET /api/v1/tenants/{t}/audit`, paginated); global admins read platform events (`GET /api/v1/admin/audit`).
+6. **A6** (*implemented*) Rows keep ids only; both read endpoints resolve names on every read, so they show the current name and need no stored copy. `actor_name` is the account's display name (else its e-mail) or the kiosk device name of that flat; it is absent for the system and for records that no longer exist. In a flat's log a global admin stays anonymous: neither `actor_name` nor `actor_id` is returned. `subject_name` is the subject resident's display name, only if the actor is not linked to that resident. The UI shows the actor's name with the role below it (the role alone without a name) and "for <subject>" below the action.
 
 Row-level security: tenant events are visible/writable only inside their tenant's transaction, platform events only without tenant context ([multi-tenancy](multi-tenancy.md#platform-tables-no-rls)). The application role cannot update audit rows. The table has a check on the action key format (`^[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+$`). Platform events are written with `audit::write_event(conn, None, actor, &record)` on a connection without tenant context.
 
-Tests: actor roles of the principals are unit tests in `backend/crates/core/src/audit/mod.rs`.
+Tests: actor roles of the principals are unit tests in `backend/crates/core/src/audit/mod.rs`; the naming rules of A6 are unit tests in `backend/crates/core/src/tenants/audit.rs`, with an ignored database test for the joins and the flat boundary of kiosk names.
 
 ## Source map
 

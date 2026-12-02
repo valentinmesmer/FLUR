@@ -32,12 +32,35 @@ export function AuditTable({
     const key = `actions.${auditCatalogKey(action)}`;
     return t.has(key) ? t(key) : action;
   };
-  const actorLabel = (role: string) => (t.has(`roles.${role}`) ? t(`roles.${role}`) : role);
+  const roleLabel = (role: string) => (t.has(`roles.${role}`) ? t(`roles.${role}`) : role);
+
+  // Name first, role below; without a name the role stands alone.
+  const twoLines = (main: string, detail: string | null) => (
+    <div className="flex flex-col">
+      <span>{main}</span>
+      {detail ? <span className="text-sm text-text-muted">{detail}</span> : null}
+    </div>
+  );
 
   const columns: DataTableColumn<AuditEventView>[] = [
     { id: "time", header: t("columns.time"), cell: (row) => format.dateTime(row.created_at) },
-    { id: "actor", header: t("columns.actor"), cell: (row) => actorLabel(row.actor_role) },
-    { id: "action", header: t("columns.action"), cell: (row) => actionLabel(row.action) },
+    {
+      id: "actor",
+      header: t("columns.actor"),
+      cell: (row) =>
+        row.actor_name
+          ? twoLines(row.actor_name, roleLabel(row.actor_role))
+          : roleLabel(row.actor_role),
+    },
+    {
+      id: "action",
+      header: t("columns.action"),
+      cell: (row) =>
+        twoLines(
+          actionLabel(row.action),
+          row.subject_name ? t("subject", { name: row.subject_name }) : null,
+        ),
+    },
   ];
 
   return (

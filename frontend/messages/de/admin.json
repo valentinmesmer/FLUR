@@ -166,8 +166,9 @@
       "action": "Was"
     },
     "empty": "Noch keine Einträge.",
+    "subject": "für {name}",
     "roles": {
-      "global_admin": "Administration",
+      "global_admin": "Plattform-Administration",
       "tenant_admin": "Verwaltung",
       "member": "Nutzer:in",
       "kiosk": "Kiosk",

@@ -4572,7 +4572,7 @@
       },
       "AuditEventView": {
         "type": "object",
-        "description": "One audit event as admins read it. Never contains values or free text (rule A3).",
+        "description": "One audit event as admins read it. Never contains changed values (rule A3); names\nare resolved on read (rule A6).",
         "required": [
           "id",
           "created_at",
@@ -4591,7 +4591,14 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The actor's user or device id, if any."
+            "description": "The actor's user or device id, if any. Withheld for global admins in a flat's log."
+          },
+          "actor_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current name of the account or kiosk device; absent for the system, for a record\nthat no longer exists and for global admins in a flat's log."
           },
           "actor_role": {
             "type": "string",
@@ -4626,6 +4633,13 @@
             ],
             "format": "uuid",
             "description": "The resident the action was performed for, if person-related."
+          },
+          "subject_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current name of that resident, only if the actor is not that resident."
           }
         }
       },
@@ -6448,7 +6462,7 @@
             "type": "array",
             "items": {
               "type": "object",
-              "description": "One audit event as admins read it. Never contains values or free text (rule A3).",
+              "description": "One audit event as admins read it. Never contains changed values (rule A3); names\nare resolved on read (rule A6).",
               "required": [
                 "id",
                 "created_at",
@@ -6467,7 +6481,14 @@
                     "null"
                   ],
                   "format": "uuid",
-                  "description": "The actor's user or device id, if any."
+                  "description": "The actor's user or device id, if any. Withheld for global admins in a flat's log."
+                },
+                "actor_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Current name of the account or kiosk device; absent for the system, for a record\nthat no longer exists and for global admins in a flat's log."
                 },
                 "actor_role": {
                   "type": "string",
@@ -6502,6 +6523,13 @@
                   ],
                   "format": "uuid",
                   "description": "The resident the action was performed for, if person-related."
+                },
+                "subject_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Current name of that resident, only if the actor is not that resident."
                 }
               }
             },
