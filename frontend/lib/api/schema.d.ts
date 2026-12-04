@@ -526,7 +526,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/purchased": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/purchased": {
         parameters: {
             query?: never;
             header?: never;
@@ -542,7 +542,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/restore": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/restore": {
         parameters: {
             query?: never;
             header?: never;
@@ -558,7 +558,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/specification": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/specification": {
         parameters: {
             query?: never;
             header?: never;
@@ -1689,6 +1689,11 @@ export interface components {
             /** @description Specification tags (rule BR3). */
             specification: string[];
         };
+        /** @description Body of `POST /items/purchased` and `POST /items/restore`. */
+        ItemRef: {
+            /** @description Item name, compared case-insensitively (rule BR4). */
+            name: string;
+        };
         /**
          * @description What an entry is.
          *
@@ -2420,8 +2425,10 @@ export interface components {
         };
         /** @enum {string} */
         Section: "participation" | "tasks" | "hours" | "delay";
-        /** @description Body of `PUT /items/{name}/specification`. */
+        /** @description Body of `PUT /items/specification`. */
         SetSpecification: {
+            /** @description Item name, compared case-insensitively (rule BR4). */
+            name: string;
             /** @description The new specification tags. */
             specification?: string[];
         };
@@ -4374,12 +4381,14 @@ export interface operations {
                 tenant_id: string;
                 /** @description The module instance */
                 instance_id: string;
-                /** @description Item name, compared case-insensitively */
-                name: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRef"];
+            };
+        };
         responses: {
             /** @description Item moved to the recently bought list */
             204: {
@@ -4399,6 +4408,15 @@ export interface operations {
             };
             /** @description No such item */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4426,12 +4444,14 @@ export interface operations {
                 tenant_id: string;
                 /** @description The module instance */
                 instance_id: string;
-                /** @description Item name, compared case-insensitively */
-                name: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRef"];
+            };
+        };
         responses: {
             /** @description Item moved back to the to-buy list */
             204: {
@@ -4451,6 +4471,15 @@ export interface operations {
             };
             /** @description No such item */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4478,8 +4507,6 @@ export interface operations {
                 tenant_id: string;
                 /** @description The module instance */
                 instance_id: string;
-                /** @description Item name, compared case-insensitively */
-                name: string;
             };
             cookie?: never;
         };

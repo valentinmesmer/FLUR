@@ -2360,7 +2360,7 @@
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/purchased": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/purchased": {
       "post": {
         "tags": [
           "bring"
@@ -2384,17 +2384,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "description": "Item name, compared case-insensitively",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRef"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "Item moved to the recently bought list"
@@ -2419,6 +2420,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "502": {
             "description": "Bring! unavailable or login failed",
             "content": {
@@ -2432,7 +2443,7 @@
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/restore": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/restore": {
       "post": {
         "tags": [
           "bring"
@@ -2456,17 +2467,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "description": "Item name, compared case-insensitively",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRef"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "Item moved back to the to-buy list"
@@ -2491,6 +2503,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "502": {
             "description": "Bring! unavailable or login failed",
             "content": {
@@ -2504,7 +2526,7 @@
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{name}/specification": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/specification": {
       "put": {
         "tags": [
           "bring"
@@ -2524,15 +2546,6 @@
             "name": "instance_id",
             "in": "path",
             "description": "The module instance",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "description": "Item name, compared case-insensitively",
             "required": true,
             "schema": {
               "type": "string"
@@ -5826,6 +5839,20 @@
           }
         }
       },
+      "ItemRef": {
+        "type": "object",
+        "description": "Body of `POST /items/purchased` and `POST /items/restore`.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Item name, compared case-insensitively (rule BR4)."
+          }
+        },
+        "additionalProperties": false
+      },
       "Kind": {
         "type": "string",
         "description": "What an entry is.\n\nThe order is the order in lists on the same day.",
@@ -7392,8 +7419,15 @@
       },
       "SetSpecification": {
         "type": "object",
-        "description": "Body of `PUT /items/{name}/specification`.",
+        "description": "Body of `PUT /items/specification`.",
+        "required": [
+          "name"
+        ],
         "properties": {
+          "name": {
+            "type": "string",
+            "description": "Item name, compared case-insensitively (rule BR4)."
+          },
           "specification": {
             "type": "array",
             "items": {

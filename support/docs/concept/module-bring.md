@@ -22,9 +22,9 @@ The password is the instance secret `password` (set on the instance page, never 
 |---|---|---|
 | GET | `/instances/{id}/list` | Read |
 | POST | `/instances/{id}/items` | `Act{None}` – `{name, specification: [..]}` |
-| POST | `/instances/{id}/items/{name}/purchased` | `Act{None}` |
-| POST | `/instances/{id}/items/{name}/restore` | `Act{None}` |
-| PUT | `/instances/{id}/items/{name}/specification` | `Act{None}` – `{specification: [..]}` |
+| POST | `/instances/{id}/items/purchased` | `Act{None}` – `{name}` |
+| POST | `/instances/{id}/items/restore` | `Act{None}` – `{name}` |
+| PUT | `/instances/{id}/items/specification` | `Act{None}` – `{name, specification: [..]}` |
 | POST | `/module-types/bring/helpers/lists` | Manage – `{instance_id, email}` → available lists (uses the instance's `password` secret) |
 
 ## Rules
@@ -32,7 +32,7 @@ The password is the instance secret `password` (set on the instance page, never 
 1. **BR1** Login `POST https://api.getbring.com/rest/v2/bringauth` with email + decrypted password; access token cached in Redis (`bring:token:{tenant_id}:{sha256(email)}`, encrypted with the secrets key, TTL = `expires_in` − 60 s). *Implemented* with `CacheStore::set_sealed` (CA4); the key is `flur:bring:token:{tenant_id}:{sha256(lower-cased email)}`, the cached value is the session JSON. A write-back happens only after a login or re-login.
 2. **BR2** On 401 from Bring!: re-login once, retry once. (Implemented in the client; with a fresh login a 401 is `bring_auth_failed` at once, so the re-login only happens with a cached session; golden case BG1 is covered through the routes.)
 3. **BR3** Specifications are stored at Bring! as `", "`-joined string and exposed as array.
-4. **BR4** Item names are compared case-insensitively.
+4. **BR4** Item names are compared case-insensitively. They travel in the request body, never in a path: a name may contain any character (spaces, `/`).
 5. **BR5** Writes publish `instance.data_changed`; reads are cached 10 s (`bring:list:{instance_id}`).
 6. **BR6** Wrong credentials → 502 with code `bring_auth_failed` (shown to admins with a hint to check the password).
 

@@ -93,7 +93,7 @@ function AddItemForm({ instance, onDone }: { instance: Instance; onDone: () => v
   );
 }
 
-/** Dialog to replace the specification tags of one item (`PUT /items/{name}/specification`). */
+/** Dialog to replace the specification tags of one item (`PUT /items/specification`). */
 export function EditSpecificationDialog({
   instance,
   item,
@@ -129,9 +129,9 @@ function EditSpecificationForm({
   const messageFor = useModuleErrorMessage();
   const [tags, setTags] = useState(initial);
   const formId = useId();
-  const save = useInstanceMutation<void, { specification: string[] }>(
+  const save = useInstanceMutation<void, { name: string; specification: string[] }>(
     instance,
-    `/items/${encodeURIComponent(name)}/specification`,
+    "/items/specification",
     { method: "PUT", onSuccess: () => onDone() },
   );
 
@@ -159,7 +159,7 @@ function EditSpecificationForm({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate({ specification: tags });
+          save.mutate({ name, specification: tags });
         }}
       >
         <TagEditor tags={tags} onChange={setTags} disabled={save.isPending} />

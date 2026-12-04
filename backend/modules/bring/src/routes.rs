@@ -5,12 +5,12 @@
 //! Every route declares its [`Action`] (rule P1). Reads of the list are cached
 //! for 10 seconds under `flur:bring:list:{instance_id}` (rule BR5); every write
 //! evicts that entry, publishes `instance.data_changed` and writes an audit row.
-//! Items are addressed by name and compared case-insensitively (rule BR4): the
-//! routes look the stored name up first and send that one to Bring!.
+//! Items are addressed by name in the request body, never in the path (names may
+//! contain any character), and compared case-insensitively (rule BR4): the routes
+//! look the stored name up first and send that one to Bring!.
 
 use std::time::Duration;
 
-use axum::extract::Path;
 use axum::http::StatusCode;
 use flur_module_api::{
     Action, ApiError, ApiJson, CacheStoreExt, HelperCtx, HelperRouter, HelperRoutes, InstanceCtx,
@@ -39,10 +39,20 @@ pub struct AddItem {
     pub specification: Vec<String>,
 }
 
-/// Body of `PUT /items/{name}/specification`.
+/// Body of `POST /items/purchased` and `POST /items/restore`.
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ItemRef {
+    /// Item name, compared case-insensitively (rule BR4).
+    pub name: String,
+}
+
+/// Body of `PUT /items/specification`.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SetSpecification {
+    /// Item name, compared case-insensitively (rule BR4).
+    pub name: String,
     /// The new specification tags.
     #[serde(default)]
     pub specification: Vec<String>,
@@ -81,26 +91,24 @@ pub fn instance_routes(client: BringClient) -> ModuleRoutes<BringModule> {
             },
         )
         .post(
-            "/items/{name}/purchased",
+            "/items/purchased",
             Action::Act,
-            move |ctx: InstanceCtx<Config>, Path(name): Path<String>| {
-                mark_purchased(ctx, purchase.clone(), name)
+            move |ctx: InstanceCtx<Config>, ApiJson(body): ApiJson<ItemRef>| {
+                mark_purchased(ctx, purchase.clone(), body)
             },
         )
         .post(
-            "/items/{name}/restore",
+            "/items/restore",
             Action::Act,
-            move |ctx: InstanceCtx<Config>, Path(name): Path<String>| {
-                restore_item(ctx, restore.clone(), name)
+            move |ctx: InstanceCtx<Config>, ApiJson(body): ApiJson<ItemRef>| {
+                restore_item(ctx, restore.clone(), body)
             },
         )
         .put(
-            "/items/{name}/specification",
+            "/items/specification",
             Action::Act,
-            move |ctx: InstanceCtx<Config>,
-                  Path(name): Path<String>,
-                  ApiJson(body): ApiJson<SetSpecification>| {
-                set_specification(ctx, specify.clone(), name, body)
+            move |ctx: InstanceCtx<Config>, ApiJson(body): ApiJson<SetSpecification>| {
+                set_specification(ctx, specify.clone(), body)
             },
         )
         .build()
@@ -208,11 +216,6 @@ fn item_name(raw: &str) -> Result<ItemName, ApiError> {
     ItemName::parse(raw).map_err(|_| ValidationErrors::single("name", "invalid_format").into())
 }
 
-/// An item named in the path; a name that cannot exist is simply not found.
-fn path_name(raw: &str) -> Result<ItemName, ApiError> {
-    ItemName::parse(raw).map_err(|_| ApiError::not_found())
-}
-
 /// The name as Bring! stores it (rule BR4: the request name is only a lookup key).
 fn stored_name(item: &Item) -> Result<ItemName, BringError> {
     ItemName::parse(&item.name).map_err(|_| BringError::BadResponse)
@@ -277,13 +280,14 @@ async fn add_item(
 
 #[utoipa::path(
     post,
-    path = "/items/{name}/purchased",
+    path = "/items/purchased",
     operation_id = "bringMarkPurchased",
-    params(("name" = String, Path, description = "Item name, compared case-insensitively")),
+    request_body = ItemRef,
     responses(
         (status = 204, description = "Item moved to the recently bought list"),
         (status = 403, description = "Not allowed", body = Problem),
         (status = 404, description = "No such item", body = Problem),
+        (status = 422, description = "Validation failed", body = Problem),
         (status = 502, description = "Bring! unavailable or login failed", body = Problem),
     ),
     tag = "bring"
@@ -291,9 +295,9 @@ async fn add_item(
 async fn mark_purchased(
     ctx: InstanceCtx<Config>,
     client: BringClient,
-    name: String,
+    body: ItemRef,
 ) -> Result<StatusCode, ApiError> {
-    let wanted = path_name(&name)?;
+    let wanted = item_name(&body.name)?;
     let list_uuid = ctx.config().list_uuid;
     let mut link = connect(&ctx, &client).await?;
     let contents = link.conn.list(list_uuid).await?;
@@ -311,13 +315,14 @@ async fn mark_purchased(
 
 #[utoipa::path(
     post,
-    path = "/items/{name}/restore",
+    path = "/items/restore",
     operation_id = "bringRestoreItem",
-    params(("name" = String, Path, description = "Item name, compared case-insensitively")),
+    request_body = ItemRef,
     responses(
         (status = 204, description = "Item moved back to the to-buy list"),
         (status = 403, description = "Not allowed", body = Problem),
         (status = 404, description = "No such item", body = Problem),
+        (status = 422, description = "Validation failed", body = Problem),
         (status = 502, description = "Bring! unavailable or login failed", body = Problem),
     ),
     tag = "bring"
@@ -325,9 +330,9 @@ async fn mark_purchased(
 async fn restore_item(
     ctx: InstanceCtx<Config>,
     client: BringClient,
-    name: String,
+    body: ItemRef,
 ) -> Result<StatusCode, ApiError> {
-    let wanted = path_name(&name)?;
+    let wanted = item_name(&body.name)?;
     let list_uuid = ctx.config().list_uuid;
     let mut link = connect(&ctx, &client).await?;
     let contents = link.conn.list(list_uuid).await?;
@@ -343,9 +348,8 @@ async fn restore_item(
 
 #[utoipa::path(
     put,
-    path = "/items/{name}/specification",
+    path = "/items/specification",
     operation_id = "bringSetSpecification",
-    params(("name" = String, Path, description = "Item name, compared case-insensitively")),
     request_body = SetSpecification,
     responses(
         (status = 204, description = "Specification replaced"),
@@ -359,10 +363,9 @@ async fn restore_item(
 async fn set_specification(
     ctx: InstanceCtx<Config>,
     client: BringClient,
-    name: String,
     body: SetSpecification,
 ) -> Result<StatusCode, ApiError> {
-    let wanted = path_name(&name)?;
+    let wanted = item_name(&body.name)?;
     let list_uuid = ctx.config().list_uuid;
     let mut link = connect(&ctx, &client).await?;
     let contents = link.conn.list(list_uuid).await?;
@@ -415,7 +418,15 @@ async fn lists(
 #[derive(utoipa::OpenApi)]
 #[openapi(
     paths(list, add_item, mark_purchased, restore_item, set_specification, lists),
-    components(schemas(AddItem, SetSpecification, ListsRequest, ListContents, Item, ListInfo))
+    components(schemas(
+        AddItem,
+        ItemRef,
+        SetSpecification,
+        ListsRequest,
+        ListContents,
+        Item,
+        ListInfo
+    ))
 )]
 struct Doc;
 
@@ -423,4 +434,22 @@ struct Doc;
 #[must_use]
 pub fn openapi() -> utoipa::openapi::OpenApi {
     <Doc as utoipa::OpenApi>::openapi()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Names may contain spaces, slashes and umlauts: they travel in the body, never in the path.
+    #[test]
+    fn item_names_travel_in_the_body() {
+        let body: ItemRef =
+            serde_json::from_str(r#"{"name":"Seife (Honig-Milch/ neutral)"}"#).expect("valid body");
+        assert_eq!(
+            item_name(&body.name).expect("valid name").as_str(),
+            "Seife (Honig-Milch/ neutral)"
+        );
+        let paths = serde_json::to_string(&openapi().paths).expect("paths");
+        assert!(!paths.contains("{name}"));
+    }
 }

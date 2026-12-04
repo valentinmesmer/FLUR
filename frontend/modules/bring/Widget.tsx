@@ -75,7 +75,7 @@ export function Widget({ instance }: WidgetProps<BringConfig>) {
 
   const restore = useInstanceMutation<void, { name: string }, ListContents>(
     instance,
-    ({ name }) => `/items/${encodeURIComponent(name)}/restore`,
+    "/items/restore",
     {
       optimistic: {
         path: "/list",
@@ -86,7 +86,7 @@ export function Widget({ instance }: WidgetProps<BringConfig>) {
   );
   const buy = useInstanceMutation<void, { name: string }, ListContents>(
     instance,
-    ({ name }) => `/items/${encodeURIComponent(name)}/purchased`,
+    "/items/purchased",
     {
       optimistic: {
         path: "/list",

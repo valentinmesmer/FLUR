@@ -87,6 +87,10 @@ const BASE = "/api/backend/v1/tenants/t1/instances/i1";
  * A stateful stand-in for the Bring! module routes: the list changes with the writes, so refetches
  * after a mutation show the new state.
  */
+function nameIn(init?: RequestInit): string {
+  return (JSON.parse(String(init?.body)) as { name: string }).name;
+}
+
 function stubBring(initial: ListContents = LIST) {
   let state: ListContents = structuredClone(initial);
   const move = (from: "purchase" | "recently", to: "purchase" | "recently", name: string) => {
@@ -104,23 +108,20 @@ function stubBring(initial: ListContents = LIST) {
     const path = url.replace(BASE, "");
     if (method === "GET" && path === "/list") return Response.json(state);
     if (method === "POST" && path === "/items") return new Response(null, { status: 204 });
-    const purchased = path.match(/^\/items\/([^/]+)\/purchased$/);
-    if (method === "POST" && purchased) {
-      move("purchase", "recently", decodeURIComponent(purchased[1] ?? ""));
+    if (method === "POST" && path === "/items/purchased") {
+      move("purchase", "recently", nameIn(init));
       return new Response(null, { status: 204 });
     }
-    const restored = path.match(/^\/items\/([^/]+)\/restore$/);
-    if (method === "POST" && restored) {
-      move("recently", "purchase", decodeURIComponent(restored[1] ?? ""));
+    if (method === "POST" && path === "/items/restore") {
+      move("recently", "purchase", nameIn(init));
       return new Response(null, { status: 204 });
     }
-    if (method === "PUT" && path.endsWith("/specification")) {
-      const name = decodeURIComponent(path.split("/")[2] ?? "");
-      const body = JSON.parse(String(init?.body)) as { specification: string[] };
+    if (method === "PUT" && path === "/items/specification") {
+      const body = JSON.parse(String(init?.body)) as { name: string; specification: string[] };
       state = {
         ...state,
         purchase: state.purchase.map((entry) =>
-          entry.name === name ? { ...entry, specification: body.specification } : entry,
+          entry.name === body.name ? { ...entry, specification: body.specification } : entry,
         ),
       };
       return new Response(null, { status: 204 });
@@ -191,19 +192,23 @@ describe("bring widget states and list", () => {
 
 describe("bring writes", () => {
   it("tapping the checkbox marks the item bought at once, the toast offers undo, undo restores it", async () => {
-    const fetchMock = stubBring();
+    const name = "Seife (Honig-Milch/ neutral)";
+    const fetchMock = stubBring({ purchase: [{ name, specification: [] }], recently: [] });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("checkbox", { name: "Milch als gekauft markieren" }));
-    expect(screen.queryByRole("checkbox", { name: "Milch als gekauft markieren" })).toBeNull();
-    expect(await screen.findByText("Milch ist gekauft.")).toBeTruthy();
-    expect(callsTo(fetchMock, "POST", "/items/Milch/purchased")).toHaveLength(1);
+    const label = `${name} als gekauft markieren`;
+    await user.click(await screen.findByRole("checkbox", { name: label }));
+    expect(screen.queryByRole("checkbox", { name: label })).toBeNull();
+    expect(await screen.findByText(`${name} ist gekauft.`)).toBeTruthy();
+    const bought = callsTo(fetchMock, "POST", "/items/purchased");
+    expect(bought).toHaveLength(1);
+    expect(nameIn(bought[0]?.[1])).toBe(name);
 
     await user.click(screen.getByRole("button", { name: "Rückgängig" }));
-    expect(callsTo(fetchMock, "POST", "/items/Milch/restore")).toHaveLength(1);
-    expect(
-      await screen.findByRole("checkbox", { name: "Milch als gekauft markieren" }),
-    ).toBeTruthy();
+    const restored = callsTo(fetchMock, "POST", "/items/restore");
+    expect(restored).toHaveLength(1);
+    expect(nameIn(restored[0]?.[1])).toBe(name);
+    expect(await screen.findByRole("checkbox", { name: label })).toBeTruthy();
   });
 
   it("adds an item with specification tags as one body", async () => {
@@ -233,7 +238,7 @@ describe("bring writes", () => {
     expect(callsTo(fetchMock, "POST", "/items")).toHaveLength(0);
   });
 
-  it("edits the specification with the item name in the path and the tags in the body", async () => {
+  it("edits the specification with the item name and the tags in the body", async () => {
     const fetchMock = stubBring();
     const user = userEvent.setup();
     show();
@@ -243,12 +248,12 @@ describe("bring writes", () => {
     await user.type(within(dialog).getByRole("textbox", { name: "Angabe" }), "dinkel{enter}");
     await user.click(within(dialog).getByRole("button", { name: "Speichern" }));
     await vi.waitFor(() =>
-      expect(callsTo(fetchMock, "PUT", "/items/Brot/specification")).toHaveLength(1),
+      expect(callsTo(fetchMock, "PUT", "/items/specification")).toHaveLength(1),
     );
     const body = JSON.parse(
-      String(callsTo(fetchMock, "PUT", "/items/Brot/specification")[0]?.[1]?.body),
+      String(callsTo(fetchMock, "PUT", "/items/specification")[0]?.[1]?.body),
     );
-    expect(body).toEqual({ specification: ["bio", "dinkel"] });
+    expect(body).toEqual({ name: "Brot", specification: ["bio", "dinkel"] });
   });
 });
 
