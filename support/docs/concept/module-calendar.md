@@ -70,15 +70,21 @@ Error codes: `calendar_kind_unavailable` (422); validation problems use `validat
 
 **Widget** (detail view): one month as a plain list (*implemented*). On top a stepper (month and year, arrows, "Heute" only away from the current month), below it "Eintragen" (full width on phones; only when something can be entered). Then the days that have entries, in date order, each with a heading ("Heute", "Morgen", else "Mi., 9. Dezember") and its rows, separated by hairlines. Every entry appears once, on its first day but not before the first of the month; a longer one says "bis …". The current month starts at today: an entry still running is listed under today, todos from before today that are open, or were ticked today (so they do not vanish on tap; without the badge), form a first group "Überfällig" (their rows name the day), and what else is over in the month is behind "Frühere anzeigen" / "Frühere ausblenden". Other months show all their days. With nothing (ahead) in the month one sentence says so. The current month is queried from the first day of the month three months before, so overdue todos reach back that far (within the 366 days of CA5); nothing else of those months shows. Other months query only themselves. A repeating todo is overdue once: only its newest occurrence that has begun counts, so missed earlier ones are not listed again in the current month; ticking it ticks that occurrence only, the others stay open in the data and show in their own month. Todos have a checkbox (optimistic, rollback toast), birthdays and absences an icon; a pencil opens the entry for changing or deleting (confirmation names it). "Eintragen" opens one dialog (starting on today, or on the first of another month; buttons in the dialog footer); the kind select appears when more than one kind can be entered, the fields follow the kind's shape. A kind that can repeat offers "Wiederholen" as one choice like Apple's calendar (never, daily, weekly, every 2 weeks, monthly) and, once chosen, an optional "Endet am" day; the API itself accepts any interval from 1 to 30. Changing an entry of a series asks "Gilt für" (this, this and all following, the whole series); the delete confirmation says which are removed. An entry that does not repeat yet offers the same "Wiederholen" choice when changed. States: loading skeleton, empty calendar (no kinds), error with retry, stale notice. Pure query range and grouping: `agendaPath`, `planAgenda` in `frontend/modules/calendar/entries.ts`.
 
-**Tile** (display-only, see [tiles](tiles.md)): all eight sizes, ordered groups (`groupFill="order"`). Data: queried from the same reach back as the widget's current month (first of the month three months before) to 13 days after today; shown are the overdue todos (open, day passed; a repeating one once, its newest occurrence that has begun, like the widget) and the entries of the next 14 days that are not done (small sizes still show only today, the later horizons fill the large sizes). An entry that began earlier counts as today; what else is over is left out. Pure grouping: `frontend/modules/calendar/tile-plan.ts`.
+**Tile** (see [tiles](tiles.md); *implemented*): all eight sizes, **today only**, one flat list without group headings. Data: queried from the same reach back as the widget's current month (first of the month three months before) to today. Pure selection: `planTile` in `frontend/modules/calendar/tile-plan.ts`.
+
+| Order | Rows | Row |
+|---|---|---|
+| 1 | open todos: the overdue ones, oldest first (a repeating one once, its newest occurrence that has begun, like the widget), then today's | checkbox (`toggle`, [TL17](tiles.md#rules)), the text; overdue ones have the warning checkbox and "1 Tag" / "{n} Tage" in the warning colour as `trailing` (from two cells wide; the checkbox label says "seit gestern" / "seit {n} Tagen" in every size); no repeat rule, no date, so the names get the room |
+| 2 | birthdays and absences of today | kind icon, the text, `secondary` as in the widget (age, reason, end) |
+| 3 | todos ticked today | checked box, struck through; a tap takes it back |
+
+Ticking is optimistic with rollback toast (shared with the widget, `tick.ts`) and disabled without `can_complete`. Anything of later days is only in the widget.
 
 | Part | Content |
 |---|---|
-| `figure` | number of entries in the today group, overdue todos included (0 when only later entries exist), caption "Einträge heute", with overdue todos "Heute und überfällig"; `1x1` only |
-| `summary` | "{count} heute", with overdue todos led by "{count} überfällig" ("1 überfällig · 2 heute"); with nothing today and nothing overdue "Heute nichts geplant" |
-| `lines`, groups | groups "Heute", "Morgen" (tomorrow), "Nächste Tage" (days 2–6, not a calendar week), "Demnächst" (days 7–13), empty groups dropped. Every row of a group has the same shape: the day shows once, in the heading when it names one day, else as `lead`; `primary` the entry text, `secondary` the muted detail of the widget (repeat rule, age, reason, end of an absence). "Heute" lines have no `lead`. Overdue todos open the "Heute" group, oldest first, in the same shape: their own short day leads the detail ("Mo., 23.11. · Alle 3 Tage", like the widget's overdue rows), `trailing` the warning badge "Überfällig", which shows in every size (TL13). Other lines: `lead` "morgen" (marked `leadIsGroup`, hidden under the "Morgen" heading) or the short day |
-| sizes | `1x1` the figure; one-high sizes and `1x2` show only the first group without heading (today, or the next day with entries, labelled by its day lead); two-high sizes from two wide show the groups in order, later ones with the rows left over (tiles TL12–TL14) |
-| `message` | calendar unreachable; nothing overdue and nothing in the next 14 days (replaces the whole tile, also at `1x1`) |
+| `figure` | open todos plus today's birthdays and absences; caption "Eintrag heute" / "Einträge heute", with overdue todos "davon {n} überfällig", at 0 (all ticked) "Erledigt"; `1x1` only |
+| `summary` | short, it shares a one-cell header with the name: "{n} offen" (open todos), "Erledigt" once all are ticked, without todos "{n} Eintrag/Einträge" |
+| `message` | calendar unreachable; no row today: "Heute steht nichts an." |
 
 ## Golden test cases
 
@@ -120,6 +126,6 @@ CG1–CG7 and the rules CA1–CA2 are table tests in `backend/modules/calendar/s
 | SQL (*implemented*) | `backend/modules/calendar/src/store.rs` |
 | Routes, errors, capabilities CA3–CA4, CA9–CA10, CA13 (*implemented*) | `backend/modules/calendar/src/routes.rs` |
 | Migrations | `backend/modules/calendar/migrations/20261121100000_init.sql` |
-| Widget, tile, dialogs (*implemented*) | `frontend/modules/calendar/{Widget,Tile,EntryDialogs}.tsx`, `tile-plan.ts` |
+| Widget, tile, dialogs (*implemented*) | `frontend/modules/calendar/{Widget,Tile,EntryDialogs}.tsx`, `tile-plan.ts`, `tick.ts` |
 | Day arithmetic, entry helpers and list grouping, kind icons | `frontend/modules/calendar/{days,entries,describe}.ts` |
 | Frontend tests | `frontend/modules/calendar/__tests__/` |

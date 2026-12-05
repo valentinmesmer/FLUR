@@ -283,6 +283,12 @@ describe("HomeScreen", () => {
     expect(screen.getByText("1x1 Uhr a")).toBeTruthy();
   });
 
+  it("a tile's content lies beside the opening control, not inside it (TL17)", () => {
+    show();
+    const open = screen.getByRole("button", { name: "Uhr b öffnen" });
+    expect(open.childElementCount).toBe(0);
+  });
+
   it("with hrefFor the widgets are links to the module's page and nothing opens in place", async () => {
     show(undefined, (id) => `/t/wg/m/${id}`);
     const link = screen.getByRole("link", { name: "Uhr b öffnen" });

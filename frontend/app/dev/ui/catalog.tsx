@@ -52,6 +52,7 @@ import {
   type TileLine,
   type TileSize,
   TileSizeProvider,
+  TileToggle,
   TimeInput,
   tabClass,
   useTheme,
@@ -589,6 +590,10 @@ function Tiles() {
   const calendarLines: TileLine[] = calendarEntries.map((entry) => ({
     key: entry.primary,
     lead: entry.lead,
+    toggle:
+      entry.group === 0 ? (
+        <TileToggle checked={false} label={entry.primary} onToggle={() => {}} />
+      ) : undefined,
     leadIsGroup: entry.group === 1,
     primary: entry.primary,
     secondary: entry.secondary,

@@ -17,11 +17,9 @@ import {
   SkeletonText,
   StaleNotice,
   Stepper,
-  useToast,
 } from "@/components/ui";
 import {
   useFormat,
-  useInstanceMutation,
   useInstanceQuery,
   useModuleErrorMessage,
   useModuleTranslations,
@@ -31,16 +29,8 @@ import type { CalendarConfig } from "./config";
 import { addDays, addMonths, firstOf, lastOf, type Month, monthOf, todayIn } from "./days";
 import { KIND_ICON, useDescribe } from "./describe";
 import { EditEntryDialog, NewEntryDialog } from "./EntryDialogs";
-import {
-  agendaPath,
-  type Calendar,
-  type Entry,
-  type EntryChange,
-  isOverdue,
-  kindInfo,
-  markTicked,
-  planAgenda,
-} from "./entries";
+import { agendaPath, type Calendar, type Entry, isOverdue, kindInfo, planAgenda } from "./entries";
+import { useTick } from "./tick";
 
 /**
  * The flat's calendar: one month as a list of the days that have entries. The current month starts
@@ -215,7 +205,7 @@ function EntryRow({
   dated,
   onEdit,
 }: {
-  instance: Parameters<typeof useInstanceMutation>[0];
+  instance: WidgetProps<CalendarConfig>["instance"];
   entry: Entry;
   path: string;
   today: string;
@@ -224,22 +214,8 @@ function EntryRow({
   onEdit: () => void;
 }) {
   const t = useModuleTranslations();
-  const messageFor = useModuleErrorMessage();
-  const { toast } = useToast();
   const describe = useDescribe();
-  const tick = useInstanceMutation<Entry, EntryChange, Calendar>(
-    instance,
-    `/entries/${entry.id ?? ""}`,
-    {
-      method: "PATCH",
-      optimistic: {
-        path,
-        update: (current, { done }) =>
-          entry.id ? markTicked(current, entry.id, done ?? false) : current,
-      },
-      onError: (error) => toast({ title: messageFor(error), tone: "danger" }),
-    },
-  );
+  const tick = useTick(instance, entry, path);
   const done = entry.done_on !== null;
   const primary = describe.primary(entry);
   const secondary = describe.secondary(entry, dated);

@@ -82,6 +82,8 @@ export {
   type TileLine,
   TileSizeProvider,
   type TileSlot,
+  TileToggle,
+  type TileToggleProps,
   useTileSize,
 } from "./tile";
 export { TILE_SIZE_ORDER, TILE_SIZES, type TileSize } from "./tile-sizes";

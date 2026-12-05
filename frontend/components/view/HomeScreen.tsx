@@ -186,24 +186,21 @@ function WidgetButton({
   href?: string;
   onOpen: () => void;
 }) {
+  // The opening control lies under the content instead of around it, so a tile's own toggles
+  // (TL17) are not nested inside it; the content lets every other tap through.
   const className =
-    "flex h-full w-full flex-col overflow-hidden rounded-md border border-border bg-surface p-4 text-left text-text transition-colors hover:bg-surface-sunken active:bg-surface-sunken";
-  const content = (
-    <div className="min-h-0 flex-1">
-      <TileContent cell={cell} tenantId={tenantId} actorKind={actorKind} timeZone={timeZone} />
-    </div>
-  );
-  if (href) {
-    return (
-      <Link href={href} aria-label={label} className={className}>
-        {content}
-      </Link>
-    );
-  }
+    "absolute inset-0 rounded-md transition-colors hover:bg-surface-sunken active:bg-surface-sunken focus-visible:-outline-offset-2";
   return (
-    <button type="button" aria-label={label} onClick={onOpen} className={className}>
-      {content}
-    </button>
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-md border border-border bg-surface text-left text-text">
+      {href ? (
+        <Link href={href} aria-label={label} className={className} />
+      ) : (
+        <button type="button" aria-label={label} onClick={onOpen} className={className} />
+      )}
+      <div className="pointer-events-none relative min-h-0 flex-1 p-4">
+        <TileContent cell={cell} tenantId={tenantId} actorKind={actorKind} timeZone={timeZone} />
+      </div>
+    </div>
   );
 }
 

@@ -227,7 +227,7 @@ function Preview({
 }) {
   const t = useTranslations("views");
   return (
-    <div aria-hidden="true" className="pointer-events-none size-full overflow-hidden p-4">
+    <div aria-hidden="true" inert className="pointer-events-none size-full overflow-hidden p-4">
       {widget.cell ? (
         <TileContent cell={widget.cell} tenantId={tenantId} actorKind="user" timeZone={timeZone} />
       ) : (

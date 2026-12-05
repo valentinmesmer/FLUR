@@ -1,76 +1,115 @@
 // SPDX-License-Identifier: MIT
 "use client";
 
-import { Badge, type TileLine, Tile as TileView } from "@/components/ui";
+import { Icon, type TileLine, TileToggle, Tile as TileView } from "@/components/ui";
 import { type TileProps, useFormat, useInstanceQuery, useModuleTranslations } from "@/module-sdk";
 import type { CalendarConfig } from "./config";
-import { addDays, laterOf, todayIn } from "./days";
-import { useDescribe } from "./describe";
-import { type Calendar, isOverdue, upcomingPath } from "./entries";
-import { AHEAD_DAYS, planTile } from "./tile-plan";
+import { daysBetween, todayIn } from "./days";
+import { KIND_ICON, useDescribe } from "./describe";
+import { type Calendar, type Entry, isOverdue, upcomingPath } from "./entries";
+import { useTick } from "./tick";
+import { planTile } from "./tile-plan";
 
 /**
- * Overdue todos and today first, then tomorrow and the rest of the week (rule TL14). Every row has
- * the same shape: the day shows once, in the heading when it names one day (Heute, Morgen), else as
- * `lead`; the muted detail is the widget's. Overdue todos keep the today shape, carry their own day
- * in the detail and the warning badge, which shows in every size.
+ * Today at a glance: one flat list of the todos to do (overdue first, ticked off right here), then
+ * today's birthdays and absences, then what was ticked today. Nothing of later days: that is the
+ * widget's. An overdue todo has a warning checkbox and says on the right
+ * for how many days; todos carry no other detail, so the names get the room.
  */
 export function Tile({ instance }: TileProps<CalendarConfig>) {
   const t = useModuleTranslations();
   const describe = useDescribe();
   const { timeZone } = useFormat();
   const today = todayIn(timeZone);
-  const tomorrow = addDays(today, 1);
-  const query = useInstanceQuery<Calendar>(instance, upcomingPath(today, AHEAD_DAYS));
-  const plan = planTile(query.data?.entries ?? [], today);
-  const message = !query.data
-    ? t("tile.unknown")
-    : plan.groups.length === 0
-      ? t("tile.nothingAhead")
-      : undefined;
-  const dueToday = plan.count - plan.overdue;
-  const summary =
-    plan.count === 0
-      ? t("tile.nothingToday")
-      : [
-          plan.overdue > 0 ? t("tile.overdue", { count: plan.overdue }) : undefined,
-          dueToday > 0 ? t("tile.summary", { count: dueToday }) : undefined,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+  const path = upcomingPath(today, 1);
+  const query = useInstanceQuery<Calendar>(instance, path);
+  const { open, overdue, notes, done } = planTile(query.data?.entries ?? [], today);
 
-  const lines: TileLine[] = plan.groups.flatMap(({ horizon, entries }) =>
-    entries.map((entry) => {
-      const overdue = isOverdue(entry, today);
-      const day = laterOf(entry.starts_on, today);
-      return {
-        key: `${entry.id ?? entry.kind}-${entry.resident_id}-${entry.starts_on}`,
-        group: t(`tile.group.${horizon}`),
-        lead:
-          horizon === "today"
-            ? undefined
-            : day === tomorrow
-              ? t("tile.tomorrow")
-              : describe.short(day),
-        leadIsGroup: day === tomorrow,
-        primary: describe.primary(entry),
-        secondary: describe.secondary(entry, overdue),
-        trailing: overdue ? <Badge tone="warning">{t("entry.overdue")}</Badge> : undefined,
-      };
-    }),
-  );
+  const line = (entry: Entry): TileLine => {
+    const name = describe.primary(entry);
+    const todo = entry.kind === "todo";
+    const days = isOverdue(entry, today) ? daysBetween(entry.ends_on, today) : undefined;
+    const late = days === undefined ? undefined : t("tile.since", { days });
+    return {
+      key: `${entry.id ?? entry.kind}-${entry.resident_id}-${entry.starts_on}`,
+      primary: name,
+      toggle: todo ? (
+        <TodoToggle instance={instance} entry={entry} name={name} late={late} path={path} />
+      ) : undefined,
+      // As wide as a toggle, so the names of a column start flush.
+      lead: todo ? undefined : (
+        <span className="flex w-8 justify-center">
+          <Icon icon={KIND_ICON[entry.kind]} />
+        </span>
+      ),
+      secondary: todo ? undefined : describe.secondary(entry, false),
+      struck: entry.done_on !== null,
+      // Short and on the right, so a long name is cut and never this.
+      trailing:
+        days === undefined ? undefined : (
+          <span className="text-sm font-normal text-warning">{t("tile.days", { days })}</span>
+        ),
+    };
+  };
+  const lines = [...open, ...notes, ...done].map(line);
+
+  // What is still on today: the open todos and the birthdays and absences.
+  const count = open.length + notes.length;
+  const summary =
+    open.length > 0
+      ? t("tile.summary", { count: open.length })
+      : done.length > 0
+        ? t("tile.done")
+        : t("tile.entries", { count });
+
   return (
     <TileView
       label={instance.name}
       loading={query.isPending}
-      message={message}
-      groupFill="order"
+      message={
+        !query.data ? t("tile.unknown") : lines.length === 0 ? t("tile.nothingToday") : undefined
+      }
       figure={{
-        value: plan.count,
-        caption: plan.overdue > 0 ? t("tile.todayAndOverdue") : t("tile.today"),
+        value: count,
+        caption:
+          overdue > 0
+            ? t("tile.overdue", { count: overdue })
+            : count > 0
+              ? t("tile.today", { count })
+              : t("tile.done"),
       }}
       summary={summary}
       lines={lines}
+    />
+  );
+}
+
+function TodoToggle({
+  instance,
+  entry,
+  name,
+  late,
+  path,
+}: {
+  instance: TileProps<CalendarConfig>["instance"];
+  entry: Entry;
+  name: string;
+  /** For how long it is overdue. */
+  late?: string;
+  path: string;
+}) {
+  const t = useModuleTranslations();
+  const tick = useTick(instance, entry, path);
+  const done = entry.done_on !== null;
+  return (
+    <TileToggle
+      label={t(done ? "widget.undoTodo" : "widget.doTodo", {
+        name: late ? `${name} (${late})` : name,
+      })}
+      warning={late !== undefined}
+      checked={done}
+      disabled={!entry.can_complete || tick.isPending}
+      onToggle={() => tick.mutate({ done: !done })}
     />
   );
 }

@@ -81,7 +81,7 @@ export interface ModuleDefinition<C extends ModuleConfig = ModuleConfig> {
   icon: LucideIcon;
   /** The sizes the tile is offered in, at least one (rule TL10); the view editor offers exactly these. */
   sizes: readonly TileSize[];
-  /** The home-screen tile, display-only: the host makes it one button that opens the `Widget`. */
+  /** The home-screen tile: a tap opens the `Widget`; its only controls are `TileToggle`s (TL17). */
   Tile: ComponentType<TileProps<C>>;
   /** The detail view: what a tap on any size opens. */
   Widget: ComponentType<WidgetProps<C>>;

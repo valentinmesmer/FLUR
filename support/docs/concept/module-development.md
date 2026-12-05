@@ -99,7 +99,7 @@ fn routes() -> ModuleRoutes<Self> {
 - Only `components/ui` and design tokens – see [design-system](design-system.md).
 - `index.ts` default-exports `defineModule({ type, icon, sizes, Tile, Widget, ConfigForm?, messages })`; `icon` is a `lucide-react` component, `messages.de` a static `() => import("./messages/de.json")`. Add one import and array entry in `frontend/modules/registry.ts`.
 - The catalog must contain `meta.name` and `meta.description` (type picker and lists), `config.<path>.label|help|options.<value>` for the generic form (array items are `items`, e.g. `config.tasks.items.name.label`) and `errors.<code>` for the module's own error codes (`useModuleErrorMessage`).
-- **Sizes**: `sizes: ["1x1", "2x1", …]` in `defineModule` (at least one, no duplicates; sizes are `<width>x<height>` cells, listed in `TILE_SIZES`) and one `Tile` component `({ instance })`. The tile is display-only; the host makes it a button that opens the `Widget`. The view editor offers exactly these sizes. Rules: [tiles](tiles.md).
+- **Sizes**: `sizes: ["1x1", "2x1", …]` in `defineModule` (at least one, no duplicates; sizes are `<width>x<height>` cells, listed in `TILE_SIZES`) and one `Tile` component `({ instance })`. A tap on the tile opens the `Widget`. The view editor offers exactly these sizes. Rules: [tiles](tiles.md).
 - Data refreshes through realtime invalidation; `useInstanceQuery` also polls every 60 s (override with `refetchInterval`, e.g. from `refresh_seconds`).
 - Component tests wrap the widget in `ModuleHost` (`tenantId`, `timeZone`, `moduleType`), `NextIntlClientProvider` with the module catalog under `modules.<type>`, and `ThemeProvider` when the widget reads the scale; see `frontend/modules/clock/__tests__/clock.test.tsx`.
 
@@ -110,7 +110,7 @@ A tile describes *what* the module knows; the UI kit decides how it looks in eac
 - One `Tile` component per module; it returns the UI kit's `Tile` and never reads the size (the host sets it through `TileSizeProvider`).
 - `label` (muted top line, usually the instance name), `figure` (the one key fact, shown at `1x1` only: `value` digits only, `unit`, `caption`, `lead`, `tone`), `summary` (the key fact in a few words, right in the header of every larger size), `facts` (up to two short muted lines, figure-only tiles only), `lines` (the list; omit it for a figure-only tile; `group` headings must be short), `loading` (skeleton), `message` (one muted sentence: empty or unreachable).
 - Pick `sizes` that each add detail over the next smaller one.
-- No controls in a tile.
+- No controls in a tile, except `TileToggle` as a line's `toggle` to tick something off ([TL17](tiles.md#rules)).
 
 ```tsx
 export function NextTile({ instance }: TileProps<MyConfig>) {

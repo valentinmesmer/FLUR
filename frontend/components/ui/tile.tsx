@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { cn } from "./cn";
+import { Checkbox } from "./inputs";
 import { SkeletonText } from "./skeleton";
 import { TILE_SIZES, type TileSize } from "./tile-sizes";
 
@@ -85,6 +86,8 @@ export interface TileLine {
   primary: ReactNode;
   /** Short fixed mark before it: a badge, a day. */
   lead?: ReactNode;
+  /** A `TileToggle` in the place of the lead: the one control a tile may hold (TL17). */
+  toggle?: ReactNode;
   /** Muted context after the name; only from two cells wide. */
   secondary?: ReactNode;
   /** Right-aligned status or time. */
@@ -95,6 +98,35 @@ export interface TileLine {
   group?: string;
   /** The `lead` only says what the group heading says ("morgen" under "Morgen"): hidden where headings show (TL15). */
   leadIsGroup?: boolean;
+}
+
+export interface TileToggleProps {
+  checked: boolean;
+  /** Says what a tap does ("Müll als erledigt markieren"). */
+  label: string;
+  disabled?: boolean;
+  /** Something is late: a thicker warning border; say how late in `label` and `secondary`. */
+  warning?: boolean;
+  onToggle: () => void;
+}
+
+/**
+ * The checkbox of a line (`TileLine.toggle`): ticks without opening the module (TL17). Its touch
+ * area is larger than the box and, by the negative margin, does not make the row higher.
+ */
+export function TileToggle({ checked, label, disabled, warning, onToggle }: TileToggleProps) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: wraps the checkbox to enlarge its touch area
+    <label className="pointer-events-auto -my-3 flex h-control w-8 items-center justify-center">
+      <Checkbox
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        className={warning && !checked ? "border-2 border-warning" : undefined}
+        onCheckedChange={onToggle}
+      />
+    </label>
+  );
 }
 
 /** How groups share the rows: equally (`share`) or in order, earlier groups first (`order`; TL12, TL13). */
@@ -357,24 +389,32 @@ function Row({
   line,
   secondary,
   grouped,
+  wrap,
 }: {
   line: TileLine;
   secondary: boolean;
   grouped: boolean;
+  /** The name may take up to three lines and nothing trails (TL17). */
+  wrap: boolean;
 }) {
-  const lead = line.lead && !leadRepeatsGroup(line, grouped);
+  const text = line.lead && !leadRepeatsGroup(line, grouped);
+  const lead = line.toggle || text;
+  const trailing = wrap ? undefined : line.trailing;
   return (
     <li className="col-span-full grid grid-cols-subgrid items-center">
-      {lead ? (
+      {line.toggle ? (
+        <span className="flex">{line.toggle}</span>
+      ) : text ? (
         <span className="truncate text-sm tabular-nums text-text-muted sm:text-md">
           {line.lead}
         </span>
       ) : null}
       <span
         className={cn(
-          "min-w-0 truncate text-md text-text sm:text-lg",
+          "min-w-0 text-md text-text",
+          wrap ? "line-clamp-3 hyphens-auto wrap-break-word" : "truncate sm:text-lg",
           lead ? "col-start-2" : "col-start-1",
-          line.trailing ? "col-end-3" : "col-end-4",
+          trailing ? "col-end-3" : "col-end-4",
           line.struck && "line-through",
         )}
       >
@@ -383,8 +423,8 @@ function Row({
           <span className="ml-2 text-sm text-text-muted sm:text-md">{line.secondary}</span>
         ) : null}
       </span>
-      {line.trailing ? (
-        <span className="col-start-3 text-md font-semibold tabular-nums text-text sm:text-lg">
+      {trailing ? (
+        <span className="col-start-3 justify-self-end text-md font-semibold tabular-nums text-text sm:text-lg">
           {line.trailing}
         </span>
       ) : null}
@@ -416,6 +456,8 @@ function List({
   const probeRef = useRef<HTMLUListElement>(null);
   const [space, setSpace] = useState<Space | null>(null);
   const { maxColumns, grouped, secondary, fallbackRows } = detail;
+  // One cell wide (no `secondary`) and something to tick: the names must stay readable (TL17).
+  const wrap = !secondary && lines.some((line) => line.toggle);
 
   useLayoutEffect(() => {
     const box = boxRef.current;
@@ -468,7 +510,13 @@ function List({
               slot.kind === "heading" ? (
                 <Heading key={`heading-${slot.group}`} group={slot.group} />
               ) : (
-                <Row key={slot.line.key} line={slot.line} secondary={secondary} grouped={grouped} />
+                <Row
+                  key={slot.line.key}
+                  line={slot.line}
+                  secondary={secondary}
+                  grouped={grouped}
+                  wrap={wrap}
+                />
               ),
             )}
           </ul>
@@ -486,7 +534,7 @@ function List({
           <Heading group={label} />
           <Heading group={label} />
           {lines.slice(0, MAX_MEASURED).map((line) => (
-            <Row key={line.key} line={line} secondary={secondary} grouped={false} />
+            <Row key={line.key} line={line} secondary={secondary} grouped={false} wrap={wrap} />
           ))}
         </ul>
       ) : null}

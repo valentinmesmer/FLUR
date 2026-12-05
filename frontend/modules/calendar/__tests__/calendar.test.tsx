@@ -478,89 +478,7 @@ describe("calendar tile", () => {
       </Providers>,
     );
   }
-
-  it("1x1 counts today's entries and lists nothing", async () => {
-    stub(CALENDAR);
-    tile("1x1");
-    expect(await screen.findByText("Einträge heute")).toBeTruthy();
-    expect(screen.getByText("2")).toBeTruthy();
-    expect(screen.queryByText("Anna hat Geburtstag")).toBeNull();
-  });
-
-  it("2x1 says the count in the header and lists the entries", async () => {
-    stub(CALENDAR);
-    tile("2x1");
-    expect(await screen.findByText("2 heute")).toBeTruthy();
-    expect(screen.queryByText("Einträge heute")).toBeNull();
-    expect(screen.queryByText("2")).toBeNull();
-    expect(screen.getAllByText("Ben ist abwesend").length).toBeGreaterThan(0);
-  });
-
-  it("2x2 lists what is coming up with its day", async () => {
-    const fetchMock = stub(CALENDAR);
-    tile("2x2");
-    // The renderer keeps a hidden copy of the list to measure it, so every text shows twice.
-    expect((await screen.findAllByText("Anna hat Geburtstag")).length).toBeGreaterThan(0);
-    expect(screen.queryByText("2")).toBeNull();
-    expect(screen.getAllByText("Mi., 25.11.").length).toBeGreaterThan(0);
-    // Today's lines carry no day; an absence that began earlier counts as today.
-    expect(screen.queryByText("Fr., 20.11.")).toBeNull();
-    expect(screen.getAllByText("Ben ist abwesend").length).toBeGreaterThan(0);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE}/entries?from=2026-08-01&to=2026-12-03`);
-  });
-
-  it("TLG16: nothing today, one entry tomorrow says so and labels the line with its day", async () => {
-    stub({
-      ...CALENDAR,
-      entries: [
-        entry({
-          id: "t",
-          kind: "todo",
-          title: "Müll",
-          starts_on: "2026-11-21",
-          ends_on: "2026-11-21",
-        }),
-      ],
-    });
-    tile("2x1");
-    expect(await screen.findByText("Heute nichts geplant")).toBeTruthy();
-    expect(screen.getAllByText("morgen").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Müll").length).toBeGreaterThan(0);
-  });
-
-  it("2x2 groups Heute, Morgen and Nächste Tage", async () => {
-    stub({
-      ...CALENDAR,
-      entries: [
-        ...CALENDAR.entries,
-        entry({
-          id: "t2",
-          kind: "todo",
-          title: "Müll",
-          starts_on: "2026-11-21",
-          ends_on: "2026-11-21",
-        }),
-      ],
-    });
-    tile("2x2");
-    await screen.findAllByText("Müll");
-    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Heute",
-      "Ben ist abwesendUrlaub · bis So., 22.11.",
-      "Altglas wegbringen",
-      "Morgen",
-      "Müll",
-      "Nächste Tage",
-      "Mi., 25.11.Anna hat Geburtstagwird 28",
-    ]);
-  });
-
-  it("leaves a done todo out", async () => {
-    const todo = CALENDAR.entries[1] as Entry;
-    stub({ ...CALENDAR, entries: [{ ...todo, done_on: "2026-11-20" }] });
-    tile("2x2");
-    expect(await screen.findByText("In den nächsten zwei Wochen nichts eingetragen.")).toBeTruthy();
-  });
+  const rows = () => screen.getAllByRole("listitem").map((row) => row.textContent);
 
   const OVERDUE = entry({
     id: "bio",
@@ -570,91 +488,70 @@ describe("calendar tile", () => {
     ends_on: "2026-11-17",
   });
 
-  it("2x1 lists overdue todos with their day in the detail before today's entries", async () => {
-    stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
-    tile("2x1");
-    expect(await screen.findByText("1 überfällig · 2 heute")).toBeTruthy();
-    expect(screen.getAllByText("Biomüll").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Di., 17.11.").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Überfällig").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Altglas wegbringen").length).toBeGreaterThan(0);
-  });
-
-  it("1x2 shows overdue and today together, the badge marking the overdue one", async () => {
-    stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
-    tile("1x2");
-    expect((await screen.findAllByText("Biomüll")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Altglas wegbringen").length).toBeGreaterThan(0);
-    // One cell wide shows no detail, so the badge is what says it is overdue.
-    expect(screen.getAllByText("Überfällig").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Di., 17.11.")).toBeNull();
-  });
-
-  it("2x2 puts overdue todos first in Heute", async () => {
-    stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
+  it("lists today only: overdue first, then today's todos, then the rest", async () => {
+    const fetchMock = stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
     tile("2x2");
     await screen.findAllByText("Biomüll");
-    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Heute",
-      "BiomüllDi., 17.11.Überfällig",
-      "Ben ist abwesendUrlaub · bis So., 22.11.",
+    expect(screen.getByText("2 offen")).toBeTruthy();
+    expect(rows()).toEqual([
+      "Biomüll3 Tage",
       "Altglas wegbringen",
-      "Nächste Tage",
-      "Mi., 25.11.Anna hat Geburtstagwird 28",
+      "Ben ist abwesendUrlaub · bis So., 22.11.",
     ]);
+    expect(screen.queryByText("Anna hat Geburtstag")).toBeNull();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE}/entries?from=2026-08-01&to=2026-11-20`);
   });
 
-  it("2x2 gives every row of a group the same shape and every todo its repeat rule", async () => {
-    const every3 = { frequency: "daily" as const, interval: 3, until: null };
-    stub({
-      ...CALENDAR,
-      entries: [
-        { ...OVERDUE, recurrence: every3 },
-        entry({ id: "bio2", kind: "todo", title: "Biomüll", recurrence: every3 }),
-        entry({
-          id: "bio3",
-          kind: "todo",
-          title: "Biomüll",
-          starts_on: "2026-11-23",
-          ends_on: "2026-11-23",
-          recurrence: every3,
-        }),
-      ],
-    });
-    tile("2x2");
-    await screen.findAllByText("1 überfällig · 1 heute");
-    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Heute",
-      "BiomüllDi., 17.11. · Alle 3 TageÜberfällig",
-      "BiomüllAlle 3 Tage",
-      "Nächste Tage",
-      "Mo., 23.11.BiomüllAlle 3 Tage",
-    ]);
-  });
-
-  it("1x1 counts overdue todos with today's entries", async () => {
+  it("1x1 counts what is still on today", async () => {
     stub({ ...CALENDAR, entries: [...CALENDAR.entries, OVERDUE] });
     tile("1x1");
-    expect(await screen.findByText("Heute und überfällig")).toBeTruthy();
+    expect(await screen.findByText("davon 1 überfällig")).toBeTruthy();
     expect(screen.getByText("3")).toBeTruthy();
   });
 
-  it("only overdue todos say so instead of nothing today", async () => {
-    stub({ ...CALENDAR, entries: [OVERDUE] });
-    tile("2x1");
-    expect(await screen.findByText("1 überfällig")).toBeTruthy();
+  it("1x1 with all todos ticked still counts the absence", async () => {
+    stub({
+      ...CALENDAR,
+      entries: [
+        CALENDAR.entries[0] as Entry,
+        entry({ id: "t", kind: "todo", title: "Müll", done_on: "2026-11-20" }),
+      ],
+    });
+    tile("1x1");
+    expect(await screen.findByText("Eintrag heute")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
   });
 
-  it("nothing today but later entries shows a zero", async () => {
+  it("ticks a todo off right in the tile", async () => {
+    const open = entry({ id: "t", kind: "todo", title: "Müll", can_complete: true });
+    const fetchMock = stub({ ...CALENDAR, entries: [open] });
+    tile("2x1");
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Müll als erledigt markieren" }),
+    );
+    const patch = fetchMock.mock.calls.find((call) => call[1]?.method === "PATCH");
+    expect(patch?.[0]).toBe(`${BASE}/entries/t`);
+    expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ done: true });
+  });
+
+  it("keeps a todo ticked today, checked, and says it is done", async () => {
+    stub({
+      ...CALENDAR,
+      entries: [
+        entry({ id: "t", kind: "todo", title: "Müll", done_on: "2026-11-20", can_complete: true }),
+      ],
+    });
+    tile("2x1");
+    expect(await screen.findByText("Erledigt")).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: "Müll wieder auf offen setzen" }).dataset.state,
+    ).toBe("checked");
+  });
+
+  it("nothing for today is said in words, whatever comes later", async () => {
     stub({ ...CALENDAR, entries: [CALENDAR.entries[2] as Entry] });
     tile("1x1");
-    expect(await screen.findByText("0")).toBeTruthy();
-  });
-
-  it("nothing in two weeks is said in words, also at 1x1", async () => {
-    stub({ ...CALENDAR, entries: [] });
-    tile("1x1");
-    expect(await screen.findByText("In den nächsten zwei Wochen nichts eingetragen.")).toBeTruthy();
+    expect(await screen.findByText("Heute steht nichts an.")).toBeTruthy();
   });
 
   it("an unreachable calendar is said in words", async () => {

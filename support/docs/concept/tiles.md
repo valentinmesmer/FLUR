@@ -2,7 +2,7 @@
 
 Design notes for what a home-screen widget shows in each size. Code: `frontend/components/ui/tile.tsx` (the one tile renderer, `tileDetail`, `fitLines`), `frontend/components/ui/tile-sizes.ts` (the sizes), `frontend/module-sdk/types.ts` (`TileProps`, `sizes`, `Tile` in `defineModule`). Related: [views](views.md) (grid, editor), [kiosk](kiosk.md#kiosk-home-screen-implemented) (home screen), [design system](design-system.md), [module development](module-development.md#tiles).
 
-**Boundary.** A module describes *what* its tile knows (one key fact, a short summary, a list of lines); the UI kit decides *how* it is shown in each size. Modules never branch on the size, so every module grows and shrinks the same way. Tiles are display-only: no controls, the host makes the whole tile one button that opens the module's `Widget`.
+**Boundary.** A module describes *what* its tile knows (one key fact, a short summary, a list of lines); the UI kit decides *how* it is shown in each size. Modules never branch on the size, so every module grows and shrinks the same way. A tap on a tile opens the module's `Widget`; the only control a tile may hold is a line's checkbox (TL17).
 
 Best practice it follows: phone widgets (the small size is one glanceable number; larger sizes are a list under a header that carries the count; the hero number shrinks to fit, like `minimumScaleFactor`) and responsive lists (the size picks the content, the available space picks how many rows and columns).
 
@@ -27,12 +27,12 @@ space  ──► rows that fit, columns that fit, figure scale            (how m
 | `figure` | the key fact for `1x1`: `value` (digits only: a count, a time, a percentage), optional `unit`, `caption`, `lead` (e.g. a line badge), `tone` (`default`, `accent` for live data, `muted` for less certain values, `warning`, `danger`) | `7`, caption "Artikel zu kaufen" |
 | `summary` | the key fact in a few words, right in the header of every size above `1x1` | "7 Artikel" |
 | `lines` | the list: `key`, `primary`, optional `lead`, `secondary`, `trailing`, `struck`, `group` | "Milch" · "1 l" |
-| `groupFill` | how groups share the rows: `share` (default, equally) or `order` (time-ordered groups, earlier first; TL12, TL13) | calendar: Heute, Morgen, Nächste Tage, Demnächst |
+| `groupFill` | how groups share the rows: `share` (default, equally) or `order` (time-ordered groups, earlier first; TL12, TL13) | Heute, Morgen, Demnächst |
 | `facts` | figure-only tiles (no `lines`, the clock): up to two short muted lines beside or below the figure | "KW 46" |
 | `loading` | skeleton instead of the content | |
 | `message` | one muted sentence instead of the content: empty or unreachable | "Nichts zu kaufen." |
 
-A line is one text row; every part truncates. `lead` is short and fixed (badge, day), `primary` the name, `secondary` muted context after it, `trailing` a right-aligned status or time. The leads of a column line up (TL16).
+A line is one text row; every part truncates. `lead` is short and fixed (badge, day), `toggle` a `TileToggle` in its place (TL17), `primary` the name, `secondary` muted context after it, `trailing` a right-aligned status or time. The leads of a column line up (TL16).
 
 ### Detail per size (`tileDetail`)
 
@@ -71,9 +71,10 @@ Figure-only tiles show the figure in every size: alone at `1x1`, with `facts` at
 
 - **TL12** `groupFill="order"` in grouped sizes (two high, from two wide): groups are laid out in order of first appearance, top to bottom; a later group gets only the rows the earlier ones leave and is left out when heading and one line do not fit. With several columns the groups flow column after column: a group that does not fully fit the rest of a column moves to the next column, in the last column (or in an empty one) it is cut. Rows are not shared equally (unlike TL6).
 - **TL13** `groupFill="order"` in ungrouped sizes (one high, and `1x2`): only the lines of the first group are shown, without heading, in the usual columns.
-- **TL14** A time-based module whose first horizon (today) is empty says so in `summary` and starts its groups with the next one that has entries, each line carrying its day as `lead` ("morgen", "Mi., 25.11."), so no later entry looks like today's. `message` stays for "nothing at all" and "unreachable" (TL7). The calendar is the reference ([module-calendar](module-calendar.md#widget-and-tile)).
+- **TL14** A time-based module whose first horizon (today) is empty says so in `summary` and starts its groups with the next one that has entries, each line carrying its day as `lead` ("morgen", "Mi., 25.11."), so no later entry looks like today's. `message` stays for "nothing at all" and "unreachable" (TL7).
 - **TL15** A line whose `lead` only repeats its group heading is marked `leadIsGroup` by the module ("morgen" under "Morgen"); the lead is hidden in grouped sizes and stays in ungrouped ones, so the day stays visible (`leadRepeatsGroup`). No text comparison: it works in every language.
 - **TL16** A list column is one grid of three columns: lead, name, trailing. Every row sits on it (`subgrid`), so the leads of a column share the width of the widest one and the names start flush ("Sa., 5.12." and "Di., 8.12."), without fixed widths. A row without a visible lead starts its name at the left edge, one without trailing runs it to the right edge; headings span the column.
+- **TL17** A line may carry one `toggle` (`TileToggle`: a checkbox with an enlarged touch area) to finish something without opening the module; it takes the place of the `lead`. It is for ticking only: no buttons, links or inputs. `warning` gives an unticked box a thicker warning border (something is late; the module also says it in the label and in a short `trailing`). In a one-cell-wide list with toggles (`1x2`) names wrap to up to three lines in the small type and `trailing` is not shown. The host lays the opening button or link *under* the tile content, which lets every other tap through, so controls are never nested; the view editor's preview is `inert`. The module shows the change at once (optimistic, rollback toast) and keeps the ticked line, struck through, so a mistake can be taken back. `1x1` shows no lines and therefore no toggle. The calendar is the reference ([module-calendar](module-calendar.md#widget-and-tile)).
 
 ## Golden test cases
 
@@ -96,9 +97,10 @@ Figure-only tiles show the figure in every size: alone at `1x1`, with `facts` at
 | TLG13 | `fitLines` order: groups Heute (5) and Morgen (3), room for 6 rows, 1 column | Heute heading + 5 lines; Morgen left out |
 | TLG14 | same, room for 8 rows | Heute heading + 5 lines, Morgen heading + 1 line |
 | TLG15 | `2x1` with `order`, groups Heute and Morgen | only Heute's lines, no headings |
-| TLG16 | calendar tile, nothing today, one entry tomorrow | summary "Heute nichts geplant", one line with lead "morgen" |
+| TLG16 | calendar tile, nothing today, one entry later | message "Heute steht nichts an.", no line |
 | TLG17 | `leadRepeatsGroup`: lead "morgen", group "Morgen", grouped and ungrouped | hidden grouped, shown ungrouped |
 | TLG18 | rows with and without lead and trailing | with lead: name in the second column; without: name from the first; without trailing: name to the last |
+| TLG19 | line with `toggle` and `lead` | the checkbox ticks, the lead is not shown |
 
 ## Source map
 

@@ -45,6 +45,7 @@ import {
   type TileLine,
   type TileSize,
   TileSizeProvider,
+  TileToggle,
   useTheme,
   useToast,
 } from "./index";
@@ -808,6 +809,20 @@ describe("Tile", () => {
     expect(screen.getByText("Nichts zu kaufen.")).toBeDefined();
     expect(screen.queryByText("7")).toBeNull();
     expect(rows()).toHaveLength(0);
+  });
+
+  it("TLG19: a toggle takes the lead's place and ticks", () => {
+    const onToggle = vi.fn();
+    const line = {
+      key: "a",
+      primary: "Müll",
+      lead: "morgen",
+      toggle: <TileToggle checked={false} label="Müll abhaken" onToggle={onToggle} />,
+    };
+    inSize("2x1", <Tile label="Kalender" summary="1 heute" lines={[line]} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Müll abhaken" }));
+    expect(onToggle).toHaveBeenCalledOnce();
+    expect(screen.queryByText("morgen")).toBeNull();
   });
 
   it("loading shows a skeleton instead of figure and lines", () => {

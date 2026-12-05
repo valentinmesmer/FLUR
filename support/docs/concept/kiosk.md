@@ -90,7 +90,7 @@ Golden cases (`frontend/components/kiosk/schedule.test.ts`, pure rules): auto th
 
 The kiosk shows the tenant view as the home screen of a phone: widgets in sizes, a tap opens the app. Dashboard and kiosk use the same component (`HomeScreen`) and the same view document ([views](views.md)); there is no separate kiosk layout.
 
-**Model.** A module lists the sizes it offers (`defineModule({ sizes, Tile, Widget })`) and provides one `Tile` component that describes its content (a key figure, a list of lines); the UI kit renders it per size. A tile is display-only (no controls) and the host makes it one button that opens the `Widget`. Sizes, detail per size and rules: [tiles](tiles.md); how to write one: [module-development](module-development.md#tiles). Loading shows a skeleton; no data shows one muted sentence. The detail view is centered at reading width (`max-w-detail`).
+**Model.** A module lists the sizes it offers (`defineModule({ sizes, Tile, Widget })`) and provides one `Tile` component that describes its content (a key figure, a list of lines); the UI kit renders it per size. A tap on a tile opens the `Widget`; its only controls are line checkboxes ([TL17](tiles.md#rules)). Sizes, detail per size and rules: [tiles](tiles.md); how to write one: [module-development](module-development.md#tiles). Loading shows a skeleton; no data shows one muted sentence. The detail view is centered at reading width (`max-w-detail`).
 
 **Grid.** 2 columns below 900 px, 4 columns from 900 px, fixed row height (token spacing `44`), `grid-auto-flow: dense` so small widgets fill gaps. Gap 16 px; touch target is the whole widget (≥ 56 px).
 

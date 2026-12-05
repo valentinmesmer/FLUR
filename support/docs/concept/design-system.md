@@ -100,7 +100,7 @@ Built on Radix primitives where interaction is non-trivial; styled only with tok
 | `DataTable` | admin lists with server pagination; below 640 px every row is an entry: the first column as title, the other columns as label (left, muted) and value (right), columns marked `actions` as a row of buttons at the bottom without label |
 | `PageHeader`, `BackLink` | page title + actions, optional `back` link above the title |
 | `Sidebar`, `TabBar`, `SectionStrip`, `NavGroups` | the navigation, one look everywhere (see Navigation below) |
-| `Tile`, `TileSizeProvider`, `fitLines` | the one home-screen tile renderer: label, key figure, summary, facts, lines, loading and message states; the host sets the size through `TileSizeProvider`, the size picks the detail (figure at `1x1`, the list above) and the measured space the line count and columns ([tiles](tiles.md)) |
+| `Tile`, `TileSizeProvider`, `fitLines` | the one home-screen tile renderer: label, key figure, summary, facts, lines, loading and message states; the host sets the size through `TileSizeProvider`, the size picks the detail (figure at `1x1`, the list above) and the measured space the line count and columns; `TileToggle` is the checkbox of a line ([tiles](tiles.md)) |
 | `CodeEditor` | Monaco wrapper with FLUR theme for YAML |
 
 Every component exists in the catalog (`/dev/ui`) in light, dark and kiosk scale.
@@ -132,7 +132,7 @@ The account sheet (initials) holds the flat list, the platform for platform admi
 - Scale step up: body `--text-lg`, titles `--text-2xl`, clock `--text-display`; touch targets ≥ 56 px.
 - Only the widgets: no navigation, no wordmark, no flat name on screen (the flat name labels the page for screen readers); the quiet offline notice is the only chrome and appears only while offline.
 - Designed for a landscape tablet without scrolling for the default view; overflow scrolls inside panels.
-- Home screen is a tile grid like phone widgets: 2 columns narrow, 4 from 900 px, tiles 1×1 to 4×2 cells (`TILE_SIZES`), 16 px gap, fixed row height; a tile is display-only, its type follows [tiles](tiles.md); the whole tile is the touch target and opens the module full screen ([kiosk](kiosk.md#kiosk-home-screen-implemented)).
+- Home screen is a tile grid like phone widgets: 2 columns narrow, 4 from 900 px, tiles 1×1 to 4×2 cells (`TILE_SIZES`), 16 px gap, fixed row height; its type follows [tiles](tiles.md); apart from line checkboxes (TL17) the whole tile is the touch target and opens the module full screen ([kiosk](kiosk.md#kiosk-home-screen-implemented)).
 - No hover-dependent UI, no tooltips, no small text below `--text-md`.
 - Dark theme automatically between 22:00 and 06:00 tenant time (configurable in the tenant view settings) to avoid a bright hallway at night (*implemented*, T23: `frontend/components/kiosk/schedule.ts`, see [kiosk](kiosk.md#kiosk-dashboard-implemented-t23)).
 - "Yours" does not exist on the kiosk (no personal identity); the accent marks actionable items instead.

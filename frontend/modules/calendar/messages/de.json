@@ -90,19 +90,14 @@
   },
   "tile": {
     "unknown": "Kalender nicht erreichbar",
-    "today": "Einträge heute",
-    "todayAndOverdue": "Heute und überfällig",
-    "summary": "{count} heute",
-    "overdue": "{count} überfällig",
-    "nothingToday": "Heute nichts geplant",
-    "tomorrow": "morgen",
-    "group": {
-      "today": "Heute",
-      "tomorrow": "Morgen",
-      "week": "Nächste Tage",
-      "later": "Demnächst"
-    },
-    "nothingAhead": "In den nächsten zwei Wochen nichts eingetragen."
+    "summary": "{count} offen",
+    "done": "Erledigt",
+    "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "today": "{count, plural, one {Eintrag heute} other {Einträge heute}}",
+    "overdue": "davon {count} überfällig",
+    "since": "{days, plural, one {seit gestern} other {seit # Tagen}}",
+    "nothingToday": "Heute steht nichts an.",
+    "days": "{days, plural, one {# Tag} other {# Tage}}"
   },
   "errors": {
     "calendar_kind_unavailable": "Diese Art von Eintrag gibt es in diesem Kalender nicht."

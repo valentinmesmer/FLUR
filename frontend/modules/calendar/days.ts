@@ -26,6 +26,11 @@ export function addDays(day: string, count: number): string {
   return toIso(new Date(toDate(day).getTime() + count * DAY_MS));
 }
 
+/** How many days lie between `from` and the later day `to`. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
+}
+
 /** The month a day lies in. */
 export function monthOf(day: string): Month {
   const date = toDate(day);
