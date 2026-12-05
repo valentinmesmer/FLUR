@@ -6921,7 +6921,7 @@
           "assigned": {
             "type": "integer",
             "format": "int32",
-            "description": "Tasks that count (round and catch-up window over, or done).",
+            "description": "Tasks handed out, the running round included.",
             "minimum": 0
           },
           "done": {
@@ -6944,7 +6944,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Done divided by assigned minus absent, in percent (one decimal; can exceed 100);\n`null` when nothing could be done."
+            "description": "Done plus absent divided by assigned, in percent (one decimal; can exceed 100);\n`null` without tasks."
           },
           "resident_id": {
             "$ref": "#/components/schemas/ResidentId",
@@ -7562,7 +7562,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Quota in percent, `null` when no task counts yet."
+            "description": "Quota in percent, `null` without tasks."
           }
         }
       },
@@ -7608,7 +7608,7 @@
           "assigned": {
             "type": "integer",
             "format": "int32",
-            "description": "Tasks that count.",
+            "description": "Tasks handed out, the running round included.",
             "minimum": 0
           },
           "done": {
@@ -7627,7 +7627,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Quota in percent, `null` when nothing could be done."
+            "description": "Quota in percent, `null` without tasks."
           },
           "task_key": {
             "type": "string",

@@ -28,9 +28,9 @@ default_period: since_move_in                    # since_move_in | month | quart
 
 1. **AN1** Nothing is stored. Periods are request parameters; the report is computed on every request.
 2. **AN2** Periods end today: `month`, `quarter`, `half_year`, `year` reach back 1, 3, 6, 12 calendar months; `since_move_in` starts on the newest entry date of any resident (none: the first recorded round); `all` on the first recorded round. The start is never after today.
-3. **AN3** A task counts once it is done, or its round and catch-up window are over. Tasks of a round still in progress count for nobody. All rounds touching the period are used; days are tenant-local.
-4. **AN4** Absence of a task = share of the round's days on which its resident has an `absence` entry of the calendar (overlapping entries count once), 0–1. The calendar is asked in windows of at most 366 days (CA5).
-5. **AN5** Quota = done ÷ (counting tasks − absent shares), in percent with one decimal; it may exceed 100 % and is `null` when nothing could be done. **Participation** (per resident) always takes absences into account; **tasks** (per task) only with `absences=true`; the summary (tile) never.
+3. **AN3** Every task of a stored round counts from the moment it is handed out, the running round and open tasks included. All rounds touching the period are used; days are tenant-local.
+4. **AN4** Absence of a task = share of the round's days on which its resident has an `absence` entry of the calendar (overlapping entries count once), 0–1. The calendar is asked for every day of the rounds found, also before the period's start and after today, in windows of at most 366 days (CA5).
+5. **AN5** Quota = (done + absent shares) ÷ assigned tasks, in percent with one decimal: days away are credited as fulfilled. It may exceed 100 % (a task done although its resident was away) and is `null` without tasks. **Participation** (per resident) always takes absences into account; **tasks** (per task) only with `absences=true`; the summary (tile) never.
 6. **AN6** Hours: completions per tenant-local hour of `done_at`, 24 buckets.
 7. **AN7** Delay: completions per day since the round began (`done_on − period_start`), `round_days` is the most common round length among the tasks (tie: the latest; none: 7), so the transition round after a rhythm change does not decide; at least `round_days + catch_up_days` buckets and as many more as the data needs (nothing is cut off or merged: rhythm and catch-up window can change, and tasks can be ticked off long after); the first `round_days` are the round, the rest the catch-up window.
 8. **AN8** Without an instance of a required module `GET /report` is `409 analytics_requirement_missing` (`meta.module_type`). `Read` only; there are no writes.
@@ -64,10 +64,10 @@ Error code: `analytics_requirement_missing` (409).
 | # | Given | Expected |
 |---|---|---|
 | ANG1 | today 2026-11-21, `month` | 2026-10-21 – 2026-11-21 |
-| ANG2 | round 16.–22.11., catch-up 2 days | counts from 25.11., or when done |
+| ANG2 | running round, task open | counts at once, as does its absence |
 | ANG3 | 4 of 7 days away (two overlapping entries) | share 4/7 |
-| ANG4 | 2 done of 2, one round away | participation 200 % |
-| ANG5 | all counting tasks away | quota `null` |
+| ANG4 | 2 done of 2, one round away | participation 150 % |
+| ANG5 | 1 open task, away the whole round; no tasks | quota 100 %; `null` |
 | ANG6 | done 14:30 UTC in November | hour 15 (Europe/Berlin) |
 | ANG7 | done 7 days after the start, 2 days catch-up; another 18 days after | bucket 7; the chart has 19 buckets |
 | ANG8 | two tasks in 7-day rounds, the latest in a 5-day round | `round_days` 7 |

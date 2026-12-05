@@ -2197,7 +2197,7 @@ export interface components {
             absent: number;
             /**
              * Format: int32
-             * @description Tasks that count (round and catch-up window over, or done).
+             * @description Tasks handed out, the running round included.
              */
             assigned: number;
             /**
@@ -2211,8 +2211,8 @@ export interface components {
             name: string;
             /**
              * Format: double
-             * @description Done divided by assigned minus absent, in percent (one decimal; can exceed 100);
-             *     `null` when nothing could be done.
+             * @description Done plus absent divided by assigned, in percent (one decimal; can exceed 100);
+             *     `null` without tasks.
              */
             quota?: number | null;
             /** @description The resident. */
@@ -2486,7 +2486,7 @@ export interface components {
             done: number;
             /**
              * Format: double
-             * @description Quota in percent, `null` when no task counts yet.
+             * @description Quota in percent, `null` without tasks.
              */
             quota?: number | null;
         };
@@ -2508,7 +2508,7 @@ export interface components {
             absent: number;
             /**
              * Format: int32
-             * @description Tasks that count.
+             * @description Tasks handed out, the running round included.
              */
             assigned: number;
             /**
@@ -2520,7 +2520,7 @@ export interface components {
             name: string;
             /**
              * Format: double
-             * @description Quota in percent, `null` when nothing could be done.
+             * @description Quota in percent, `null` without tasks.
              */
             quota?: number | null;
             /** @description Key of the task. */

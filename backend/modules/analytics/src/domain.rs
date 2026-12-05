@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{Days, Months, NaiveDate};
+use chrono::{Months, NaiveDate};
 use flur_module_api::ResidentId;
 
 use crate::config::Period;
@@ -43,11 +43,7 @@ pub struct Absence {
 /// Inputs shared by the evaluations.
 #[derive(Debug, Clone, Copy)]
 pub struct Facts<'a> {
-    /// Today (tenant time zone).
-    pub today: NaiveDate,
-    /// Days after a round in which a task can still be done.
-    pub catch_up_days: u32,
-    /// The rounds' tasks.
+    /// The rounds' tasks, the running round included (AN3).
     pub items: &'a [Item],
     /// Absences of the residents.
     pub absences: &'a [Absence],
@@ -74,15 +70,13 @@ pub fn range(
     (from.min(today), today)
 }
 
-/// A task counts once its round and catch-up window are over, or as soon as it is done (AN3).
-/// Rounds in progress never count against anybody.
+/// The first and last day the rounds of the items cover; `None` without items. Absences are needed
+/// for all of these days (AN4): a round can begin before the period and end after today.
 #[must_use]
-pub fn settled(item: &Item, today: NaiveDate, catch_up_days: u32) -> bool {
-    item.done_on.is_some()
-        || item
-            .last_day
-            .checked_add_days(Days::new(u64::from(catch_up_days)))
-            .is_some_and(|deadline| deadline < today)
+pub fn covered(items: &[Item]) -> Option<(NaiveDate, NaiveDate)> {
+    let first = items.iter().map(|item| item.start).min()?;
+    let last = items.iter().map(|item| item.last_day).max()?;
+    Some((first, last))
 }
 
 /// The share of the round (0–1) the resident was away (AN4); overlapping absences count once.
@@ -112,7 +106,7 @@ pub fn absent_share(item: &Item, absences: &[Absence]) -> f64 {
 /// Counts of a group of tasks.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Tally {
-    /// Tasks that count (AN3).
+    /// Tasks handed out (AN3).
     pub assigned: u32,
     /// Of those, the done ones.
     pub done: u32,
@@ -127,12 +121,11 @@ impl Tally {
         self.absent += absent;
     }
 
-    /// Done divided by what could have been done: assigned minus the days away (AN5). Can exceed
-    /// 100 % when somebody did more than their share; `None` when nothing could be done.
+    /// Done plus days away, divided by assigned: days away are credited as fulfilled (AN5). Can
+    /// exceed 100 % when a task was done although its resident was away; `None` without tasks.
     #[must_use]
     pub fn quota(&self) -> Option<f64> {
-        let possible = f64::from(self.assigned) - self.absent;
-        (possible > 0.0).then(|| f64::from(self.done) / possible)
+        (self.assigned > 0).then(|| (f64::from(self.done) + self.absent) / f64::from(self.assigned))
     }
 }
 
@@ -142,11 +135,7 @@ fn tally<K: Ord>(
     key: impl Fn(&Item) -> K,
 ) -> BTreeMap<K, Tally> {
     let mut map: BTreeMap<K, Tally> = BTreeMap::new();
-    for item in facts
-        .items
-        .iter()
-        .filter(|item| settled(item, facts.today, facts.catch_up_days))
-    {
+    for item in facts.items {
         let absent = if consider_absences {
             absent_share(item, facts.absences)
         } else {
@@ -157,7 +146,7 @@ fn tally<K: Ord>(
     map
 }
 
-/// All tasks that count together, absences not considered (AN5).
+/// All tasks together, absences not considered (AN5).
 #[must_use]
 pub fn overall(facts: &Facts<'_>) -> Tally {
     tally(facts, false, |_| ()).remove(&()).unwrap_or_default()
@@ -249,6 +238,7 @@ pub fn delay(items: &[Item], catch_up_days: u32) -> (u32, Vec<u32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Days;
 
     fn day(m: u32, d: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, m, d).unwrap()
@@ -269,6 +259,16 @@ mod tests {
             done_on: done.map(|(m, d)| day(m, d)),
             done_hour: done.map(|_| 9),
         }
+    }
+
+    #[test]
+    fn absences_are_needed_for_every_day_of_the_rounds() {
+        let items = [
+            item(1, "kitchen", (11, 16), Some((11, 17))),
+            item(1, "bath", (11, 2), None),
+        ];
+        assert_eq!(covered(&items), Some((day(11, 2), day(11, 22))));
+        assert_eq!(covered(&[]), None);
     }
 
     #[test]
@@ -304,15 +304,6 @@ mod tests {
     }
 
     #[test]
-    fn open_rounds_do_not_count_but_done_tasks_always_do() {
-        let open = item(1, "a", (11, 16), None); // round to 22.11., window until 24.11.
-        assert!(!settled(&open, day(11, 24), 2));
-        assert!(settled(&open, day(11, 25), 2));
-        let early = item(1, "a", (11, 16), Some((11, 17)));
-        assert!(settled(&early, day(11, 18), 2));
-    }
-
-    #[test]
     fn absence_share_counts_each_day_once() {
         let it = item(1, "a", (11, 16), None); // 16.–22.
         let away = [
@@ -336,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn participation_adjusts_for_absence_and_can_exceed_a_hundred_percent() {
+    fn days_away_are_credited_and_can_exceed_a_hundred_percent() {
         let items = [
             item(1, "a", (11, 2), Some((11, 3))),
             item(1, "b", (11, 9), Some((11, 10))),
@@ -349,15 +340,13 @@ mod tests {
             to: day(11, 8),
         }];
         let facts = Facts {
-            today: day(11, 21),
-            catch_up_days: 2,
             items: &items,
             absences: &absences,
         };
         let rows = participation(&facts);
         assert_eq!(rows[0].0, who(1));
-        // 2 done, 2 assigned, one whole round away: 2 / (2 - 1)
-        assert_eq!(rows[0].1.quota(), Some(2.0));
+        // 2 done, 2 assigned, one whole round away: (2 + 1) / 2
+        assert_eq!(rows[0].1.quota(), Some(1.5));
         assert_eq!(rows[1].1.quota(), Some(0.0));
     }
 
@@ -373,8 +362,6 @@ mod tests {
             to: day(11, 8),
         }];
         let facts = Facts {
-            today: day(11, 21),
-            catch_up_days: 2,
             items: &items,
             absences: &absences,
         };
@@ -383,27 +370,30 @@ mod tests {
     }
 
     #[test]
-    fn overall_counts_every_settled_task_once() {
+    fn open_tasks_of_the_running_round_count_at_once() {
         let items = [
             item(1, "a", (11, 2), Some((11, 3))),
             item(2, "a", (11, 2), None),
-            item(2, "b", (11, 16), None), // still running
+            item(2, "b", (11, 16), None), // still running, away 16.–18.
         ];
         let facts = Facts {
-            today: day(11, 21),
-            catch_up_days: 2,
             items: &items,
-            absences: &[],
+            absences: &[Absence {
+                resident: who(2),
+                from: day(11, 16),
+                to: day(11, 18),
+            }],
         };
         let total = overall(&facts);
-        assert_eq!(
-            (total.assigned, total.done, total.quota()),
-            (2, 1, Some(0.5))
-        );
+        assert_eq!((total.assigned, total.done, total.absent), (3, 1, 0.0));
+        let rows = participation(&facts);
+        let (_, away) = rows.iter().find(|(id, _)| *id == who(2)).unwrap();
+        assert_eq!(away.assigned, 2);
+        assert!((away.quota().unwrap() - 3.0 / 14.0).abs() < 1e-9);
     }
 
     #[test]
-    fn nothing_possible_means_no_quota() {
+    fn away_all_round_is_fulfilled_and_without_tasks_there_is_no_quota() {
         let items = [item(1, "a", (11, 2), None)];
         let absences = [Absence {
             resident: who(1),
@@ -411,12 +401,11 @@ mod tests {
             to: day(11, 30),
         }];
         let facts = Facts {
-            today: day(11, 21),
-            catch_up_days: 2,
             items: &items,
             absences: &absences,
         };
-        assert_eq!(participation(&facts)[0].1.quota(), None);
+        assert_eq!(participation(&facts)[0].1.quota(), Some(1.0));
+        assert_eq!(Tally::default().quota(), None);
     }
 
     #[test]

@@ -104,14 +104,14 @@ pub struct ParticipationRow {
     pub name: String,
     /// The resident has moved out (listed only when asked for).
     pub moved_out: bool,
-    /// Tasks that count (round and catch-up window over, or done).
+    /// Tasks handed out, the running round included.
     pub assigned: u32,
     /// Of those, done.
     pub done: u32,
     /// Tasks' worth of days away, two decimals.
     pub absent: f64,
-    /// Done divided by assigned minus absent, in percent (one decimal; can exceed 100);
-    /// `null` when nothing could be done.
+    /// Done plus absent divided by assigned, in percent (one decimal; can exceed 100);
+    /// `null` without tasks.
     pub quota: Option<f64>,
 }
 
@@ -122,13 +122,13 @@ pub struct TaskRow {
     pub task_key: String,
     /// Name of the task.
     pub name: String,
-    /// Tasks that count.
+    /// Tasks handed out, the running round included.
     pub assigned: u32,
     /// Of those, done.
     pub done: u32,
     /// Tasks' worth of days away; `0` unless absences are considered.
     pub absent: f64,
-    /// Quota in percent, `null` when nothing could be done.
+    /// Quota in percent, `null` without tasks.
     pub quota: Option<f64>,
 }
 
@@ -159,7 +159,7 @@ pub struct Summary {
     pub assigned: u32,
     /// Of those, done.
     pub done: u32,
-    /// Quota in percent, `null` when no task counts yet.
+    /// Quota in percent, `null` without tasks.
     pub quota: Option<f64>,
 }
 
@@ -321,15 +321,12 @@ async fn report(
     let wants = |section| sections.contains(&section);
     let needs_absences =
         wants(Section::Participation) || (wants(Section::Tasks) && consider_absences);
-    let absences = if needs_absences && !items.is_empty() {
-        absences_between(&ctx, from, to).await?
-    } else {
-        Vec::new()
+    let absences = match domain::covered(&items) {
+        Some((first, last)) if needs_absences => absences_between(&ctx, first, last).await?,
+        _ => Vec::new(),
     };
 
     let facts = Facts {
-        today,
-        catch_up_days: history.catch_up_days,
         items: &items,
         absences: &absences,
     };

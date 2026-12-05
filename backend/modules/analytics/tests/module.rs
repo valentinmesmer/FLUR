@@ -117,7 +117,7 @@ async fn a_missing_requirement_and_bad_sections_are_reported() {
     assert_eq!(unknown, [("period".to_owned(), "unknown_field".to_owned())]);
 }
 
-/// Mira did 1 of 1; Tobi 0 of 1 but was away the whole round, so nothing could be expected.
+/// Mira did 1 of 1; Tobi 0 of 1 but was away the whole round, which counts as fulfilled.
 #[tokio::test]
 async fn the_report_is_computed_from_the_peers() {
     let setup = support::setup(&["chores", "calendar"]);
@@ -132,8 +132,8 @@ async fn the_report_is_computed_from_the_peers() {
         (Some("Mira"), Some(100.0))
     );
     assert_eq!(
-        (rows[1]["name"].as_str(), rows[1]["quota"].is_null()),
-        (Some("Tobi"), true)
+        (rows[1]["name"].as_str(), rows[1]["quota"].as_f64()),
+        (Some("Tobi"), Some(100.0))
     );
     assert_eq!(rows[1]["absent"].as_f64(), Some(1.0));
 
@@ -152,7 +152,8 @@ async fn the_report_is_computed_from_the_peers() {
 
     let asked = setup.asked();
     assert_eq!(asked[0], "chores /history?from=2026-10-21&to=2026-11-21");
-    assert_eq!(asked[1], "calendar /entries?from=2026-10-21&to=2026-11-21");
+    // The absences of the whole rounds (AN4), not just of the period.
+    assert_eq!(asked[1], "calendar /entries?from=2026-11-02&to=2026-11-08");
 }
 
 #[tokio::test]
@@ -175,7 +176,7 @@ async fn absences_make_the_task_evaluation_fair_on_request() {
     let (_, report) = get(&setup, json!({}), "/report?absences=true").await;
     let tasks = report["tasks"].as_array().unwrap();
     let bath = tasks.iter().find(|t| t["task_key"] == "bath").unwrap();
-    assert!(bath["quota"].is_null());
+    assert_eq!(bath["quota"].as_f64(), Some(100.0));
     assert_eq!(report["absences"], true);
 }
 
