@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "name": "Einkaufsliste",
+    "description": "Die gemeinsame Einkaufsliste der Wohnung."
+  },
+  "widget": {
+    "name": "Artikel",
+    "add": "Hinzufügen",
+    "empty": "Die Liste ist leer.",
+    "toBuy": "Zu kaufen",
+    "nothingToBuy": "Nichts zu kaufen.",
+    "bought": "Heute gekauft",
+    "boughtBy": "Gekauft von {name}",
+    "tick": "{name} als gekauft markieren",
+    "untick": "{name} wieder auf die Liste setzen",
+    "remove": "{name} entfernen"
+  },
+  "tile": {
+    "unknown": "Liste nicht erreichbar",
+    "empty": "Nichts zu kaufen.",
+    "toBuy": "Artikel zu kaufen",
+    "summary": "{count} Artikel",
+    "allDone": "Alles gekauft"
+  }
+}

@@ -28,9 +28,30 @@ export function displayNameOf(member: {
   return member.display_name || member.email || member.user_id;
 }
 
-/** `occupies(r, d) = entry <= d and (exit is null or exit > d)` (rule B1/B2). */
+/** `occupies(r, d) = some stay with entry <= d and (exit is null or exit > d)` (rule B1/B2, E10). */
 export function occupiesOn(resident: ResidentView, day: string): boolean {
-  return resident.entry_date <= day && (!resident.exit_date || resident.exit_date > day);
+  return resident.stays.some(
+    (stay) => stay.entry_date <= day && (!stay.exit_date || stay.exit_date > day),
+  );
+}
+
+/** Where a resident stands on `day`: living there, moving in later, or gone. */
+export type ResidencyStatus = "active" | "upcoming" | "left";
+
+export function residencyStatus(resident: ResidentView, day: string): ResidencyStatus {
+  if (occupiesOn(resident, day)) return "active";
+  return resident.stays.some((stay) => stay.entry_date > day) ? "upcoming" : "left";
+}
+
+/** The move-out day of the latest stay can be set while it is open or still in the future. */
+export function canMoveOut(resident: ResidentView, day: string): boolean {
+  const latest = resident.stays[resident.stays.length - 1];
+  return !!latest && (!latest.exit_date || latest.exit_date > day);
+}
+
+/** A resident who is gone (no stay running or planned) can move in again (E10). */
+export function canMoveInAgain(resident: ResidentView, day: string): boolean {
+  return residencyStatus(resident, day) === "left";
 }
 
 const SLUG_MAX_LENGTH = 40;

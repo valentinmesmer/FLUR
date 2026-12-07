@@ -12,14 +12,12 @@ import { HomeScreen } from "./HomeScreen";
 import type { ViewItem } from "./queries";
 import {
   addableInstances,
-  addItem,
-  applyLayout,
   cellsOf,
   isNewlyAvailable,
+  itemsAt,
+  itemsOf,
   layoutOf,
   moveTo,
-  removeItem,
-  resizeItem,
   resizeTo,
   sizeIn,
   sizesOf,
@@ -61,21 +59,16 @@ function inst(id: string, extra: Partial<ModuleInstance> = {}): ModuleInstance {
     ...extra,
   };
 }
-const item = (id: string, size: ViewItem["size"] = "2x1"): ViewItem => ({
+const item = (id: string, size: ViewItem["size"] = "2x1", col = 0, row = 0): ViewItem => ({
   instance_id: id,
   size,
+  col,
+  row,
 });
 
 afterEach(cleanup);
 
 describe("view model", () => {
-  it("adds once, removes and resizes", () => {
-    const items = addItem(addItem([], "a", "1x1"), "b", "2x1");
-    expect(addItem(items, "a", "2x2")).toHaveLength(2);
-    expect(resizeItem(items, "a", "2x1")[0]?.size).toBe("2x1");
-    expect(removeItem(items, "b").map((entry) => entry.instance_id)).toEqual(["a"]);
-  });
-
   it("offers only enabled, available, known, unused instances; marks new ones (V3, V6)", () => {
     const all = [
       inst("a"),
@@ -98,8 +91,15 @@ describe("view model", () => {
     expect(sizeIn(["1x1", "2x2"], "2x1")).toBe("1x1");
     expect(sizeIn(["1x1", "2x2"], "2x2")).toBe("2x2");
     expect(sizesOf({ sizes: ["4x1", "2x1"] })).toEqual(["2x1", "4x1"]);
-    expect(startSize(module)).toBe("1x1");
-    expect(startSize({ sizes: ["1x1", "2x1"] })).toBe("2x1");
+    expect(startSize(module, 4)).toBe("1x1");
+    expect(startSize({ sizes: ["1x1", "2x1"] }, 4)).toBe("2x1");
+  });
+
+  it("offers only the sizes that fit the columns of the layout", () => {
+    const module = { sizes: ["1x1", "2x1", "4x1", "4x2"] satisfies TileSize[] };
+    expect(sizesOf(module, 2)).toEqual(["1x1", "2x1"]);
+    expect(sizesOf(module, 4)).toEqual(["1x1", "2x1", "4x1", "4x2"]);
+    expect(startSize({ sizes: ["4x1"] }, 2)).toBe("1x1");
   });
 });
 
@@ -111,12 +111,10 @@ describe("layout", () => {
   };
 
   it("without positions flows row by row, like before", () => {
-    const placed = layoutOf([
-      slot("a", "1x1"),
-      slot("b", "2x1"),
-      slot("c", "4x1"),
-      slot("d", "1x1"),
-    ]);
+    const placed = layoutOf(
+      [slot("a", "1x1"), slot("b", "2x1"), slot("c", "4x1"), slot("d", "1x1")],
+      4,
+    );
     expect([at(placed, "a"), at(placed, "b"), at(placed, "c"), at(placed, "d")]).toEqual([
       [0, 0],
       [1, 0],
@@ -126,11 +124,10 @@ describe("layout", () => {
   });
 
   it("keeps stored positions: small, medium and wide each on their own row, anywhere", () => {
-    const placed = layoutOf([
-      slot("a", "1x1", 3, 0),
-      slot("b", "2x1", 1, 1),
-      slot("c", "4x1", 0, 2),
-    ]);
+    const placed = layoutOf(
+      [slot("a", "1x1", 3, 0), slot("b", "2x1", 1, 1), slot("c", "4x1", 0, 2)],
+      4,
+    );
     expect([at(placed, "a"), at(placed, "b"), at(placed, "c")]).toEqual([
       [3, 0],
       [1, 1],
@@ -139,26 +136,29 @@ describe("layout", () => {
   });
 
   it("puts widgets without a position after the others, and an overlapping one in the next free spot", () => {
-    const placed = layoutOf([slot("a", "2x2", 0, 0), slot("b", "1x1", 1, 1), slot("c", "1x1")]);
+    const placed = layoutOf([slot("a", "2x2", 0, 0), slot("b", "1x1", 1, 1), slot("c", "1x1")], 4);
     expect(at(placed, "b")).toEqual([2, 0]);
     expect(at(placed, "c")).toEqual([3, 0]);
   });
 
   it("a moved widget pushes the ones in its way down, in turn, and leaves the others", () => {
-    const placed = layoutOf([
-      slot("a", "1x1", 0, 0),
-      slot("b", "2x1", 0, 1),
-      slot("c", "4x1", 0, 2),
-      slot("d", "1x1", 3, 0),
-    ]);
-    const moved = moveTo(placed, "a", 0, 1);
+    const placed = layoutOf(
+      [
+        slot("a", "1x1", 0, 0),
+        slot("b", "2x1", 0, 1),
+        slot("c", "4x1", 0, 2),
+        slot("d", "1x1", 3, 0),
+      ],
+      4,
+    );
+    const moved = moveTo(placed, 4, "a", 0, 1);
     expect([at(moved, "a"), at(moved, "b"), at(moved, "c"), at(moved, "d")]).toEqual([
       [0, 1],
       [0, 2],
       [0, 3],
       [3, 0],
     ]);
-    const onto = moveTo(placed, "d", 0, 0);
+    const onto = moveTo(placed, 4, "d", 0, 0);
     expect([at(onto, "d"), at(onto, "a"), at(onto, "b"), at(onto, "c")]).toEqual([
       [0, 0],
       [0, 1],
@@ -168,17 +168,22 @@ describe("layout", () => {
   });
 
   it("closes rows that are left empty", () => {
-    const placed = layoutOf([
-      slot("a", "1x1", 0, 0),
-      slot("b", "2x1", 0, 3),
-      slot("c", "2x2", 2, 4),
-    ]);
+    const placed = layoutOf(
+      [slot("a", "1x1", 0, 0), slot("b", "2x1", 0, 3), slot("c", "2x2", 2, 4)],
+      4,
+    );
     expect([at(placed, "a"), at(placed, "b"), at(placed, "c")]).toEqual([
       [0, 0],
       [0, 1],
       [2, 2],
     ]);
-    const moved = moveTo(layoutOf([slot("a", "1x1", 0, 0), slot("b", "4x1", 0, 1)]), "a", 0, 1);
+    const moved = moveTo(
+      layoutOf([slot("a", "1x1", 0, 0), slot("b", "4x1", 0, 1)], 4),
+      4,
+      "a",
+      0,
+      1,
+    );
     expect([at(moved, "a"), at(moved, "b")]).toEqual([
       [0, 0],
       [0, 1],
@@ -186,32 +191,62 @@ describe("layout", () => {
   });
 
   it("clamps a moved widget to the grid", () => {
-    const placed = layoutOf([slot("a", "2x1", 0, 0)]);
-    expect(at(moveTo(placed, "a", 9, 2), "a")).toEqual([2, 0]);
-    expect(at(moveTo(placed, "a", -3, -3), "a")).toEqual([0, 0]);
+    const placed = layoutOf([slot("a", "2x1", 0, 0)], 4);
+    expect(at(moveTo(placed, 4, "a", 9, 2), "a")).toEqual([2, 0]);
+    expect(at(moveTo(placed, 4, "a", -3, -3), "a")).toEqual([0, 0]);
   });
 
   it("a resized widget grows in place and pushes what it now overlaps down", () => {
-    const placed = layoutOf([slot("a", "1x1", 0, 0), slot("b", "1x1", 1, 0)]);
-    expect([at(resizeTo(placed, "a", "2x1"), "a"), at(resizeTo(placed, "a", "2x1"), "b")]).toEqual([
+    const placed = layoutOf([slot("a", "1x1", 0, 0), slot("b", "1x1", 1, 0)], 4);
+    expect([
+      at(resizeTo(placed, 4, "a", "2x1"), "a"),
+      at(resizeTo(placed, 4, "a", "2x1"), "b"),
+    ]).toEqual([
       [0, 0],
       [1, 1],
     ]);
-    expect(at(resizeTo(placed, "b", "4x1"), "b")).toEqual([0, 0]);
-    expect(at(resizeTo(placed, "b", "4x1"), "a")).toEqual([0, 1]);
+    expect(at(resizeTo(placed, 4, "b", "4x1"), "b")).toEqual([0, 0]);
+    expect(at(resizeTo(placed, 4, "b", "4x1"), "a")).toEqual([0, 1]);
   });
 
-  it("writes size and position into the items, ordered by position", () => {
-    const items = [item("a", "1x1"), item("b", "2x1")];
-    const placed = moveTo(
-      layoutOf(items.map((entry) => slot(entry.instance_id, entry.size ?? "2x1"))),
-      "a",
-      3,
-      1,
+  it("a phone grid has two columns: wide widgets are clamped and rows are filled in order", () => {
+    const placed = layoutOf(
+      [slot("a", "1x1"), slot("b", "2x1"), slot("c", "1x1"), slot("d", "1x1")],
+      2,
     );
-    expect(applyLayout(items, placed)).toEqual([
+    expect([at(placed, "a"), at(placed, "b"), at(placed, "c"), at(placed, "d")]).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ]);
+    expect(at(moveTo(placed, 2, "a", 9, 0), "a")).toEqual([1, 0]);
+  });
+
+  it("writes placed widgets into items, ordered by position", () => {
+    const placed = moveTo(layoutOf([slot("a", "1x1"), slot("b", "2x1")], 4), 4, "a", 3, 1);
+    expect(itemsOf(placed)).toEqual([
       { instance_id: "b", size: "2x1", col: 1, row: 0 },
       { instance_id: "a", size: "1x1", col: 3, row: 1 },
+    ]);
+  });
+});
+
+describe("itemsAt", () => {
+  const instances = [inst("a"), inst("b"), inst("c")];
+
+  it("keeps a view of a layout with as many columns", () => {
+    const items = [item("a", "1x1", 3, 0), item("b", "2x1", 1, 1)];
+    expect(itemsAt(items, "kiosk", 4, instances)).toEqual(items);
+    expect(itemsAt(items, "desktop", 4, instances)).toEqual(items);
+  });
+
+  it("projects a four-column view on two columns in reading order, at most two wide", () => {
+    const items = [item("c", "1x1", 3, 0), item("a", "4x1", 0, 1), item("b", "1x1", 0, 0)];
+    expect(itemsAt(items, "kiosk", 2, instances)).toEqual([
+      { instance_id: "b", size: "1x1", col: 0, row: 0 },
+      { instance_id: "c", size: "1x1", col: 1, row: 0 },
+      { instance_id: "a", size: "2x1", col: 0, row: 1 },
     ]);
   });
 });
@@ -232,7 +267,11 @@ describe("cellsOf", () => {
 });
 
 describe("HomeScreen", () => {
-  function show(items = [item("a", "1x1"), item("b", "2x1")], hrefFor?: (id: string) => string) {
+  function show(
+    items = [item("a", "1x1"), item("b", "2x1")],
+    hrefFor?: (id: string) => string,
+    columns = 4,
+  ) {
     return render(
       <NextIntlClientProvider locale="de" messages={{ ui, dashboard, views }}>
         <ThemeProvider>
@@ -241,6 +280,7 @@ describe("HomeScreen", () => {
             tenantId="t1"
             timeZone="Europe/Berlin"
             items={items}
+            columns={columns}
             instances={[inst("a"), inst("b")]}
             empty={<p>leer</p>}
             hrefFor={hrefFor}
@@ -299,17 +339,23 @@ describe("HomeScreen", () => {
     );
   });
 
-  it("a width of two or more spans both columns on the phone", () => {
-    const { container } = show([item("a", "1x1"), item("b", "2x1")]);
-    const cells = container.querySelectorAll("li");
-    expect(cells[0]?.className).not.toContain("max-sm:col-span-2");
-    expect(cells[1]?.className).toContain("max-sm:col-span-2");
+  it("a phone shows two columns", () => {
+    const { container } = show([item("a", "1x1", 0, 0), item("b", "1x1", 1, 0)], undefined, 2);
+    expect(container.querySelector("ul")?.className).toContain("grid-cols-2");
+    expect(container.querySelector("ul")?.className).not.toContain("grid-cols-4");
   });
 
   it("shows the empty slot when nothing can be rendered", () => {
     const { container } = render(
       <NextIntlClientProvider locale="de" messages={{ views }}>
-        <HomeScreen tenantId="t1" actorKind="user" items={[]} instances={[]} empty={<p>leer</p>} />
+        <HomeScreen
+          tenantId="t1"
+          actorKind="user"
+          items={[]}
+          columns={4}
+          instances={[]}
+          empty={<p>leer</p>}
+        />
       </NextIntlClientProvider>,
     );
     expect(container.textContent).toBe("leer");

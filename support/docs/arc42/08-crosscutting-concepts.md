@@ -10,7 +10,7 @@ Each concept has its own concept doc; this is the overview with the load-bearing
 | Kiosk | Device as its own principal, pairing code, device token | [kiosk](../concept/kiosk.md) |
 | Module system | Type → instances, contract in `module-api`, modules don't know each other | [module-system](../concept/module-system.md) |
 | Module configuration | Rust type → JSON Schema; JSON in the API; form + YAML in the frontend; secrets per instance, never in the config | [module-config](../concept/module-config.md), [secrets](../concept/secrets.md) |
-| Views | Tenant view (kiosk/default) + personal view as copy | [views](../concept/views.md) |
+| Views | Tenant view (kiosk layout, default) + personal views per device layout (phone, desktop) as copies | [views](../concept/views.md) |
 | API conventions | Three API surfaces, RFC 7807, pagination, OpenAPI | [api-conventions](../concept/api-conventions.md) |
 | Time | Tenant wall clock vs. UTC instant, injected clock | [time-handling](../concept/time-handling.md) |
 | Realtime | SSE, thin events, Redis fan-out | [realtime](../concept/realtime.md) |

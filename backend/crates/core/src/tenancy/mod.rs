@@ -335,7 +335,7 @@ impl Tenancy {
             .await
             .map_err(|e| ApiError::internal(&e))?;
         let lives: bool = sqlx::query_scalar(
-            "select exists(select 1 from resident where id = $1 \
+            "select exists(select 1 from residency where resident_id = $1 \
              and entry_date <= $2 and (exit_date is null or exit_date > $2))",
         )
         .bind(resident)
@@ -607,13 +607,22 @@ mod tests {
         ];
         for (role, entry, exit, allowed) in cases {
             let resident: ResidentId = sqlx::query_scalar(
-                "insert into resident (tenant_id, first_name, last_name, entry_date, exit_date) \
-                 values ($1, 'A', 'B', $2, $3) returning id",
+                "insert into resident (tenant_id, first_name, last_name) \
+                 values ($1, 'A', 'B') returning id",
             )
             .bind(tenant)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+            sqlx::query(
+                "insert into residency (tenant_id, resident_id, entry_date, exit_date) \
+                 values ($1, $2, $3, $4)",
+            )
+            .bind(tenant)
+            .bind(resident)
             .bind(day(entry))
             .bind(exit.map(day))
-            .fetch_one(&pool)
+            .execute(&pool)
             .await
             .unwrap();
             let user: UserId = sqlx::query_scalar(

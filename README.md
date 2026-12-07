@@ -6,7 +6,7 @@ The notice board in your flat's hallway (*Flur*), as a web app. Shopping list, p
 
 ## Features
 
-- **Modules.** Each flat builds its dashboard from module instances, for example two transit stops, a clock and a Bring! list. Each instance is configured as a form or as YAML.
+- **Modules.** Each flat builds its dashboard from module instances, for example two transit stops and a shopping list. Each instance is configured as a form or as YAML.
 - **Multi-tenant.** One deployment serves many flats, isolated by PostgreSQL row-level security.
 - **Kiosk.** A paired tablet is an actor like a signed-in person: everyone can do everything, only the audit log tells them apart (user id or kiosk id). Everyone also has a personal view.
 - **Self-hostable.** Docker images for backend and frontend.

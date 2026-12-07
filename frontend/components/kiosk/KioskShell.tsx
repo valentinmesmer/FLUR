@@ -2,9 +2,10 @@
 "use client";
 
 import { CloudOff } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect } from "react";
-import { cn, Icon, useTheme } from "@/components/ui";
+import { useFormatter, useNow, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { cn, Icon } from "@/components/ui";
+import { dateLine } from "@/components/view/date-line";
 import { useTenantInfo } from "@/components/view/queries";
 import { useRealtime } from "@/lib/realtime";
 import { sendToPairing } from "./query";
@@ -20,22 +21,20 @@ export interface KioskShellProps {
 }
 
 /**
- * The kiosk frame (K6, design system "Kiosk"): full screen, `data-scale="kiosk"`, only the widgets
- * (no navigation, no wordmark, no flat name; the flat name labels the page for screen readers), a
- * connection notice only while offline, wake lock, the daily reload and the event stream. A revoked
+ * The kiosk frame (K6, design system "Kiosk"): full screen in the normal type scale, only the widgets
+ * under one small line with weekday, date and time (no navigation, no wordmark, no flat name; the flat
+ * name labels the page for screen readers), a connection notice only while offline, wake lock, the daily reload and the event stream. A revoked
  * device goes to the pairing page.
  */
 export function KioskShell({ tenantId, tenantName, children, className }: KioskShellProps) {
   const t = useTranslations("kiosk.shell");
-  const { setScale } = useTheme();
   const info = useTenantInfo(tenantId);
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 1000 });
+  const timeZone = info.data?.timezone;
   const stream = useRealtime(tenantId, { onSessionRevoked: sendToPairing });
   const connection = useConnection(stream);
 
-  useEffect(() => {
-    setScale("kiosk");
-    return () => setScale("default");
-  }, [setScale]);
   useWakeLock();
   useDailyReload(info.data?.timezone);
 
@@ -44,14 +43,17 @@ export function KioskShell({ tenantId, tenantName, children, className }: KioskS
       data-connection={connection}
       className={cn("flex min-h-screen flex-col gap-6 bg-bg p-6 text-text", className)}
     >
-      <p role="status" className="flex items-center gap-2 text-md text-warning empty:hidden">
-        {connection === "offline" ? (
-          <>
-            <Icon icon={CloudOff} />
-            <span>{t("offline")}</span>
-          </>
-        ) : null}
-      </p>
+      <header className="flex items-center justify-between gap-4 text-md">
+        <p className="font-semibold text-lg text-text">{dateLine(format, now, timeZone)}</p>
+        <p role="status" className="flex items-center gap-2 text-warning empty:hidden">
+          {connection === "offline" ? (
+            <>
+              <Icon icon={CloudOff} />
+              <span>{t("offline")}</span>
+            </>
+          ) : null}
+        </p>
+      </header>
       <main
         aria-label={tenantName}
         className="mx-auto flex w-full min-w-0 max-w-content flex-1 flex-col"

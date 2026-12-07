@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "name": "Wetter",
+    "description": "Aktuelles Wetter, die nächsten Stunden und Tage und Wetterwarnungen vom Deutschen Wetterdienst."
+  },
+  "config": {
+    "location": {
+      "label": "Ort",
+      "help": "Suche den Ort nach seinem Namen. Der Server kennt nur den Ort auf etwa einen Kilometer genau, die genaue Lage deiner Wohnung verlässt ihn nie.",
+      "search": "Ortsname",
+      "searchPlaceholder": "Zum Beispiel München",
+      "searching": "Suche läuft …",
+      "none": "Kein Ort gefunden.",
+      "chosen": "Gewählt: {name}",
+      "noneChosen": "Noch kein Ort gewählt.",
+      "change": "Ort ändern"
+    },
+    "refresh_seconds": {
+      "label": "Aktualisierung in Sekunden",
+      "help": "Mindestens 300, höchstens 1800. Das Wetter ändert sich langsam."
+    }
+  },
+  "condition": {
+    "clear": "Klar",
+    "partly_cloudy": "Wolkig",
+    "cloudy": "Bewölkt",
+    "fog": "Nebel",
+    "wind": "Windig",
+    "rain": "Regen",
+    "sleet": "Schneeregen",
+    "snow": "Schnee",
+    "hail": "Hagel",
+    "thunderstorm": "Gewitter",
+    "unknown": "Keine Angabe"
+  },
+  "severity": {
+    "minor": "Gering",
+    "moderate": "Markant",
+    "severe": "Unwetter",
+    "extreme": "Extremes Unwetter"
+  },
+  "alert": {
+    "from": "ab {when}",
+    "until": "bis {when}",
+    "open": "Bis auf Weiteres"
+  },
+  "day": {
+    "today": "Heute",
+    "tomorrow": "Morgen"
+  },
+  "unit": {
+    "celsius": "°C",
+    "celsiusValue": "{value} °C",
+    "degrees": "{value}°",
+    "range": "{min}° / {max}°",
+    "mm": "{value} mm",
+    "percent": "{value} %",
+    "kmh": "{value} km/h",
+    "hpa": "{value} hPa"
+  },
+  "outlook": {
+    "rainFrom": "Regen ab {time}",
+    "rainUntil": "Regen bis {time}",
+    "rainNow": "Regen",
+    "snowFrom": "Schnee ab {time}",
+    "snowUntil": "Schnee bis {time}",
+    "snowNow": "Schnee"
+  },
+  "now": {
+    "wind": "Wind",
+    "windGusts": "{wind}, Böen {gusts}",
+    "humidity": "Luftfeuchtigkeit",
+    "precipitation": "Niederschlag, letzte Stunde",
+    "pressure": "Luftdruck",
+    "observed": "Gemessen um {time}",
+    "highLow": "H: {max}° · T: {min}°"
+  },
+  "widget": {
+    "alerts": "Warnungen",
+    "now": "Jetzt",
+    "hours": "Nächste Stunden",
+    "days": "Nächste Tage",
+    "noHours": "Keine Vorhersage für die nächsten Stunden.",
+    "stale": "Stand von {time}. Der Wetterdienst antwortet gerade nicht.",
+    "source": "Quelle: Deutscher Wetterdienst (DWD), über Bright Sky"
+  },
+  "tile": {
+    "unknown": "Keine Daten",
+    "alert": "Warnung: {event}"
+  }
+}

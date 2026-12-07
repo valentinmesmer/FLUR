@@ -21,7 +21,7 @@ The same model applies to a single-node self-hosting setup – there is no "sing
 4. **SC4** Counters, rate limits and throttles live in Redis; on Redis failure rate limits fail open, caches behave as misses, realtime falls back to polling.
 5. **SC5** No data seeding or backfilling at startup or in request paths (except idempotent upsert of module types).
 6. **SC6** GUCs are transaction-local, so PgBouncer in transaction mode works; prepared statement caching follows PgBouncer ≥ 1.21 support.
-7. **SC7** Every external call has a timeout (Bring!/MVG 5 s, JWKS 5 s, Redis 1 s).
+7. **SC7** Every external call has a timeout (MVG/Transitous 5 s, JWKS 5 s, Redis 1 s).
 8. **SC8** Graceful shutdown: stop accepting, close SSE streams with a retry hint, finish in-flight requests (30 s).
 
 ## Vertical scaling

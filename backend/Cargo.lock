@@ -756,30 +756,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "flur-module-bring"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "axum",
- "chrono",
- "flur-module-api",
- "reqwest",
- "rstest",
- "schemars",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2 0.10.9",
- "sqlx",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "utoipa",
- "uuid",
-]
-
-[[package]]
 name = "flur-module-calendar"
 version = "0.1.0"
 dependencies = [
@@ -819,22 +795,6 @@ dependencies = [
  "tower",
  "utoipa",
  "uuid",
-]
-
-[[package]]
-name = "flur-module-clock"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "flur-module-api",
- "rstest",
- "schemars",
- "serde",
- "serde_json",
- "serde_norway",
- "sqlx",
- "tokio",
 ]
 
 [[package]]
@@ -882,7 +842,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "flur-module-shopping"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "flur-module-api",
+ "rstest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sqlx",
+ "tokio",
+ "tower",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "flur-module-transit"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "chrono",
+ "flur-module-api",
+ "reqwest",
+ "rstest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "flur-module-weather"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -914,13 +917,13 @@ dependencies = [
  "flur-core",
  "flur-module-analytics",
  "flur-module-api",
- "flur-module-bring",
  "flur-module-calendar",
  "flur-module-chores",
- "flur-module-clock",
  "flur-module-expenses",
  "flur-module-mvg",
+ "flur-module-shopping",
  "flur-module-transit",
+ "flur-module-weather",
  "rstest",
  "serde",
  "serde_json",

@@ -122,11 +122,11 @@ mod tests {
     #[test]
     fn round_trip() {
         let tenant = TenantId::new();
-        let (nonce, ciphertext) = key(1).encrypt(tenant, "bring-password", "hunter2");
+        let (nonce, ciphertext) = key(1).encrypt(tenant, "example-password", "hunter2");
         assert!(!ciphertext.windows(7).any(|w| w == b"hunter2"));
         assert_eq!(
             key(1)
-                .decrypt(tenant, "bring-password", &nonce, &ciphertext)
+                .decrypt(tenant, "example-password", &nonce, &ciphertext)
                 .unwrap(),
             "hunter2"
         );

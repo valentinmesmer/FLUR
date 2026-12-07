@@ -1,6 +1,0 @@
-# SPDX-License-Identifier: MIT
-# Bring! shopping list: account and list to mirror. The password is the instance's
-# `password` secret, set in the admin UI, never part of the config.
-email: flat@example.org
-list_uuid: cccccccc-3333-4333-8333-cccccccccccc
-show_recently: false

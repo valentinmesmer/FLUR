@@ -79,7 +79,7 @@ Modules import only from `module-sdk` and `components/ui`.
 - Enabled locales: `FLUR_LOCALES` (comma-separated, default `de`). v1 ships `de` only; the language switcher is hidden while only one locale is enabled.
 - Backend errors arrive as `code`s and are translated from `errors.json` (`errors.last_tenant_admin`); module codes from the module catalog.
 - Dates, times, numbers, plurals: `Intl` / ICU message format, never string concatenation.
-- Keys are English, dot-separated, describing purpose (`bring.widget.addItem`), not text.
+- Keys are English, dot-separated, describing purpose (`shopping.widget.add`), not text.
 - Adding a language = add catalog files for core and every module + enable in `FLUR_LOCALES`; a check reports missing keys against `de`.
 
 ## PWA

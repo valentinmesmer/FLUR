@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Abfahrten (MVG)",
-    "description": "Nächste Abfahrten an einer Haltestelle in München."
+    "description": "Nur für München: genauere Abfahrtszeiten, kompakt."
   },
   "widget": {
     "stale": "Stand von {time}. Die MVG antwortet gerade nicht.",

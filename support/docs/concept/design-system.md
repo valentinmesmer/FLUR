@@ -129,7 +129,7 @@ The account sheet (initials) holds the flat list, the platform for platform admi
 
 ## Kiosk
 
-- Scale step up: body `--text-lg`, titles `--text-2xl`, clock `--text-display`; touch targets ≥ 56 px.
+- Normal type scale (the `data-scale="kiosk"` step up made text too big and clipped content); touch targets keep the touch-device size.
 - Only the widgets: no navigation, no wordmark, no flat name on screen (the flat name labels the page for screen readers); the quiet offline notice is the only chrome and appears only while offline.
 - Designed for a landscape tablet without scrolling for the default view; overflow scrolls inside panels.
 - Home screen is a tile grid like phone widgets: 2 columns narrow, 4 from 900 px, tiles 1×1 to 4×2 cells (`TILE_SIZES`), 16 px gap, fixed row height; its type follows [tiles](tiles.md); apart from line checkboxes (TL17) the whole tile is the touch target and opens the module full screen ([kiosk](kiosk.md#kiosk-home-screen-implemented)).

@@ -25,6 +25,8 @@ type Role = "member" | "tenant_admin";
 
 /** Select value of "this person is not a resident yet". */
 const NEW_PERSON = "new";
+/** Select value of "access without a resident"; only offered for the role `tenant_admin`. */
+const NO_RESIDENT = "none";
 
 interface Target {
   tenantId: string;
@@ -82,7 +84,7 @@ function CreateStep({
   const message = useErrorMessage();
   const invitees = useInvitees(tenantId);
   const create = useCreateInvitation(tenantId);
-  const [selected, setSelected] = useState(initialResidentId ?? NEW_PERSON);
+  const [chosen, setChosen] = useState(initialResidentId ?? NEW_PERSON);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -115,6 +117,8 @@ function CreateStep({
     invitees.data.members,
     dateInZone(new Date(), timeZone),
   );
+  const noResidentAllowed = role === "tenant_admin";
+  const selected = chosen === NO_RESIDENT && !noResidentAllowed ? NEW_PERSON : chosen;
   const isNew = selected === NEW_PERSON;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -123,9 +127,11 @@ function CreateStep({
       {
         role,
         email: email.trim(),
-        ...(isNew
-          ? { new_resident: { first_name: firstName.trim(), last_name: lastName.trim() } }
-          : { resident_id: selected }),
+        ...(selected === NO_RESIDENT
+          ? { without_resident: true }
+          : isNew
+            ? { new_resident: { first_name: firstName.trim(), last_name: lastName.trim() } }
+            : { resident_id: selected }),
       },
       { onSuccess: onCreated },
     );
@@ -136,9 +142,10 @@ function CreateStep({
       <FormField label={t("residentLabel")} required help={t("residentHelp")}>
         <Select
           value={selected}
-          onValueChange={setSelected}
+          onValueChange={setChosen}
           options={[
             { value: NEW_PERSON, label: t("residentNew") },
+            ...(noResidentAllowed ? [{ value: NO_RESIDENT, label: t("residentNone") }] : []),
             ...residents.map((resident) => ({ value: resident.id, label: resident.display_name })),
           ]}
         />

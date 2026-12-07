@@ -9,9 +9,8 @@ import { makeQueryClient } from "@/lib/query";
 import errors from "@/messages/de/errors.json";
 import ui from "@/messages/de/ui.json";
 import views from "@/messages/de/views.json";
-import clock from "@/modules/clock/messages/de.json";
+import transit from "@/modules/transit/messages/de.json";
 import { ViewEditor } from "./ViewEditor";
-import { layoutOf, moveInOrder } from "./view-model";
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -28,7 +27,7 @@ afterEach(() => {
 
 const instance = (id: string, name: string, created = "2026-01-01T00:00:00Z") => ({
   id,
-  module_type: "clock",
+  module_type: "transit",
   name,
   enabled: true,
   available: true,
@@ -38,9 +37,12 @@ const instance = (id: string, name: string, created = "2026-01-01T00:00:00Z") =>
   updated_at: created,
 });
 
-const DEFAULT_ITEMS: object[] = [{ instance_id: "a", size: "1x1" }];
+const DEFAULT_ITEMS: object[] = [{ instance_id: "a", size: "1x1", col: 0, row: 0 }];
 
-function stub(items = DEFAULT_ITEMS) {
+/** Which view the API answers: the tenant view (`kiosk`) or a personal one of a layout. */
+type Answer = { source: "tenant" | "personal"; layout: string };
+
+function stub(items = DEFAULT_ITEMS, answer?: Answer) {
   const puts: unknown[] = [];
   vi.stubGlobal(
     "fetch",
@@ -56,7 +58,8 @@ function stub(items = DEFAULT_ITEMS) {
         ]);
       }
       return Response.json({
-        source: "tenant",
+        source: answer?.source ?? "tenant",
+        layout: answer?.layout ?? (url.includes("/views/me/") ? "desktop" : "kiosk"),
         skipped: [],
         updated_at: "2026-03-01T00:00:00Z",
         document: {
@@ -69,9 +72,18 @@ function stub(items = DEFAULT_ITEMS) {
   return puts;
 }
 
+/** The device: a phone below 40 rem, else a computer or tablet. */
+function device(layout: "phone" | "desktop") {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: layout === "desktop",
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
 function show(kind: "tenant" | "personal") {
   return render(
-    <NextIntlClientProvider locale="de" messages={{ ui, errors, views, modules: { clock } }}>
+    <NextIntlClientProvider locale="de" messages={{ ui, errors, views, modules: { transit } }}>
       <QueryClientProvider client={makeQueryClient()}>
         <ToastProvider>
           <ViewEditor tenantId="t1" kind={kind} />
@@ -82,49 +94,14 @@ function show(kind: "tenant" | "personal") {
 }
 
 const GRID = "Startbildschirm";
-const LIST = "Widgets in Reihenfolge";
 
-/** jsdom renders the grid (from `sm`) and the list (below), so queries are scoped to one of them. */
 const grid = () => within(screen.getByRole("list", { name: GRID }));
-const list = () => within(screen.getByRole("list", { name: LIST }));
-const names = () =>
-  list()
-    .getAllByRole("listitem")
-    .map((row) => row.querySelector("p")?.textContent);
-
-describe("moveInOrder", () => {
-  const flow = layoutOf(
-    (["1x1", "1x1", "4x2", "2x1"] as const).map((size, index) => ({
-      id: "ABCD".charAt(index),
-      size,
-    })),
-  );
-  const gaps = layoutOf([
-    { id: "A", size: "1x1", col: 3, row: 0 },
-    { id: "B", size: "2x2", col: 0, row: 2 },
-    { id: "C", size: "1x1", col: 3, row: 5 },
-  ]);
-
-  it.each([
-    ["wide up", flow, "C", -1, "ACBD"],
-    ["wide down", flow, "C", 1, "ABDC"],
-    ["small down", flow, "A", 1, "BACD"],
-    ["small up past wide", flow, "D", -1, "ABDC"],
-    ["first up", flow, "A", -1, "ABCD"],
-    ["last down", flow, "D", 1, "ABCD"],
-    ["free positions", gaps, "C", -1, "ACB"],
-  ] as const)("%s", (_, placed, id, step, expected) => {
-    const result = [...moveInOrder(placed, id, step)].sort(
-      (a, b) => a.row - b.row || a.col - b.col,
-    );
-    expect(result.map((widget) => widget.id).join("")).toBe(expected);
-  });
-});
 
 describe("ViewEditor", () => {
-  it("adds a widget from the gallery in a chosen size and saves the tenant view with kiosk settings", async () => {
+  it("adds a widget from the gallery and saves the kiosk view with kiosk settings", async () => {
     const puts = stub();
     const user = userEvent.setup();
+    device("desktop");
     show("tenant");
     expect(await screen.findByRole("list", { name: GRID })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Widget hinzufügen" }));
@@ -134,11 +111,11 @@ describe("ViewEditor", () => {
     await user.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({
-      url: expect.stringMatching(/\/api\/backend\/v1\/tenants\/t1\/views\/tenant$/),
+      url: expect.stringMatching(/\/views\/tenant\/kiosk$/),
       body: {
         items: [
-          { instance_id: "a", size: "1x1" },
-          { instance_id: "b", size: "2x1" },
+          { instance_id: "a", size: "1x1", col: 0, row: 0 },
+          { instance_id: "b", size: "2x1", col: 1, row: 0 },
         ],
         kiosk: { theme: "auto", dark_from: "22:00", dark_to: "06:00" },
       },
@@ -148,6 +125,7 @@ describe("ViewEditor", () => {
   it("changes the size of a widget at its block", async () => {
     const puts = stub();
     const user = userEvent.setup();
+    device("desktop");
     show("tenant");
     await screen.findByRole("list", { name: GRID });
     await user.click(grid().getByRole("button", { name: /Größe von .* ändern/ }));
@@ -158,61 +136,74 @@ describe("ViewEditor", () => {
     expect(puts[0]).toMatchObject({ body: { items: [{ instance_id: "a", size: "2x2" }] } });
   });
 
-  it("removes a widget; personal views send no kiosk settings", async () => {
+  it("edits the desktop view on a computer; personal views send no kiosk settings", async () => {
     const puts = stub();
     const user = userEvent.setup();
+    device("desktop");
     show("personal");
     await screen.findByRole("list", { name: GRID });
     expect(screen.queryByText("Kiosk")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByText(/Ansicht für Computer und Tablet/)).toBeTruthy();
     await user.click(grid().getByRole("button", { name: "Flur entfernen" }));
     await user.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({
-      url: expect.stringMatching(/\/views\/me$/),
+      url: expect.stringMatching(/\/views\/me\/desktop$/),
       body: { items: [] },
     });
     expect((puts[0] as { body: object }).body).not.toHaveProperty("kiosk");
   });
 
-  it("reorders in the phone list and saves positions in the new reading order", async () => {
-    const puts = stub([
-      { instance_id: "b", size: "2x1", col: 2, row: 1 },
-      { instance_id: "a", size: "1x1", col: 0, row: 0 },
-    ]);
+  it("edits the phone view on a phone: the kiosk view, on two columns, is the start", async () => {
+    const puts = stub(
+      [
+        { instance_id: "b", size: "2x1", col: 2, row: 1 },
+        { instance_id: "a", size: "4x1", col: 0, row: 0 },
+      ],
+      { source: "tenant", layout: "kiosk" },
+    );
     const user = userEvent.setup();
+    device("phone");
     show("personal");
-    await screen.findByRole("list", { name: LIST });
-    expect(names()).toEqual(["Flur", "Küche"]);
-    const disabled = (name: string) =>
-      (list().getByRole("button", { name }) as HTMLButtonElement).disabled;
-    expect(disabled("Flur nach oben")).toBe(true);
-    expect(disabled("Küche nach unten")).toBe(true);
-    await user.click(list().getByRole("button", { name: "Küche nach oben" }));
-    expect(names()).toEqual(["Küche", "Flur"]);
+    await screen.findByRole("list", { name: GRID });
+    expect(screen.getByText(/Ansicht für dein Handy/)).toBeTruthy();
+    await user.click(grid().getByRole("button", { name: "Flur entfernen" }));
     await user.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({
-      body: {
-        items: [
-          { instance_id: "b", size: "2x1", col: 0, row: 0 },
-          { instance_id: "a", size: "1x1", col: 2, row: 0 },
-        ],
-      },
+      url: expect.stringMatching(/\/views\/me\/phone$/),
+      body: { items: [{ instance_id: "b", size: "2x1", col: 0, row: 1 }] },
     });
   });
 
-  it("changes the size and removes a widget in the phone list", async () => {
-    const puts = stub();
+  it("offers only sizes that fit two columns on a phone", async () => {
+    stub([{ instance_id: "a", size: "1x1", col: 0, row: 0 }]);
     const user = userEvent.setup();
-    show("tenant");
-    await screen.findByRole("list", { name: LIST });
-    await user.click(list().getByRole("combobox", { name: "Größe" }));
-    await user.click(await screen.findByRole("option", { name: "2 × 2" }));
-    await user.click(screen.getByRole("button", { name: "Speichern" }));
-    await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toMatchObject({ body: { items: [{ instance_id: "a", size: "2x2" }] } });
+    device("phone");
+    show("personal");
+    await screen.findByRole("list", { name: GRID });
+    await user.click(grid().getByRole("button", { name: /Größe von .* ändern/ }));
+    expect(screen.getByLabelText("2 × 2")).toBeTruthy();
+    expect(screen.queryByLabelText("4 × 1")).toBeNull();
+    expect(screen.queryByLabelText("3 × 1")).toBeNull();
+  });
 
-    await user.click(list().getByRole("button", { name: "Flur entfernen" }));
-    expect(screen.queryByRole("list", { name: LIST })).toBeNull();
+  it("switches the preview format of the kiosk view without touching the draft", async () => {
+    stub();
+    const user = userEvent.setup();
+    device("desktop");
+    show("tenant");
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    await screen.findByRole("list", { name: GRID });
+    expect(tab("Tablet hoch").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("list", { name: GRID }).closest(".max-w-3xl")).toBeTruthy();
+
+    await user.click(tab("Volle Breite"));
+    expect(screen.getByRole("list", { name: GRID }).closest(".max-w-3xl")).toBeNull();
+
+    await user.click(tab("Tablet quer"));
+    expect(screen.getByRole("list", { name: GRID }).closest(".max-w-5xl")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Speichern" }).hasAttribute("disabled")).toBe(true);
   });
 });

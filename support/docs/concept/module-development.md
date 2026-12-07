@@ -1,6 +1,6 @@
 # Module development
 
-Guide for writing a module – for the bundled modules and for contributors. Contract: [module-system](module-system.md). Reference implementation: `clock`.
+Guide for writing a module – for the bundled modules and for contributors. Contract: [module-system](module-system.md). Reference implementation: `transit`.
 
 ## When is something a module?
 
@@ -101,11 +101,11 @@ fn routes() -> ModuleRoutes<Self> {
 - The catalog must contain `meta.name` and `meta.description` (type picker and lists), `config.<path>.label|help|options.<value>` for the generic form (array items are `items`, e.g. `config.tasks.items.name.label`) and `errors.<code>` for the module's own error codes (`useModuleErrorMessage`).
 - **Sizes**: `sizes: ["1x1", "2x1", …]` in `defineModule` (at least one, no duplicates; sizes are `<width>x<height>` cells, listed in `TILE_SIZES`) and one `Tile` component `({ instance })`. A tap on the tile opens the `Widget`. The view editor offers exactly these sizes. Rules: [tiles](tiles.md).
 - Data refreshes through realtime invalidation; `useInstanceQuery` also polls every 60 s (override with `refetchInterval`, e.g. from `refresh_seconds`).
-- Component tests wrap the widget in `ModuleHost` (`tenantId`, `timeZone`, `moduleType`), `NextIntlClientProvider` with the module catalog under `modules.<type>`, and `ThemeProvider` when the widget reads the scale; see `frontend/modules/clock/__tests__/clock.test.tsx`.
+- Component tests wrap the widget in `ModuleHost` (`tenantId`, `timeZone`, `moduleType`), `NextIntlClientProvider` with the module catalog under `modules.<type>`, and `ThemeProvider` when the widget reads the scale; see `frontend/modules/transit/__tests__/`.
 
 ### Tiles
 
-A tile describes *what* the module knows; the UI kit decides how it looks in each size. Reference: `frontend/modules/bring/Tile.tsx`. Rules and detail per size: [tiles](tiles.md).
+A tile describes *what* the module knows; the UI kit decides how it looks in each size. Reference: `frontend/modules/transit/Tile.tsx`. Rules and detail per size: [tiles](tiles.md).
 
 - One `Tile` component per module; it returns the UI kit's `Tile` and never reads the size (the host sets it through `TileSizeProvider`).
 - `label` (muted top line, usually the instance name), `figure` (the one key fact, shown at `1x1` only: `value` digits only, `unit`, `caption`, `lead`, `tone`), `summary` (the key fact in a few words, right in the header of every larger size), `facts` (up to two short muted lines, figure-only tiles only), `lines` (the list; omit it for a figure-only tile; `group` headings must be short), `loading` (skeleton), `message` (one muted sentence: empty or unreachable).

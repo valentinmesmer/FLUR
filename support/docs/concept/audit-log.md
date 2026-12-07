@@ -16,7 +16,7 @@ create table audit_event (
   actor_id    uuid,
   actor_role  text not null,          -- global_admin | tenant_admin | member | kiosk | system
   subject_id  uuid,                   -- resident, if person-related
-  action      text not null,          -- '<area>.<entity>.<verb>', e.g. 'bring.list.synced'
+  action      text not null,          -- '<area>.<entity>.<verb>', e.g. 'shopping.item.added'
   instance_id uuid,
   entity_id   uuid,
   created_at  timestamptz not null default now()

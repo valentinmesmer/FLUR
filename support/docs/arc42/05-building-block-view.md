@@ -27,13 +27,12 @@ backend/
 │  ├─ server/                    # flur-server: binary (serve, migrate, openapi, rotate-secrets); config, app assembly, module registry, telemetry, health
 │  (no test helper crate: MVP has unit tests only)
 ├─ modules/
-│  ├─ clock/                     # flur-module-clock (reference module)
 │  ├─ mvg/                       # flur-module-mvg
 │  ├─ transit/                   # flur-module-transit
-│  ├─ bring/                     # flur-module-bring
 │  ├─ chores/                    # flur-module-chores
 │  ├─ calendar/                  # flur-module-calendar
 │  ├─ expenses/                  # flur-module-expenses
+│  ├─ shopping/                  # flur-module-shopping
 │  └─ analytics/                 # flur-module-analytics
 └─ migrations/                   # core migrations (t04 identity, audit, grants; t10 invitations; t11 residents; t12 instances, secrets, views; instance secrets)
 ```
@@ -94,7 +93,7 @@ frontend/
 │  ├─ admin/  kiosk/  profile/   # admin screens, kiosk screens, personal view
 ├─ lib/                          # API client, query setup (query.ts), format.ts, i18n, realtime, session, kiosk session
 ├─ module-sdk/                   # the module SDK: define, hooks, context, helpers, request, tenant (frozen contract)
-├─ modules/                      # registry.ts + bring/ calendar/ chores/ clock/ expenses/ mvg/ transit/ (widgets, pages, config forms)
+├─ modules/                      # registry.ts + calendar/ chores/ expenses/ mvg/ shopping/ transit/ (widgets, pages, config forms)
 ├─ messages/de/                  # UI text catalogs (one file per area)
 ├─ styles/                       # tokens.css (single source of design tokens), fonts/
 └─ scripts/                      # lint-design.ts, lint-i18n.ts (run by bun run lint)
@@ -106,12 +105,11 @@ Rules (enforced by Biome): `modules/*` imports only `@/module-sdk` and `@/compon
 
 | Type | Purpose | Backend | Frontend | Concept doc |
 |---|---|---|---|---|
-| `clock` | Time and date (reference implementation of the module contract) | `backend/modules/clock/` | `frontend/modules/clock/` | [module-clock](../concept/module-clock.md) |
 | `mvg` | Departures of one MVG stop | `backend/modules/mvg/` | `frontend/modules/mvg/` | [module-mvg](../concept/module-mvg.md) |
 | `transit` | Departures of one stop outside Munich via Transitous | `backend/modules/transit/` | `frontend/modules/transit/` | [module-transit](../concept/module-transit.md) |
-| `bring` | One Bring! shopping list | `backend/modules/bring/` | `frontend/modules/bring/` | [module-bring](../concept/module-bring.md) |
 | `chores` | Cleaning plan with rounds, rotation and catch-up | `backend/modules/chores/` | `frontend/modules/chores/` | [module-chores](../concept/module-chores.md) |
 | `calendar` | Flat calendar with todos, birthdays and absences; kinds set by the admin | `backend/modules/calendar/` | `frontend/modules/calendar/` | [module-calendar](../concept/module-calendar.md) |
 | `expenses` | Splitting shared costs: expenses, incomes, transfers, balances, statistics, settlement suggestions | `backend/modules/expenses/` | `frontend/modules/expenses/` | [module-expenses](../concept/module-expenses.md) |
+| `shopping` | Shopping list of the flat | `backend/modules/shopping/` | `frontend/modules/shopping/` | [module-shopping](../concept/module-shopping.md) |
 | `analytics` | Evaluations of the cleaning plan and the calendar; requires `chores` and `calendar` | `backend/modules/analytics/` | `frontend/modules/analytics/` | [module-analytics](../concept/module-analytics.md) |
 

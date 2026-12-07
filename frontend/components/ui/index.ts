@@ -80,6 +80,8 @@ export {
   type TileFigure,
   type TileGroupFill,
   type TileLine,
+  type TileSceneShape,
+  type TileScenes,
   TileSizeProvider,
   type TileSlot,
   TileToggle,

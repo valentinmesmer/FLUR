@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "ÖPNV",
-    "description": "Nächste Abfahrten an einer Haltestelle, ohne München (Transitous)."
+    "description": "Nächste Abfahrten an einer Haltestelle, deutschlandweit und darüber hinaus (Transitous)."
   },
   "widget": {
     "stale": "Stand von {time}. Transitous antwortet gerade nicht.",

@@ -9,7 +9,6 @@ flowchart LR
   U([User]) -- uses dashboard, acts for themselves --> FLUR
   K([Kiosk tablet]) -- shows tenant view, acts like a user --> FLUR
   FLUR -- login --> IDP[[OIDC IdP]]
-  FLUR -- shopping lists --> BRING[[Bring! API]]
   FLUR -- departures --> MVG[[MVG API]]
   FLUR -- departures outside Munich --> TRANSITOUS[[Transitous API]]
 ```
@@ -21,7 +20,6 @@ flowchart LR
 | User | Completing chores, entries, shopping list, personal view | Dashboard, detail pages |
 | Kiosk | Same domain actions as users (actor principle); audited by device id | Tenant view in full screen |
 | OIDC IdP | Identity (`sub`, email, name, groups) | – |
-| Bring! | List contents | Add/complete items on behalf of the flat |
 | MVG | Departures, stop search | – |
 | Transitous | Departures outside Munich, stop search (non-commercial, best effort) | – |
 
@@ -38,7 +36,7 @@ flowchart LR
   API -- JWKS --> IDP
   API --> PG[(PostgreSQL)]
   API --> RD[(Redis / Valkey)]
-  API -- HTTPS --> EXT[[Bring!, MVG, Transitous]]
+  API -- HTTPS --> EXT[[MVG, Transitous]]
 ```
 
 | Interface | Protocol | Note |
@@ -49,7 +47,7 @@ flowchart LR
 | backend ↔ IdP | JWKS over HTTPS | Signature verification, cached |
 | backend ↔ PostgreSQL | Postgres protocol | Transaction-local GUCs, PgBouncer-compatible |
 | backend ↔ Redis | RESP | Cache, pub/sub, counters |
-| backend ↔ Bring!/MVG/Transitous | HTTPS/JSON | Only from modules; target URLs fixed in code |
+| backend ↔ MVG/Transitous | HTTPS/JSON | Only from modules; target URLs fixed in code |
 
 ## 3.3 Out of scope
 

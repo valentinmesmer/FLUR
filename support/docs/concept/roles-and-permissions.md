@@ -103,8 +103,8 @@ pub fn authorize(p: &Principal, a: &Action) -> Result<(), AuthzError> {
 | R1 | global admin without membership | `GET /tenants/{t}/instances` | 200, audit `actor_role = global_admin` for writes |
 | R2 | tenant admin of tenant A | any endpoint of tenant B | 404 |
 | R3 | member | `PUT /tenants/{t}/instances/{id}` | 403 |
-| R4 | kiosk | `PUT /tenants/{t}/views/tenant`, `POST /residents/move-in` | 403 |
-| R5 | kiosk | `PUT /tenants/{t}/views/me` | 403 |
+| R4 | kiosk | `PUT /tenants/{t}/views/tenant/kiosk`, `POST /residents/move-in` | 403 |
+| R5 | kiosk | `PUT /tenants/{t}/views/me/{layout}` | 403 |
 | R6 | member without resident | any tenant endpoint | 404 (P9) |
 | R6b | tenant admin without resident | `GET /tenants/{t}/members` | 200 |
 | R6c | member or tenant admin whose resident has `exit_date` ≤ today, or `entry_date` in the future | tenant endpoint, `/me`, open stream | 404, flat not listed, stream ends (P9) |

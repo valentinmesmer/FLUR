@@ -16,6 +16,7 @@ export const queryKeys = {
   /** Every instance of the tenant (all module data). */
   allInstances: (tenantId: string) => [tenantId, "instance"] as const,
   views: (tenantId: string) => [tenantId, "views"] as const,
-  view: (tenantId: string, scope: "tenant" | "me") => [tenantId, "views", scope] as const,
+  view: (tenantId: string, scope: "tenant" | "me", layout: string | null) =>
+    [tenantId, "views", scope, layout] as const,
   residents: (tenantId: string) => [tenantId, "residents"] as const,
 };

@@ -17,7 +17,7 @@ use sqlx::PgConnection;
 use crate::audit::{AuditActor, write_event};
 use crate::tenants::members::ensure_other_admin;
 
-use super::domain::{DomainError, Stay, resolve_exit, validate_name};
+use super::domain::{DomainError, Stay, resolve_exit, validate_name, validate_new_stay};
 use super::repo;
 
 /// Input of a move-in (E1, E4).
@@ -44,6 +44,12 @@ pub fn domain_error(error: DomainError) -> ApiError {
         }
         DomainError::ExitBeforeEntry => {
             ApiError::validation_failed(&ValidationErrors::single("exit_date", "before_entry"))
+        }
+        DomainError::AlreadyLiving => {
+            ApiError::validation_failed(&ValidationErrors::single("entry_date", "already_living"))
+        }
+        DomainError::OverlapsStay => {
+            ApiError::validation_failed(&ValidationErrors::single("entry_date", "overlaps_stay"))
         }
     }
 }
@@ -125,8 +131,60 @@ pub async fn move_in(
     })
 }
 
+/// Move-in of a known resident again (E10, E4, E9 by the caller after commit): a new stay that
+/// starts after every earlier one ended; the same guards as a first move-in.
+///
+/// # Errors
+/// 404 for an unknown resident, 422 for E10, the guard's error.
+pub async fn move_in_again(
+    ctx: &TenantContext,
+    hooks: &dyn ModuleHooksDispatcher,
+    resident_id: ResidentId,
+    entry_date: NaiveDate,
+) -> Result<ResidentChange, ApiError> {
+    {
+        let mut conn = ctx.tx().await?;
+        if !repo::lock_resident(&mut conn, resident_id).await? {
+            return Err(ApiError::not_found());
+        }
+        let stays: Vec<Stay> = repo::list_stays(&mut conn, Some(resident_id))
+            .await?
+            .iter()
+            .map(repo::StayRow::stay)
+            .collect();
+        validate_new_stay(&stays, entry_date).map_err(domain_error)?;
+    }
+    hooks
+        .residency_guard(
+            ctx,
+            &MoveInRequest {
+                resident_id,
+                entry_date,
+            },
+        )
+        .await?;
+    let mut conn = ctx.tx().await?;
+    repo::insert_stay(
+        &mut conn,
+        ctx.tenant_id(),
+        resident_id,
+        &Stay {
+            entry: entry_date,
+            exit: None,
+        },
+    )
+    .await
+    .map_err(|e| ApiError::internal(&e))?;
+    audit_event(ctx, &mut conn, "residents.resident.moved_in", resident_id).await?;
+    Ok(ResidentChange {
+        kind: ResidentChangeKind::MovedIn,
+        resident_id,
+        effective_date: entry_date,
+    })
+}
+
 /// Move-out (E5, E9 by the caller after commit). Always allowed; the exit day
-/// defaults to today and must not lie before the entry day.
+/// defaults to today and must not lie before the entry day of the latest stay.
 ///
 /// # Errors
 /// 404 for an unknown resident, 422 for an exit before the entry (B5).
@@ -136,11 +194,13 @@ pub async fn move_out(
     requested_exit: Option<NaiveDate>,
 ) -> Result<ResidentChange, ApiError> {
     let mut conn = ctx.tx().await?;
-    let resident = repo::get_resident(&mut conn, resident_id)
-        .await?
-        .ok_or_else(ApiError::not_found)?;
+    if !repo::lock_resident(&mut conn, resident_id).await? {
+        return Err(ApiError::not_found());
+    }
+    let stays = repo::list_stays(&mut conn, Some(resident_id)).await?;
+    let latest = stays.last().ok_or_else(ApiError::not_found)?;
     let exit =
-        resolve_exit(ctx.today(), resident.entry_date, requested_exit).map_err(domain_error)?;
+        resolve_exit(ctx.today(), latest.entry_date, requested_exit).map_err(domain_error)?;
     // P7: a move-out ends the linked account's access (P9), also for an admin.
     let admin: Option<UserId> = sqlx::query_scalar(
         "select user_id from membership \

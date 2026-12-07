@@ -18,7 +18,7 @@
 | **Module instance** | Use of a module type in a tenant with name, configuration and own data. |
 | **Configuration** | Typed settings of an instance; JSON in the API, form or YAML in the UI. |
 | **Secret** | Encrypted, named value of one module instance (a password, say); declared by the module type, write-only, never part of a configuration. |
-| **View** | Ordered selection of instances: tenant view (kiosk/default) or personal view. |
+| **View** | Widgets placed on the grid of a layout: tenant view (layout `kiosk`, default) or personal view (layout `phone` or `desktop`). |
 | **Widget** | Rendering of a module instance in a view. |
 | **Catch-up** | Completing a chore after its period ended, within the configured grace days. |
 | **Hook** | Core-defined extension point through which modules react to core events. |

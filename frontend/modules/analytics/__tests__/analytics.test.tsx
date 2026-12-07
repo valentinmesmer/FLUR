@@ -70,7 +70,18 @@ const REPORT: Report = {
   delay: { total: 3, round_days: 7, counts: [0, 2, 0, 0, 0, 0, 1, 0, 0] },
 };
 
-function Providers({ children }: { children: ReactNode }) {
+const RESIDENTS = [
+  { id: "r1", display_name: "Mira", nickname: null },
+  { id: "r2", display_name: "Sona", nickname: null },
+];
+
+const ME = {
+  user: {},
+  global_admin: false,
+  memberships: [{ tenant_id: "t1", slug: "wg", name: "WG", role: "member", resident_id: "r1" }],
+};
+
+function Providers({ children, kind = "user" }: { children: ReactNode; kind?: "user" | "kiosk" }) {
   const [client] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
@@ -83,7 +94,7 @@ function Providers({ children }: { children: ReactNode }) {
         <ToastProvider>
           <ModuleHost
             tenantId="t1"
-            actorKind="user"
+            actorKind={kind}
             timeZone="Europe/Berlin"
             moduleType="analytics"
           >
@@ -161,44 +172,37 @@ describe("analytics widget", () => {
 });
 
 describe("analytics tile", () => {
-  function tile(size: TileSize) {
+  function tile(size: TileSize, kind: "user" | "kiosk" = "kiosk") {
     return render(
       <TileSizeProvider size={size}>
         <Tile instance={instance()} />
       </TileSizeProvider>,
-      { wrapper: Providers },
+      { wrapper: (props) => <Providers {...props} kind={kind} /> },
     );
   }
 
-  it("1x1 shows the overall quota and the period, no lines", async () => {
-    stubFetch(() => json(REPORT));
-    tile("1x1");
-    expect(await screen.findByText("73")).toBeTruthy();
-    expect(screen.getByText("erledigt")).toBeTruthy();
-    expect(screen.queryByText("Mira")).toBeNull();
-  });
-
-  it("2x1 says the quota and the period in the header and lists the residents, no figure", async () => {
-    stubFetch(() => json(REPORT));
-    tile("2x1");
-    expect(await screen.findByText("73 % erledigt · seit Einzug")).toBeTruthy();
-    expect(screen.queryByText("73")).toBeNull();
-    expect(screen.getAllByText("Mira").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("7 von 11").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("116 %").length).toBeGreaterThan(0);
-  });
-
-  it("2x2 lists the residents under the summary, no figure", async () => {
+  it("a kiosk shows the average of all residents, no list", async () => {
     stubFetch(() => json(REPORT));
     tile("2x2");
-    expect((await screen.findAllByText("Sona")).length).toBeGreaterThan(0);
-    expect(screen.getByText("73 % erledigt · seit Einzug")).toBeTruthy();
-    expect(screen.queryByText("73")).toBeNull();
-    expect(screen.getAllByText("27 %").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Seit letztem Mieterwechsel")).toBeNull();
+    expect(await screen.findByText("71")).toBeTruthy();
+    expect(screen.queryByText("Mira")).toBeNull();
+    expect(screen.queryByText("Sona")).toBeNull();
   });
 
-  it("is figure-only when the sections have no participation", async () => {
+  it("a user sees only their own quota and row", async () => {
+    stubFetch((url) => {
+      if (url === "/api/backend/v1/me") return json(ME);
+      if (url.includes("/residents")) return json(RESIDENTS);
+      return json(REPORT);
+    });
+    tile("2x1", "user");
+    expect(await screen.findByText("116 % erledigt · seit Einzug")).toBeTruthy();
+    expect(screen.getAllByText("Mira").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("7 von 11").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sona")).toBeNull();
+  });
+
+  it("is figure-only with the overall quota when the sections have no participation", async () => {
     stubFetch(() => json({ ...REPORT, participation: null }));
     tile("2x2");
     expect(await screen.findByText("73")).toBeTruthy();
@@ -207,7 +211,9 @@ describe("analytics tile", () => {
   });
 
   it("says so when nothing could be evaluated", async () => {
-    stubFetch(() => json({ ...REPORT, summary: { assigned: 0, done: 0, quota: null } }));
+    stubFetch(() =>
+      json({ ...REPORT, participation: null, summary: { assigned: 0, done: 0, quota: null } }),
+    );
     tile("1x1");
     expect(await screen.findByText("Noch nichts auszuwerten.")).toBeTruthy();
   });

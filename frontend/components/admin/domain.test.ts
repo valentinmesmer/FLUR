@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import {
   auditCatalogKey,
+  canMoveInAgain,
+  canMoveOut,
   dateInZone,
   displayNameOf,
   formatDay,
@@ -9,14 +11,19 @@ import {
   linkableResidents,
   occupiesOn,
   type ResidentView,
+  residencyStatus,
   slugify,
 } from "./domain";
 
 const resident = (id: string, entry: string, exit?: string | null) =>
+  residentWithStays(id, [{ entry_date: entry, exit_date: exit ?? null }]);
+
+const residentWithStays = (id: string, stays: { entry_date: string; exit_date: string | null }[]) =>
   ({
     id,
-    entry_date: entry,
-    exit_date: exit ?? null,
+    entry_date: stays[0]?.entry_date,
+    exit_date: stays[stays.length - 1]?.exit_date ?? null,
+    stays,
     first_name: id,
     last_name: "x",
     display_name: id,
@@ -31,6 +38,39 @@ describe("occupiesOn (B1, B2)", () => {
 
   it("keeps open-ended residents in the flat", () => {
     expect(occupiesOn(resident("r1", "2026-01-01"), "2026-11-12")).toBe(true);
+  });
+});
+
+describe("residencies (E10)", () => {
+  const twice = residentWithStays("r1", [
+    { entry_date: "2023-10-01", exit_date: "2025-01-01" },
+    { entry_date: "2026-03-01", exit_date: null },
+  ]);
+
+  it("occupies only inside a stay, not in the gap between two", () => {
+    expect(occupiesOn(twice, "2025-06-01")).toBe(false);
+    expect(occupiesOn(twice, "2026-11-12")).toBe(true);
+  });
+
+  it.each([
+    ["living there", resident("r1", "2026-01-01"), "active"],
+    ["gone", resident("r1", "2023-01-01", "2026-09-01"), "left"],
+    ["moves in later and out again", resident("r1", "2027-01-01", "2027-06-01"), "upcoming"],
+    ["back after a gap", twice, "active"],
+  ])("%s", (_name, row, status) => {
+    expect(residencyStatus(row, "2026-12-07")).toBe(status);
+  });
+
+  it("offers the move-out until the latest stay is over", () => {
+    expect(canMoveOut(resident("r1", "2026-01-01"), "2026-12-07")).toBe(true);
+    expect(canMoveOut(resident("r1", "2027-01-01", "2027-06-01"), "2026-12-07")).toBe(true);
+    expect(canMoveOut(resident("r1", "2023-01-01", "2026-09-01"), "2026-12-07")).toBe(false);
+  });
+
+  it("offers moving in again only to residents who are gone", () => {
+    expect(canMoveInAgain(resident("r1", "2023-01-01", "2026-09-01"), "2026-12-07")).toBe(true);
+    expect(canMoveInAgain(resident("r1", "2026-01-01"), "2026-12-07")).toBe(false);
+    expect(canMoveInAgain(resident("r1", "2027-01-01", "2027-06-01"), "2026-12-07")).toBe(false);
   });
 });
 

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Weather: now, the next hours and days and official warnings (data: Deutscher Wetterdienst).
+location:
+  name: München # display only
+  latitude: 48.14 # rounded to two decimals before it leaves the instance
+  longitude: 11.58
+refresh_seconds: 600 # 300–1800

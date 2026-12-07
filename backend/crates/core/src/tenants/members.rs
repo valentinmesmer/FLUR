@@ -388,9 +388,10 @@ pub(crate) async fn ensure_other_admin(
     .await
     .map_err(db_error)?;
     let remains: bool = sqlx::query_scalar(
-        "select exists(select 1 from membership m left join resident r on r.id = m.resident_id \
+        "select exists(select 1 from membership m \
          where m.tenant_id = $1 and m.role = 'tenant_admin' and m.user_id <> $2 \
-         and (m.resident_id is null or (r.entry_date <= $3 and r.exit_date is null)))",
+         and (m.resident_id is null or exists(select 1 from residency s \
+              where s.resident_id = m.resident_id and s.entry_date <= $3 and s.exit_date is null)))",
     )
     .bind(tenant_id)
     .bind(user_id)
@@ -411,8 +412,8 @@ async fn stays(
     today: NaiveDate,
 ) -> Result<bool, ApiError> {
     sqlx::query_scalar(
-        "select exists(select 1 from resident \
-         where id = $1 and entry_date <= $2 and exit_date is null)",
+        "select exists(select 1 from residency \
+         where resident_id = $1 and entry_date <= $2 and exit_date is null)",
     )
     .bind(resident)
     .bind(today)
@@ -482,13 +483,22 @@ mod tests {
         let first = admin(&mut tx, tenant, None).await;
         for (entry, exit, counts) in cases {
             let resident: ResidentId = sqlx::query_scalar(
-                "insert into resident (tenant_id, first_name, last_name, entry_date, exit_date) \
-                 values ($1, 'A', 'B', $2, $3) returning id",
+                "insert into resident (tenant_id, first_name, last_name) \
+                 values ($1, 'A', 'B') returning id",
             )
             .bind(tenant)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+            sqlx::query(
+                "insert into residency (tenant_id, resident_id, entry_date, exit_date) \
+                 values ($1, $2, $3, $4)",
+            )
+            .bind(tenant)
+            .bind(resident)
             .bind(day(entry))
             .bind(exit.map(day))
-            .fetch_one(&mut *tx)
+            .execute(&mut *tx)
             .await
             .unwrap();
             let other = admin(&mut tx, tenant, Some(resident)).await;

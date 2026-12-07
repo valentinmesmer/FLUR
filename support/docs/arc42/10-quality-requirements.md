@@ -27,7 +27,7 @@ Quality
 | Q1 | A user of flat A calls any route (core or module) with IDs from flat B. | Always 404. No automated test yet. |
 | Q2 | A developer forgets the RLS policy on a new table. | Review catches it against the RLS template; no automated check yet. |
 | Q3 | A user tries to complete another person's chore. | 403; role table (4 roles × action kinds) in CI. |
-| Q4 | A tenant admin exports a configuration with Bring! credentials. | The export contains no credentials at all; secrets are not part of a configuration. |
+| Q4 | A tenant admin exports a configuration with module credentials. | The export contains no credentials at all; secrets are not part of a configuration. |
 | Q5 | A contributor builds a new module. | No core change needed, only two registry lines; guide + checklist suffice. |
 | Q6 | A module is left out when self-hosting. | Server starts with `FLUR_ENABLED_MODULES` without it; existing instances show as "unavailable". |
 | Q7 | Someone new looks for where permissions are checked. | Exactly one place (`core::authz`), named in AGENTS.md and the concept doc. |

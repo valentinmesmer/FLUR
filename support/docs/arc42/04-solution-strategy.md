@@ -31,7 +31,7 @@ FLUR consists of **two stateless deployables**: a Rust API with a small core and
 │  server ─ core (auth, tenancy, authz, residents, instances,  │
 │                 views, secrets, audit, events, jobs)         │
 │        └ module-api ◄─ modules: chores, calendar, expenses,  │
-│                                 bring, mvg, …               │
+│                                 shopping, mvg, …           │
 └───────────┬──────────────────────────┬───────────────────────┘
             ▼                          ▼
        PostgreSQL                Redis / Valkey

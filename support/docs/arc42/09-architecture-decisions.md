@@ -135,7 +135,7 @@ ADR log for load-bearing decisions. Detailed rationale lives in the concept docs
 
 ## ADR-018 – Residents and accounts are separate
 
-- **Context:** Normally every flatmate has an account, but there are residents without one (they act via the kiosk) and accounts without a resident (e.g. a landlord).
+- **Context:** Normally every flatmate has an account, but there are residents without one (they act via the kiosk) and accounts without a resident (e.g. a landlord; tenant admins only, invited with `without_resident`).
 - **Decision:** `resident` (domain person with period of residence) and `app_user` (login) are separate entities, linked via the membership (`membership.resident_id`, unique per tenant).
 - **Consequences:** The subject of an action is a resident, not an account. Invitations can link a resident directly. Details: [residents](../concept/residents.md).
 

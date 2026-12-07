@@ -14,6 +14,8 @@ export interface WidgetGalleryProps {
   instances: readonly ModuleInstance[];
   /** Ids of instances created since the view was last saved. */
   newIds: ReadonlySet<string>;
+  /** Columns of the grid the widget is added to; the start size fits them. */
+  columns: number;
   typeName: (type: string) => string;
   onAdd: (instance: ModuleInstance, size: TileSize) => void;
 }
@@ -24,6 +26,7 @@ export function WidgetGallery({
   onOpenChange,
   instances,
   newIds,
+  columns,
   typeName,
   onAdd,
 }: WidgetGalleryProps) {
@@ -52,7 +55,7 @@ export function WidgetGallery({
                 <button
                   type="button"
                   aria-label={t("add", { name: instance.name })}
-                  onClick={() => onAdd(instance, startSize(module))}
+                  onClick={() => onAdd(instance, startSize(module, columns))}
                   className="flex min-h-control w-full items-center gap-2 rounded-md border border-border p-3 text-left transition-colors hover:bg-surface-sunken focus-visible:outline-2"
                 >
                   <Icon icon={module.icon} />

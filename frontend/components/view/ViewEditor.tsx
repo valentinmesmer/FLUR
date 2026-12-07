@@ -8,6 +8,7 @@ import { useState } from "react";
 import {
   Button,
   ConfirmDialog,
+  cn,
   EmptyState,
   ErrorState,
   FormField,
@@ -16,6 +17,9 @@ import {
   Skeleton,
   SkeletonText,
   StaleNotice,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   TimeInput,
   useToast,
 } from "@/components/ui";
@@ -25,19 +29,25 @@ import { queryKeys } from "@/lib/realtime/keys";
 import type { ModuleInstance, TileSize } from "@/module-sdk";
 import { findModule } from "@/modules/registry";
 import { LayoutCanvas } from "./LayoutCanvas";
-import { LayoutList } from "./LayoutList";
-import { type KioskSettings, useInstances, useTenantInfo, useView, type ViewItem } from "./queries";
+import {
+  type KioskSettings,
+  type Layout,
+  useInstances,
+  useTenantInfo,
+  useView,
+  type ViewItem,
+} from "./queries";
+import { useDeviceLayout } from "./use-layout";
 import {
   addableInstances,
-  addItem,
-  applyLayout,
+  COLUMNS,
   cellsOf,
   isNewlyAvailable,
+  itemsAt,
+  itemsOf,
   layoutOf,
-  moveInOrder,
   moveTo,
   type Placed,
-  removeItem,
   resizeTo,
   shownSize,
   sizesOf,
@@ -52,15 +62,23 @@ export interface ViewEditorProps {
   kind: ViewKind;
 }
 
+/** The width the editor is shown in; a viewing aid only, not part of the document. */
+const PREVIEW_FRAMES = {
+  full: "",
+  landscape: "max-w-5xl",
+  portrait: "max-w-3xl",
+} as const;
+type PreviewFormat = keyof typeof PREVIEW_FRAMES;
+
 const DEFAULT_KIOSK: Required<KioskSettings> = {
   theme: "auto",
   dark_from: "22:00",
   dark_to: "06:00",
 };
 
-function sizesOfInstance(instance: ModuleInstance | undefined): TileSize[] {
+function sizesOfInstance(instance: ModuleInstance | undefined, columns: number): TileSize[] {
   const module = instance ? findModule(instance.module_type) : undefined;
-  return module ? sizesOf(module) : [];
+  return module ? sizesOf(module, columns) : [];
 }
 
 function useTypeName() {
@@ -72,9 +90,11 @@ function useTypeName() {
 }
 
 /**
- * Edits a view: arrange widgets (from `sm` on the grid by drag and drop or keyboard, below as an
- * ordered list), add and remove instances and pick the size of each from the sizes its module offers;
- * the tenant view also edits the kiosk theme. One component for both view kinds (V5). Newly created instances are marked as new (V3, V6).
+ * Edits a view: arrange widgets on the grid of the layout (drag and drop, a long press on touch, or
+ * the keyboard), add and remove instances and pick the size of each from the sizes its module
+ * offers; the tenant view also edits the kiosk theme. A personal view is edited for the layout of
+ * the device in hand (phone or desktop), the tenant view for the kiosk. One component for both
+ * view kinds (V5). Newly created instances are marked as new (V3, V6).
  */
 export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
   const t = useTranslations("views");
@@ -83,33 +103,40 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
   const queryClient = useQueryClient();
   const typeName = useTypeName();
   const scope = kind === "tenant" ? "tenant" : "me";
-  const view = useView(tenantId, scope);
+  const device = useDeviceLayout();
   const instances = useInstances(tenantId);
   const info = useTenantInfo(tenantId);
-  const [draftItems, setDraftItems] = useState<ViewItem[] | null>(null);
+  // The layout of an unsaved draft stays, also if the window changes its class meanwhile.
+  const [draft, setDraft] = useState<{ layout: Layout; items: ViewItem[] } | null>(null);
   const [draftKiosk, setDraftKiosk] = useState<KioskSettings | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [format, setFormat] = useState<PreviewFormat>("portrait");
+  const layout: Layout | null = kind === "tenant" ? "kiosk" : (draft?.layout ?? device);
+  const columns = layout ? COLUMNS[layout] : 0;
+  const view = useView(tenantId, scope, layout);
 
   const save = useMutation({
-    mutationFn: async () => {
-      const items = draftItems ?? view.data?.document.items ?? [];
-      const params = { params: { path: { tenant_id: tenantId } } };
+    mutationFn: async (items: ViewItem[]) => {
+      const path = { tenant_id: tenantId, layout: layout as Layout };
       if (kind === "tenant") {
         const kiosk = { ...DEFAULT_KIOSK, ...(draftKiosk ?? view.data?.document.kiosk ?? {}) };
         return unwrap(
-          await api.PUT("/api/v1/tenants/{tenant_id}/views/tenant", {
-            ...params,
+          await api.PUT("/api/v1/tenants/{tenant_id}/views/tenant/{layout}", {
+            params: { path },
             body: { items, kiosk },
           }),
         );
       }
       return unwrap(
-        await api.PUT("/api/v1/tenants/{tenant_id}/views/me", { ...params, body: { items } }),
+        await api.PUT("/api/v1/tenants/{tenant_id}/views/me/{layout}", {
+          params: { path },
+          body: { items },
+        }),
       );
     },
     onSuccess: () => {
-      setDraftItems(null);
+      setDraft(null);
       setDraftKiosk(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.views(tenantId) });
       toast({ title: t("saved") });
@@ -121,12 +148,12 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
   const reset = useMutation({
     mutationFn: async () =>
       unwrap(
-        await api.DELETE("/api/v1/tenants/{tenant_id}/views/me", {
-          params: { path: { tenant_id: tenantId } },
+        await api.DELETE("/api/v1/tenants/{tenant_id}/views/me/{layout}", {
+          params: { path: { tenant_id: tenantId, layout: layout as Layout } },
         }),
       ),
     onSuccess: () => {
-      setDraftItems(null);
+      setDraft(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.views(tenantId) });
       toast({ title: t("resetDone") });
     },
@@ -148,7 +175,7 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
       />
     );
   }
-  if (!view.data || !instances.data) {
+  if (!layout || !view.data || !instances.data) {
     return (
       <div aria-busy="true" className="flex flex-col gap-4">
         <Skeleton className="h-16" />
@@ -157,25 +184,27 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
     );
   }
 
-  const items = draftItems ?? view.data.document.items ?? [];
+  const items =
+    draft?.items ??
+    itemsAt(view.data.document.items ?? [], view.data.layout, columns, instances.data);
   const kiosk = { ...DEFAULT_KIOSK, ...(draftKiosk ?? view.data.document.kiosk ?? {}) };
   const byId = new Map(instances.data.map((instance) => [instance.id, instance]));
   const available = addableInstances(instances.data, items);
-  const dirty = draftItems !== null || draftKiosk !== null;
+  const dirty = draft !== null || draftKiosk !== null;
   const newIds = new Set(
     available
       .filter((instance) => isNewlyAvailable(instance, view.data.updated_at))
       .map((instance) => instance.id),
   );
 
-  const placed = layoutOf(
-    items.map((item) => ({
+  const slotsOf = (list: readonly ViewItem[]) =>
+    list.map((item) => ({
       id: item.instance_id,
       size: shownSize(item, byId.get(item.instance_id)),
       col: item.col,
       row: item.row,
-    })),
-  );
+    }));
+  const placed = layoutOf(slotsOf(items), columns);
   const widgets = placed.map((widget) => {
     const instance = byId.get(widget.id);
     return {
@@ -186,19 +215,14 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
         view.data.skipped,
       )[0],
       name: instance?.name ?? widget.id,
-      sizes: sizesOfInstance(instance),
+      sizes: sizesOfInstance(instance, columns),
     };
   });
 
-  const commit = (layout: readonly Placed[]) => setDraftItems(applyLayout(items, layout));
-  const resize = (id: string, size: TileSize) => commit(resizeTo(placed, id, size));
-  const remove = (id: string) =>
-    setDraftItems(
-      applyLayout(
-        removeItem(items, id),
-        placed.filter((widget) => widget.id !== id),
-      ),
-    );
+  const commit = (layoutPlaced: readonly Placed[]) =>
+    setDraft({ layout, items: itemsOf(layoutPlaced) });
+  const resize = (id: string, size: TileSize) => commit(resizeTo(placed, columns, id, size));
+  const remove = (id: string) => commit(placed.filter((widget) => widget.id !== id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -217,43 +241,52 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
             <h2 id="view-items" className="text-lg font-semibold text-text">
               {t("itemsTitle")}
             </h2>
-            <p className="hidden text-md text-text-muted sm:block">{t("itemsHint")}</p>
-            <p className="text-md text-text-muted sm:hidden">{t(`phoneHint.${kind}`)}</p>
+            <p className="text-md text-text-muted">{t("itemsHint")}</p>
+            {kind === "personal" ? (
+              <p className="text-md text-text-muted">{t(`editing.${layout}`)}</p>
+            ) : null}
           </div>
-          <Button
-            variant="secondary"
-            disabled={available.length === 0}
-            onClick={() => setAdding(true)}
-          >
-            <Icon icon={Plus} />
-            {t("addWidget")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {kind === "tenant" && items.length > 0 ? (
+              <Tabs
+                value={format}
+                onValueChange={(value) => setFormat(value as PreviewFormat)}
+                className="hidden sm:block"
+              >
+                <TabsList aria-label={t("preview.label")}>
+                  {(Object.keys(PREVIEW_FRAMES) as PreviewFormat[]).map((value) => (
+                    <TabsTrigger key={value} value={value} className="min-h-8 px-3 text-sm">
+                      {t(`preview.${value}`)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={available.length === 0}
+              onClick={() => setAdding(true)}
+            >
+              <Icon icon={Plus} />
+              {t("addWidget")}
+            </Button>
+          </div>
         </div>
         {items.length === 0 ? (
           <EmptyState message={t("itemsEmpty")} />
         ) : (
-          <>
-            <div className="hidden sm:block">
-              <LayoutCanvas
-                label={t("gridLabel")}
-                widgets={widgets}
-                tenantId={tenantId}
-                timeZone={info.data?.timezone}
-                onMove={(id, col, row) => commit(moveTo(placed, id, col, row))}
-                onResize={resize}
-                onRemove={remove}
-              />
-            </div>
-            <div className="sm:hidden">
-              <LayoutList
-                label={t("listLabel")}
-                widgets={widgets}
-                onStep={(id, step) => commit(moveInOrder(placed, id, step))}
-                onResize={resize}
-                onRemove={remove}
-              />
-            </div>
-          </>
+          <div className={cn("mx-auto w-full", kind === "tenant" && PREVIEW_FRAMES[format])}>
+            <LayoutCanvas
+              label={t("gridLabel")}
+              widgets={widgets}
+              columns={columns}
+              tenantId={tenantId}
+              timeZone={info.data?.timezone}
+              onMove={(id, col, row) => commit(moveTo(placed, columns, id, col, row))}
+              onResize={resize}
+              onRemove={remove}
+            />
+          </div>
         )}
       </section>
 
@@ -262,22 +295,10 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
         onOpenChange={setAdding}
         instances={available}
         newIds={newIds}
+        columns={columns}
         typeName={typeName}
         onAdd={(instance, size) => {
-          const next = addItem(items, instance.id, size);
-          setDraftItems(
-            applyLayout(
-              next,
-              layoutOf(
-                next.map((item) => ({
-                  id: item.instance_id,
-                  size: shownSize(item, byId.get(item.instance_id)),
-                  col: item.col,
-                  row: item.row,
-                })),
-              ),
-            ),
-          );
+          commit(layoutOf([...slotsOf(items), { id: instance.id, size }], columns));
           setAdding(false);
         }}
       />
@@ -319,14 +340,18 @@ export function ViewEditor({ tenantId, kind }: ViewEditorProps) {
       ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+        <Button
+          variant="primary"
+          disabled={!dirty || save.isPending}
+          onClick={() => save.mutate(items)}
+        >
           {t("save")}
         </Button>
         {dirty ? (
           <Button
             variant="ghost"
             onClick={() => {
-              setDraftItems(null);
+              setDraft(null);
               setDraftKiosk(null);
             }}
           >

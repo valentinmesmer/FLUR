@@ -163,8 +163,8 @@
       "toastSaved": "Gespeichert",
       "toastRemoved": "Aufgabe gelöscht",
       "toastUndo": "Rückgängig",
-      "toastErrorTitle": "Bring! hat die Anmeldung abgelehnt",
-      "toastErrorBody": "Prüfe das Passwort des Moduls."
+      "toastErrorTitle": "Die Liste konnte nicht geladen werden",
+      "toastErrorBody": "Prüfe die Verbindung und versuche es noch einmal."
     },
     "states": {
       "emptyTitle": "Leer",

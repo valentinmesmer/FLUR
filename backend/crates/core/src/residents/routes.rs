@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::domain::validate_name;
-use super::repo::{self, ResidentRow};
+use super::repo::{self, ResidentRow, StayRow};
 use super::service::{self, MoveIn, domain_error};
 use crate::auth::Authenticator;
 use crate::authz::router::{CoreRouter, CoreRoutes};
@@ -32,6 +32,24 @@ use crate::events::EventKind;
 use crate::instances::{Instances, RequestContext};
 use crate::tenancy::scope::RouteScope;
 use crate::tenancy::{Tenancy, TenantCtx};
+
+/// One stay of a resident in the flat.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StayView {
+    /// First day of the stay.
+    pub entry_date: NaiveDate,
+    /// Move-out day (exclusive); `null` while living there.
+    pub exit_date: Option<NaiveDate>,
+}
+
+impl From<&StayRow> for StayView {
+    fn from(row: &StayRow) -> Self {
+        Self {
+            entry_date: row.entry_date,
+            exit_date: row.exit_date,
+        }
+    }
+}
 
 /// A resident as the API shows it.
 #[derive(Debug, Serialize, ToSchema)]
@@ -48,14 +66,21 @@ pub struct ResidentView {
     pub nickname: Option<String>,
     /// Birthday.
     pub birth_date: Option<NaiveDate>,
-    /// First day in the flat.
+    /// First day in the flat (first entry).
     pub entry_date: NaiveDate,
-    /// Move-out day (exclusive).
+    /// Move-out day (exclusive) of the latest stay; `null` while living there.
     pub exit_date: Option<NaiveDate>,
+    /// All stays in the flat, oldest first.
+    pub stays: Vec<StayView>,
 }
 
-impl From<ResidentRow> for ResidentView {
-    fn from(row: ResidentRow) -> Self {
+impl ResidentView {
+    fn new(row: ResidentRow, stays: &[StayRow]) -> Self {
+        let stays = stays
+            .iter()
+            .filter(|stay| stay.resident_id == row.id)
+            .map(StayView::from)
+            .collect();
         Self {
             id: row.id,
             display_name: row.display_name(),
@@ -65,6 +90,7 @@ impl From<ResidentRow> for ResidentView {
             birth_date: row.birth_date,
             entry_date: row.entry_date,
             exit_date: row.exit_date,
+            stays,
         }
     }
 }
@@ -103,6 +129,13 @@ pub struct MoveInInput {
     /// Optional birthday.
     pub birth_date: Option<NaiveDate>,
     /// First day in the flat.
+    pub entry_date: NaiveDate,
+}
+
+/// Body of `POST /tenants/{tenant_id}/residents/{id}/move-in` (E10): the resident moves in again.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct MoveInAgainInput {
+    /// First day of the new stay.
     pub entry_date: NaiveDate,
 }
 
@@ -185,15 +218,21 @@ pub async fn list_residents(
         .transpose()?;
     let mut conn = ctx.tx().await?;
     let rows = repo::list_residents(&mut conn, active_on).await?;
-    Ok(Json(rows.into_iter().map(ResidentView::from).collect()))
+    let stays = repo::list_stays(&mut conn, None).await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|row| ResidentView::new(row, &stays))
+            .collect(),
+    ))
 }
 
 async fn load_resident(ctx: &TenantCtx, id: ResidentId) -> Result<ResidentView, ApiError> {
     let mut conn = ctx.tx().await?;
-    repo::get_resident(&mut conn, id)
+    let row = repo::get_resident(&mut conn, id)
         .await?
-        .map(ResidentView::from)
-        .ok_or_else(ApiError::not_found)
+        .ok_or_else(ApiError::not_found)?;
+    let stays = repo::list_stays(&mut conn, Some(id)).await?;
+    Ok(ResidentView::new(row, &stays))
 }
 
 /// `POST /tenants/{tenant_id}/residents/move-in` (E1, E4, E9)
@@ -221,6 +260,30 @@ pub async fn move_in(
     let view = load_resident(&ctx, change.resident_id).await?;
     write.commit_resident(Some(&change)).await?;
     Ok((StatusCode::CREATED, Json(view)))
+}
+
+/// `POST /tenants/{tenant_id}/residents/{id}/move-in` (E10, E4, E9)
+#[utoipa::path(post, path = "/api/v1/tenants/{tenant_id}/residents/{id}/move-in", operation_id = "moveInAgain", params(("tenant_id" = String, Path, description = "The flat"), ("id" = String, Path, description = "Resident id")), request_body = MoveInAgainInput,
+    responses((status = 200, description = "Moved in again", body = ResidentView), (status = 404, description = "Unknown resident", body = flur_module_api::Problem), (status = 409, description = "A module guard rejected", body = flur_module_api::Problem), (status = 422, description = "Still living there or overlapping stay", body = flur_module_api::Problem)), tag = "residents")]
+pub async fn move_in_again(
+    ctx: TenantCtx,
+    State(instances): State<Instances>,
+    Extension(scope): Extension<Arc<RouteScope>>,
+    Path(params): Path<HashMap<String, String>>,
+    ApiJson(input): ApiJson<MoveInAgainInput>,
+) -> Result<Json<ResidentView>, ApiError> {
+    let id: ResidentId = path_id(&params)?;
+    let write = Write::begin(instances.clone(), &ctx, &scope).await?;
+    let change = service::move_in_again(
+        write.tenant(),
+        &*instances.hooks_dispatcher(),
+        id,
+        input.entry_date,
+    )
+    .await?;
+    let view = load_resident(&ctx, id).await?;
+    write.commit_resident(Some(&change)).await?;
+    Ok(Json(view))
 }
 
 /// `POST /tenants/{tenant_id}/residents/{id}/move-out` (E5, E9)
@@ -319,6 +382,11 @@ where
             "/tenants/{tenant_id}/residents/move-in",
             Action::Manage,
             move_in,
+        )
+        .post(
+            "/tenants/{tenant_id}/residents/{id}/move-in",
+            Action::Manage,
+            move_in_again,
         )
         .post(
             "/tenants/{tenant_id}/residents/{id}/move-out",

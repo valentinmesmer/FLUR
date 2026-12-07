@@ -29,6 +29,10 @@ pub enum DomainError {
     EmptyName(&'static str),
     /// E5 / B5: the exit day lies before the entry day.
     ExitBeforeEntry,
+    /// E10: a new stay starts while the resident still lives in the flat (open stay).
+    AlreadyLiving,
+    /// E10: a new stay overlaps an earlier or later stay.
+    OverlapsStay,
 }
 
 /// E1: names must contain a non-blank character.
@@ -69,6 +73,24 @@ pub fn validate_stay(stay: &Stay) -> Result<(), DomainError> {
         Some(exit) if exit < stay.entry => Err(DomainError::ExitBeforeEntry),
         _ => Ok(()),
     }
+}
+
+/// E10: a new stay starting on `entry` must not overlap the existing stays, so every one of
+/// them has to end on or before `entry` (the exit day itself is free).
+///
+/// # Errors
+/// [`DomainError::AlreadyLiving`] while a stay is open, [`DomainError::OverlapsStay`] otherwise.
+pub fn validate_new_stay(existing: &[Stay], entry: NaiveDate) -> Result<(), DomainError> {
+    if existing.iter().any(|stay| stay.exit.is_none()) {
+        return Err(DomainError::AlreadyLiving);
+    }
+    if existing
+        .iter()
+        .any(|stay| stay.exit.is_some_and(|exit| exit > entry))
+    {
+        return Err(DomainError::OverlapsStay);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -114,6 +136,41 @@ mod tests {
         assert_eq!(
             resolve_exit(d(2026, 11, 20), d(2026, 11, 16), None),
             Ok(d(2026, 11, 20))
+        );
+    }
+
+    /// E10: a resident can move in again once the previous stay is over, never during one.
+    #[test]
+    fn new_stay_golden_cases() {
+        let past = Stay {
+            entry: d(2026, 1, 1),
+            exit: Some(d(2026, 6, 1)),
+        };
+        // Back after the move-out, also on the exit day itself.
+        assert_eq!(validate_new_stay(&[past], d(2026, 6, 1)), Ok(()));
+        assert_eq!(validate_new_stay(&[past], d(2026, 9, 1)), Ok(()));
+        // Overlap with the earlier stay.
+        assert_eq!(
+            validate_new_stay(&[past], d(2026, 5, 31)),
+            Err(DomainError::OverlapsStay)
+        );
+        // Still living there.
+        let open = Stay {
+            entry: d(2026, 7, 1),
+            exit: None,
+        };
+        assert_eq!(
+            validate_new_stay(&[past, open], d(2027, 1, 1)),
+            Err(DomainError::AlreadyLiving)
+        );
+        // A new stay starting before a later stay is an overlap, too.
+        let later = Stay {
+            entry: d(2027, 1, 1),
+            exit: Some(d(2027, 6, 1)),
+        };
+        assert_eq!(
+            validate_new_stay(&[past, later], d(2026, 9, 1)),
+            Err(DomainError::OverlapsStay)
         );
     }
 

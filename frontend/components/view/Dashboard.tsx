@@ -10,12 +10,15 @@ import { buttonVariants, EmptyState, ErrorState, PageHeader, StaleNotice } from 
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useRealtime } from "@/lib/realtime";
 import { canAdminister, useMe } from "@/lib/session/me";
+import { dateLine } from "./date-line";
 import { HomeScreen, HomeSkeleton } from "./HomeScreen";
 import { useInstances, useTenantInfo, useView } from "./queries";
+import { useDeviceLayout } from "./use-layout";
+import { COLUMNS, itemsAt } from "./view-model";
 
 /**
- * `/t/[slug]`: the caller's view (personal, else the tenant view) rendered as widgets. Data comes
- * from `/views/me` and `/instances`; the realtime stream keeps it current.
+ * `/t/[slug]`: the caller's view for this device (personal, else the tenant view) rendered as
+ * widgets. Data comes from `/views/me/{layout}` and `/instances`; the realtime stream keeps it current.
  */
 export function Dashboard() {
   const t = useTranslations("dashboard");
@@ -24,10 +27,11 @@ export function Dashboard() {
   const me = useMe();
   const message = useErrorMessage();
   const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
+  const now = useNow({ updateInterval: 1000 });
   useRealtime(tenantId);
 
-  const view = useView(tenantId, "me");
+  const layout = useDeviceLayout();
+  const view = useView(tenantId, "me", layout);
   const instances = useInstances(tenantId);
   const info = useTenantInfo(tenantId);
   const queries = [view, instances, info];
@@ -44,7 +48,7 @@ export function Dashboard() {
         }}
       />
     );
-  } else if (!view.data || !instances.data || !info.data) {
+  } else if (!layout || !view.data || !instances.data || !info.data) {
     body = <HomeSkeleton />;
   } else {
     const admin = me.data ? canAdminister(me.data, membership) : false;
@@ -54,7 +58,13 @@ export function Dashboard() {
         actorKind="user"
         timeZone={info.data.timezone}
         hrefFor={(instanceId) => `/t/${membership.slug}/m/${instanceId}`}
-        items={view.data.document.items ?? []}
+        items={itemsAt(
+          view.data.document.items ?? [],
+          view.data.layout,
+          COLUMNS[layout],
+          instances.data,
+        )}
+        columns={COLUMNS[layout]}
         instances={instances.data}
         skipped={view.data.skipped}
         empty={
@@ -78,14 +88,7 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={format.dateTime(now, {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: info.data?.timezone,
-        })}
-      />
+      <PageHeader title={dateLine(format, now, info.data?.timezone)} />
       <InstallHint />
       {stale ? <StaleNotice /> : null}
       {body}

@@ -8,8 +8,8 @@
 //! ```ignore
 //! pub fn registry() -> ModuleRegistry {
 //!     ModuleRegistry::new()
-//!         .register::<flur_module_clock::ClockModule>()
 //!         .register::<flur_module_mvg::MvgModule>()
+//!         .register::<flur_module_weather::WeatherModule>()
 //! }
 //! ```
 //!

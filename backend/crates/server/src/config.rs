@@ -220,7 +220,7 @@ mod tests {
             ("OIDC_ADMIN_GROUP", "ops"),
             ("SECRETS_KEY", "c2VjcmV0"),
             ("PUBLIC_URL", "https://flur.example"),
-            ("FLUR_ENABLED_MODULES", "clock, mvg ,"),
+            ("FLUR_ENABLED_MODULES", "shopping, mvg ,"),
             ("FLUR_LOG_FORMAT", "json"),
             ("FLUR_BIND", "127.0.0.1:9000"),
         ]))
@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(config.log_format, LogFormat::Json);
         assert_eq!(
             config.enabled_modules,
-            Some(vec!["clock".to_owned(), "mvg".to_owned()])
+            Some(vec!["shopping".to_owned(), "mvg".to_owned()])
         );
         assert_eq!(config.bind.to_string(), "127.0.0.1:9000");
     }

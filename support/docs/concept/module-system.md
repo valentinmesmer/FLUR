@@ -6,7 +6,7 @@ Design notes for module types, instances and the module contract. Code: `backend
 
 ```
 module type (code)  ──1:n──►  module instance (tenant, name, config, data)  ──n:m──►  views
-  bring                        "Shopping list", "Flat shopping"                      tenant view, personal views
+  shopping                     "Shopping list", "Flat shopping"                      tenant view, personal views
   mvg                          "U2 Josephsplatz", "Bus Görresstraße"
 ```
 
@@ -58,7 +58,7 @@ At startup the server upserts every compiled-in and enabled (`FLUR_ENABLED_MODUL
 ```rust
 // backend/crates/module-api/src/module.rs
 pub trait Module: Send + Sync + 'static {
-    const TYPE: &'static str;           // "bring" – stable forever
+    const TYPE: &'static str;           // "shopping" – stable forever
     const CONFIG_VERSION: u32;
     type Config: Serialize + DeserializeOwned + JsonSchema + Default + Send + Sync + 'static;
 
@@ -80,11 +80,11 @@ Registration – the only place modules are listed in the backend:
 // backend/crates/server/src/modules.rs
 pub fn registry() -> ModuleRegistry {
     ModuleRegistry::new()
-        .register::<flur_module_clock::ClockModule>()
         .register::<flur_module_mvg::MvgModule>()
-        .register::<flur_module_bring::BringModule>()
         .register::<flur_module_mvg::MvgModule>()
-        .register::<flur_module_bring::BringModule>()
+        .register::<flur_module_shopping::ShoppingModule>()
+        .register::<flur_module_mvg::MvgModule>()
+        .register::<flur_module_shopping::ShoppingModule>()
 }
 ```
 
@@ -142,11 +142,11 @@ Each module crate has `migrations/` with timestamp-versioned files (`20261112120
 ## Frontend contract
 
 ```ts
-// frontend/modules/bring/index.ts
+// frontend/modules/shopping/index.ts
 import { defineModule } from "@/module-sdk";
 
 export default defineModule({
-  type: "bring",
+  type: "shopping",
   icon: "shopping-cart",                // name from the design system icon set
   sizes: ["1x1", "2x1"],            // the tile sizes the widget is offered in; see tiles.md
   Tile,                             // ({ instance }) – returns the UI kit tile with the module's content, never reads the size
@@ -158,7 +158,7 @@ export default defineModule({
 
 ```ts
 // frontend/modules/registry.ts – the only frontend list
-export const modules: readonly RegisteredModule[] = [clock, mvg, bring];
+export const modules: readonly RegisteredModule[] = [mvg, shopping];
 ```
 
 Deviation from the first draft: `icon` is a `lucide-react` icon component (not a name string), so only used icons are bundled. The `icon`, `sizes`, `Tile`, `Widget`, `Page`, `ConfigForm` and `messages` fields are typed in `module-sdk/types.ts`; every export has TSDoc.
@@ -198,4 +198,4 @@ The instance object is `{id, module_type, name, enabled, available, config, conf
 | Contract tests | `backend/crates/module-api/tests/contract.rs` |
 | Frontend SDK (*implemented*, frozen after T19) | `frontend/module-sdk/{index,define,types,context,hooks,helpers,request,tenant}.ts(x)` |
 | Frontend registry, consistency test (*implemented*) | `frontend/modules/registry.ts`, `registry.test.ts` |
-| Reference module (*implemented*) | `backend/modules/clock/`, `frontend/modules/clock/` |
+| Reference module (*implemented*) | `backend/modules/transit/`, `frontend/modules/transit/` |

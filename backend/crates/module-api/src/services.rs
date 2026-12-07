@@ -62,7 +62,7 @@ pub trait AuditRecorder: Send + Sync {
 /// Redis-backed cache. A miss or a Redis error is never a failure: caches are
 /// optimizations (concept doc `caching`, rule CA5).
 ///
-/// Keys are complete (`flur:bring:list:{instance_id}`); the caller includes the
+/// Keys are complete (`flur:shopping:list:{instance_id}`); the caller includes the
 /// tenant/instance id wherever the value is not public. Use [`cache_key`] to build them.
 #[async_trait]
 pub trait CacheStore: Send + Sync {
@@ -113,7 +113,7 @@ impl<T: CacheStore + ?Sized> CacheStoreExt for T {}
 ///
 /// ```
 /// use flur_module_api::cache_key;
-/// assert_eq!(cache_key(&["bring", "list", "abc"]), "flur:bring:list:abc");
+/// assert_eq!(cache_key(&["shopping", "list", "abc"]), "flur:shopping:list:abc");
 /// ```
 #[must_use]
 pub fn cache_key(parts: &[&str]) -> String {
@@ -237,7 +237,7 @@ pub struct DataChanged {
 /// One audit event written by [`AuditRecorder`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AuditRecord {
-    /// Stable action key `<area>.<entity>.<verb>`, e.g. `bring.list.synced`.
+    /// Stable action key `<area>.<entity>.<verb>`, e.g. `shopping.list.synced`.
     pub action: String,
     /// The module instance the write belongs to, if any.
     pub instance_id: Option<InstanceId>,
@@ -251,7 +251,7 @@ pub struct AuditRecord {
 ///
 /// ```
 /// use flur_module_api::is_valid_audit_action;
-/// assert!(is_valid_audit_action("bring.list.synced"));
+/// assert!(is_valid_audit_action("shopping.list.synced"));
 /// assert!(!is_valid_audit_action("completed"));
 /// ```
 #[must_use]
@@ -279,9 +279,9 @@ mod tests {
 
     #[test]
     fn audit_action_format() {
-        assert!(is_valid_audit_action("bring.list.synced"));
-        assert!(!is_valid_audit_action("bring.list"));
-        assert!(!is_valid_audit_action("Bring.list.synced"));
+        assert!(is_valid_audit_action("shopping.list.synced"));
+        assert!(!is_valid_audit_action("shopping.list"));
+        assert!(!is_valid_audit_action("Shopping.list.synced"));
         assert!(!is_valid_audit_action("a..b"));
     }
 

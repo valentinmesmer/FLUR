@@ -43,7 +43,7 @@ create table instance_secret (
 1. **S1** Encryption: XChaCha20-Poly1305, key `SECRETS_KEY` (32 bytes base64), random 24-byte nonce per write, associated data = `tenant_id || instance_id/name`, so a ciphertext cannot move to another tenant, instance or name.
 2. **S2** No API, log, audit payload, export or error message ever contains a secret value.
 3. **S3** Secrets are declared by the module type (`Module::SECRETS`) and never appear in its config. A secret that is not set when the module needs it answers `409 secret_missing`.
-4. **S4** Modules receive decrypted values only via `ctx.secret(name)`; values are not cached across requests except where a module caches derived tokens (e.g. Bring! access token) in Redis.
+4. **S4** Modules receive decrypted values only via `ctx.secret(name)`; values are not cached across requests except where a module caches derived tokens in Redis.
 5. **S5** Key rotation: `flur-server rotate-secrets --from OLD --to NEW` (base64 keys; or `SECRETS_KEY_OLD` / `SECRETS_KEY_NEW` in the environment, which keeps them out of the process list) re-encrypts all rows of all tenants in **one transaction** (the tenant GUC is switched per tenant inside it); one row that does not decrypt with the old key aborts everything. Afterwards set `SECRETS_KEY` to the new key and restart. A malformed `SECRETS_KEY` stops `serve` at startup.
 
 ## Source map (*implemented*)

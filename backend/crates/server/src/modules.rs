@@ -12,10 +12,10 @@ use flur_module_api::ModuleRegistry;
 #[must_use]
 pub fn registry() -> ModuleRegistry {
     ModuleRegistry::new()
-        .register::<flur_module_clock::ClockModule>()
         .register::<flur_module_mvg::MvgModule>()
+        .register::<flur_module_weather::WeatherModule>()
         .register::<flur_module_transit::TransitModule>()
-        .register::<flur_module_bring::BringModule>()
+        .register::<flur_module_shopping::ShoppingModule>()
         .register::<flur_module_chores::ChoresModule>()
         .register::<flur_module_calendar::CalendarModule>()
         .register::<flur_module_expenses::ExpensesModule>()

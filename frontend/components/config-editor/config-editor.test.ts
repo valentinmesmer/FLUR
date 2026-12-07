@@ -34,13 +34,13 @@ describe("Y7: YAML -> object -> form state -> YAML is lossless", () => {
   it("has examples for exactly the shipped modules", () => {
     expect(examples.map((entry) => entry.type).sort()).toEqual([
       "analytics",
-      "bring",
       "calendar",
       "chores",
-      "clock",
       "expenses",
       "mvg",
+      "shopping",
       "transit",
+      "weather",
     ]);
   });
 

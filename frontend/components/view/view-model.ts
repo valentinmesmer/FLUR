@@ -2,13 +2,18 @@
 import { TILE_SIZE_ORDER, TILE_SIZES } from "@/components/ui";
 import type { ModuleInstance, RegisteredModule, TileSize } from "@/module-sdk";
 import { findModule } from "@/modules/registry";
-import type { ViewItem } from "./queries";
+import type { Layout, ViewItem } from "./queries";
 
 /** Pure operations of the view editor (rule V5: one editor for both view kinds). */
 
-/** The sizes a module offers, smallest first. */
-export function sizesOf(module: Pick<RegisteredModule, "sizes">): TileSize[] {
-  return TILE_SIZE_ORDER.filter((size) => module.sizes.includes(size));
+/** The sizes a module offers that fit a grid of `columns`, smallest first. */
+export function sizesOf(
+  module: Pick<RegisteredModule, "sizes">,
+  columns: number = MAX_COLUMNS,
+): TileSize[] {
+  return TILE_SIZE_ORDER.filter(
+    (size) => module.sizes.includes(size) && TILE_SIZES[size].w <= columns,
+  );
 }
 
 /** The size an item is shown in: its own if the module offers it, else the first one it offers. */
@@ -17,29 +22,8 @@ export function sizeIn(offered: readonly TileSize[], size: ViewItem["size"]): Ti
 }
 
 /** The size a newly added instance starts with: 2x1 if the module offers it. */
-export function startSize(module: Pick<RegisteredModule, "sizes">): TileSize {
-  return sizeIn(sizesOf(module), "2x1");
-}
-
-export function addItem(
-  items: readonly ViewItem[],
-  instanceId: string,
-  size: TileSize,
-): ViewItem[] {
-  if (items.some((item) => item.instance_id === instanceId)) return [...items];
-  return [...items, { instance_id: instanceId, size }];
-}
-
-export function removeItem(items: readonly ViewItem[], instanceId: string): ViewItem[] {
-  return items.filter((item) => item.instance_id !== instanceId);
-}
-
-export function resizeItem(
-  items: readonly ViewItem[],
-  instanceId: string,
-  size: TileSize,
-): ViewItem[] {
-  return items.map((item) => (item.instance_id === instanceId ? { ...item, size } : item));
+export function startSize(module: Pick<RegisteredModule, "sizes">, columns: number): TileSize {
+  return sizeIn(sizesOf(module, columns), "2x1");
 }
 
 /** Instances that may be added: enabled, available, known to the frontend, not yet in the view. */
@@ -67,9 +51,9 @@ export interface Cell {
   instance: ModuleInstance;
   module: RegisteredModule;
   size: TileSize;
-  /** Stored position on the grid, if the view has one. */
-  col?: number | null;
-  row?: number | null;
+  /** Stored position on the grid. */
+  col: number;
+  row: number;
 }
 
 /**
@@ -104,8 +88,11 @@ export function isNewlyAvailable(
   return updatedAt ? Date.parse(instance.created_at) > Date.parse(updatedAt) : false;
 }
 
-/** Columns of the home screen grid on tablet and larger (below that every widget has its own row). */
-export const GRID_COLUMNS = 4;
+/** Columns of the grid of each layout (the same as in the backend's `Layout::columns`). */
+export const COLUMNS: Record<Layout, number> = { phone: 2, desktop: 4, kiosk: 4 };
+
+/** The widest grid; the size picker draws its outlines on it. */
+export const MAX_COLUMNS = Math.max(...Object.values(COLUMNS));
 
 /** Width and height in cells of each size. */
 export const CELLS: Record<TileSize, { w: number; h: number }> = TILE_SIZES;
@@ -133,8 +120,10 @@ export function shownSize(item: ViewItem, instance: ModuleInstance | undefined):
 class Occupancy {
   private readonly taken = new Set<string>();
 
+  constructor(private readonly columns: number) {}
+
   fits(col: number, row: number, w: number, h: number): boolean {
-    if (col < 0 || row < 0 || col + w > GRID_COLUMNS) return false;
+    if (col < 0 || row < 0 || col + w > this.columns) return false;
     for (let dx = 0; dx < w; dx += 1)
       for (let dy = 0; dy < h; dy += 1) if (this.taken.has(`${col + dx},${row + dy}`)) return false;
     return true;
@@ -160,20 +149,22 @@ function withoutEmptyRows(placed: readonly Placed[]): Placed[] {
 }
 
 /**
- * Lays widgets out on the grid, without empty rows. Widgets with a stored position keep it; one that would overlap an
- * earlier one, and every widget without a position, goes to the first free spot in reading order,
- * beginning at the last occupied row, so new widgets come last. Without any stored position this is
- * plain row-by-row flow. The result is in the order of `slots`.
+ * Lays widgets out on a grid of `columns`, without empty rows. A widget with a position keeps it;
+ * one that would overlap an earlier one, and every widget without a position (a newly added one),
+ * goes to the first free spot in reading order, beginning at the last occupied row, so new widgets
+ * come last. The result is in the order of `slots`.
  */
 export function layoutOf(
-  slots: readonly { id: string; size: TileSize; col?: number | null; row?: number | null }[],
+  slots: readonly { id: string; size: TileSize; col?: number; row?: number }[],
+  columns: number,
 ): Placed[] {
-  const grid = new Occupancy();
+  const grid = new Occupancy(columns);
   const result = new Map<string, Placed>();
   let lastRow = 0;
   for (const slot of slots) {
     const { w, h } = CELLS[slot.size];
-    if (slot.col == null || slot.row == null || !grid.fits(slot.col, slot.row, w, h)) continue;
+    if (slot.col === undefined || slot.row === undefined || !grid.fits(slot.col, slot.row, w, h))
+      continue;
     grid.take(slot.col, slot.row, w, h);
     result.set(slot.id, place(slot, slot.col, slot.row));
     lastRow = Math.max(lastRow, slot.row);
@@ -185,7 +176,7 @@ export function layoutOf(
     const { w, h } = CELLS[slot.size];
     while (!grid.fits(col, row, w, h)) {
       col += 1;
-      if (col + w > GRID_COLUMNS) {
+      if (col + w > columns) {
         col = 0;
         row += 1;
       }
@@ -195,6 +186,31 @@ export function layoutOf(
     col += w;
   }
   return withoutEmptyRows(slots.flatMap((slot) => result.get(slot.id) ?? []));
+}
+
+/**
+ * The items of a view of one layout as they stand on a grid of `columns`: unchanged when the
+ * layout has that many, else (a tenant view on a phone) in reading order with every widget at most
+ * as wide as the grid, laid out row by row.
+ */
+export function itemsAt(
+  items: readonly ViewItem[],
+  from: Layout,
+  columns: number,
+  instances: readonly ModuleInstance[],
+): ViewItem[] {
+  if (COLUMNS[from] === columns) return [...items];
+  const byId = new Map(instances.map((instance) => [instance.id, instance]));
+  const reading = [...items].sort((a, b) => a.row - b.row || a.col - b.col);
+  const placed = layoutOf(
+    reading.map((item) => {
+      const size = shownSize(item, byId.get(item.instance_id));
+      const { w, h } = CELLS[size];
+      return { id: item.instance_id, size: `${Math.min(w, columns)}x${h}` as TileSize };
+    }),
+    columns,
+  );
+  return itemsOf(placed);
 }
 
 /** Rows below the lowest widget (at least one empty row to drop into). */
@@ -214,6 +230,7 @@ function overlaps(a: Placed, b: Placed): boolean {
  */
 export function pushLayout(
   placed: readonly Placed[],
+  columns: number,
   id: string,
   col: number,
   row: number,
@@ -225,7 +242,7 @@ export function pushLayout(
   const { w } = CELLS[next];
   const moved = place(
     { id, size: next },
-    Math.min(Math.max(0, col), GRID_COLUMNS - w),
+    Math.min(Math.max(0, col), columns - w),
     Math.max(0, row),
   );
   const fixed: Placed[] = [moved];
@@ -244,43 +261,35 @@ export function pushLayout(
 }
 
 /** Moves a widget to the wanted cell; widgets in the way move down. */
-export function moveTo(placed: readonly Placed[], id: string, col: number, row: number): Placed[] {
-  return pushLayout(placed, id, col, row);
+export function moveTo(
+  placed: readonly Placed[],
+  columns: number,
+  id: string,
+  col: number,
+  row: number,
+): Placed[] {
+  return pushLayout(placed, columns, id, col, row);
 }
 
 /** Changes the size of a widget in place; widgets it now overlaps move down. */
-export function resizeTo(placed: readonly Placed[], id: string, size: TileSize): Placed[] {
+export function resizeTo(
+  placed: readonly Placed[],
+  columns: number,
+  id: string,
+  size: TileSize,
+): Placed[] {
   const current = placed.find((widget) => widget.id === id);
-  return current ? pushLayout(placed, id, current.col, current.row, size) : [...placed];
+  return current ? pushLayout(placed, columns, id, current.col, current.row, size) : [...placed];
 }
 
-/**
- * Swaps a widget with its neighbour in reading order (`-1` earlier, `1` later) and lays all widgets
- * out anew, row by row without stored positions, so the new order is exactly the reading order. Free
- * cells left on purpose are lost. At either end nothing changes. The result is in reading order.
- */
-export function moveInOrder(placed: readonly Placed[], id: string, step: -1 | 1): Placed[] {
-  const order = [...placed].sort((a, b) => a.row - b.row || a.col - b.col);
-  const from = order.findIndex((widget) => widget.id === id);
-  const moved = order[from];
-  const neighbour = order[from + step];
-  if (!moved || !neighbour) return [...placed];
-  order[from] = neighbour;
-  order[from + step] = moved;
-  return layoutOf(order.map(({ id, size }) => ({ id, size })));
-}
-
-/** Writes size and position of every placed widget into the items and orders them by position. */
-export function applyLayout(items: readonly ViewItem[], placed: readonly Placed[]): ViewItem[] {
-  const at = new Map(placed.map((widget) => [widget.id, widget]));
-  return items
-    .map((item) => {
-      const widget = at.get(item.instance_id);
-      return widget ? { ...item, size: widget.size, col: widget.col, row: widget.row } : item;
-    })
-    .sort(
-      (a, b) =>
-        (a.row ?? Number.MAX_SAFE_INTEGER) - (b.row ?? Number.MAX_SAFE_INTEGER) ||
-        (a.col ?? 0) - (b.col ?? 0),
-    );
+/** The items of placed widgets, ordered by position. */
+export function itemsOf(placed: readonly Placed[]): ViewItem[] {
+  return placed
+    .map((widget) => ({
+      instance_id: widget.id,
+      size: widget.size,
+      col: widget.col,
+      row: widget.row,
+    }))
+    .sort((a, b) => a.row - b.row || a.col - b.col);
 }

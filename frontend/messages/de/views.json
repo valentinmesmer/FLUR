@@ -58,13 +58,16 @@
     "back": "Zurück"
   },
   "itemsHint": "Halte ein Widget gedrückt und setze es an eine freie Stelle. Größe und Entfernen findest du am Widget.",
-  "phoneHint": {
-    "tenant": "Am Handy änderst du Reihenfolge und Größe. Tablet und Kiosk haben vier Spalten, dort kann die Anordnung anders aussehen. Eine neue Reihenfolge ordnet die Widgets dort Zeile für Zeile neu, frei gelassene Felder fallen weg.",
-    "personal": "Am Handy änderst du Reihenfolge und Größe. Tablet und Computer haben vier Spalten, dort kann die Anordnung anders aussehen. Eine neue Reihenfolge ordnet die Widgets dort Zeile für Zeile neu, frei gelassene Felder fallen weg."
+  "editing": {
+    "phone": "Du bearbeitest die Ansicht für dein Handy. Am Computer oder Tablet hast du eine eigene.",
+    "desktop": "Du bearbeitest die Ansicht für Computer und Tablet. Am Handy hast du eine eigene."
   },
-  "listLabel": "Widgets in Reihenfolge",
-  "moveUp": "{name} nach oben",
-  "moveDown": "{name} nach unten",
+  "preview": {
+    "label": "Vorschau",
+    "full": "Volle Breite",
+    "landscape": "Tablet quer",
+    "portrait": "Tablet hoch"
+  },
   "addWidget": "Widget hinzufügen",
   "gridLabel": "Startbildschirm",
   "gallery": {

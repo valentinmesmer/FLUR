@@ -57,6 +57,32 @@ export function tileDetail(size: TileSize): TileDetail {
   };
 }
 
+/** The shapes a scene is made for (rule TL18): one high and wide, one wide and two high, and the blocks from `2x2`. */
+export type TileSceneShape = "row" | "column" | "block";
+
+/** Which scene a size shows; `1x1` has none (it shows the figure). */
+export function tileSceneShape(size: TileSize): TileSceneShape | null {
+  const { w, h } = TILE_SIZES[size];
+  if (w === 1 && h === 1) return null;
+  if (h === 1) return "row";
+  return w === 1 ? "column" : "block";
+}
+
+/**
+ * A module's own picture of its tile for the larger size classes (rule TL18), for content that is
+ * no list (a weather forecast): the kit picks the scene by shape, so the module still never
+ * reads the size. Each scene fills the body and must clip what does not fit (it cannot be measured
+ * by the kit). `1x1` always shows the figure.
+ */
+export interface TileScenes {
+  /** `2x1`, `3x1`, `4x1`. */
+  row?: ReactNode;
+  /** `1x2`. */
+  column?: ReactNode;
+  /** `2x2`, `3x2`, `4x2`. */
+  block?: ReactNode;
+}
+
 /** Colour of the figure value; `accent` for live data, `muted` for less certain values (always with words or form). */
 const TONE = {
   default: "text-text",
@@ -148,6 +174,8 @@ export interface TileContentProps {
    * fills the rows, later ones get what is left, and sizes without groups show the first group only.
    */
   groupFill?: TileGroupFill;
+  /** The module's own layout per shape instead of the list (TL18); `1x1` keeps the figure. */
+  scenes?: TileScenes;
   /** Skeleton instead of the content. */
   loading?: boolean;
   /** One muted sentence instead of the content: empty or unreachable. */
@@ -579,16 +607,20 @@ export function Tile({
   facts,
   lines,
   groupFill = "share",
+  scenes,
   loading,
   message,
 }: TileContentProps) {
   const size = useTileSize();
   const detail = tileDetail(size);
   const ready = !loading && !message;
+  const shape = tileSceneShape(size);
+  const scene = shape ? scenes?.[shape] : undefined;
 
   let body: ReactNode = null;
   if (loading) body = <SkeletonText lines={2} />;
   else if (message) body = <p className="text-md text-text-muted">{message}</p>;
+  else if (scene) body = <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{scene}</div>;
   else if (!lines) body = figure ? <FigureOnly size={size} figure={figure} facts={facts} /> : null;
   else if (detail.glance) body = figure ? <Figure figure={figure} /> : null;
   else body = <List label={label} lines={lines} detail={detail} groupFill={groupFill} />;
@@ -597,7 +629,7 @@ export function Tile({
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-2">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
         <p className="truncate text-sm font-semibold text-text-muted">{label}</p>
-        {ready && lines && summary && !detail.glance ? (
+        {ready && lines && !scene && summary && !detail.glance ? (
           <p className="shrink-0 text-sm tabular-nums text-text-muted">{summary}</p>
         ) : null}
       </div>

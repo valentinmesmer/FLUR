@@ -7,7 +7,7 @@
 | ID | Risk | Impact | Mitigation |
 |---|---|---|---|
 | R1 | Tenant context missing in a code path (job, hook) | Empty results or failing writes, wrong assumptions in code | The transaction helper is the only database access for domain tables (`TenantCtx::tx()`, `JobCtx::tenant_tx()`); no automated isolation test yet |
-| R2 | External APIs (Bring!, MVG, Transitous) are unofficial and change | Modules break | Isolated in modules, recorded fixtures, `integration_unavailable`, last known state in the UI. Wire formats are not yet verified against live responses (see 11.2) |
+| R2 | External APIs (MVG, Transitous) are unofficial and change | Modules break | Isolated in modules, recorded fixtures, `integration_unavailable`, last known state in the UI. Wire formats are not yet verified against live responses (see 11.2) |
 | R3 | Low-quality community modules | Security or UX issues | Strict module contract (`flur-module-api`), checklist, mandatory tests, maintainer review, module types can be disabled per platform |
 | R4 | Parts of the Rust ecosystem are young (schema generation, Redis client) | Upgrade effort | Few, widely used crates; new dependencies only after approval (AGENTS.md) |
 | R5 | Single maintainer as bottleneck | Slow reviews | Docs first, AI working rules, small changes |
@@ -34,7 +34,7 @@
 | D1 | Input border contrast below 3:1 (WCAG 1.4.11) | `frontend/styles/tokens.css` |
 | D2 | SSE route not in the OpenAPI document; token-expiry check (RT5) open because identity tokens carry no `exp` in the current model | `backend/crates/core/src/events/sse.rs`, `auth/` |
 | D3 | Coverage not measured (no llvm-cov in CI); the coverage gates in [testing](../concept/testing.md) are not enforced | core |
-| D4 | MVG, Transitous and Bring! upstream wire formats not verified against live responses; MVG line colours not in the API; Bring! client key | `backend/modules/mvg/`, `backend/modules/transit/`, `backend/modules/bring/` |
+| D4 | MVG and Transitous upstream wire formats not verified against live responses; MVG line colours not in the API | `backend/modules/mvg/`, `backend/modules/transit/` |
 | D6 | Images and the CI release have not run on GitHub yet; CODEOWNERS is a placeholder | `.github/`, `support/docker/` |
 | D7 | `next-auth` v5 is still a beta release | `frontend/package.json` |
 | D8 | No end-to-end, visual-regression, a11y-scan or load tests (MVP cut) | – |

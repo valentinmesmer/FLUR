@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { cn } from "@/components/ui";
 import type { TileSize } from "@/module-sdk";
-import { CELLS, GRID_COLUMNS } from "./view-model";
+import { CELLS, MAX_COLUMNS } from "./view-model";
 
 /** Rows of the picker: the tallest size there is. */
 const ROWS = Math.max(...Object.values(CELLS).map((cell) => cell.h));
@@ -28,17 +28,14 @@ export function SizePicker({ sizes, value, onChange }: SizePickerProps) {
   const name = useId();
   const [hover, setHover] = useState<TileSize | null>(null);
   const shown = CELLS[hover ?? value];
-  const cells = Array.from({ length: ROWS * GRID_COLUMNS }, (_, index) => ({
-    w: (index % GRID_COLUMNS) + 1,
-    h: Math.floor(index / GRID_COLUMNS) + 1,
+  const cells = Array.from({ length: ROWS * MAX_COLUMNS }, (_, index) => ({
+    w: (index % MAX_COLUMNS) + 1,
+    h: Math.floor(index / MAX_COLUMNS) + 1,
   }));
   return (
     <fieldset className="flex flex-col items-center gap-2" onPointerLeave={() => setHover(null)}>
       <legend className="sr-only">{t("label")}</legend>
-      <div
-        className="grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${GRID_COLUMNS}, 2.5rem)` }}
-      >
+      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${MAX_COLUMNS}, 2.5rem)` }}>
         {cells.map(({ w, h }) => {
           const size = `${w}x${h}` as TileSize;
           const covered = w <= shown.w && h <= shown.h;

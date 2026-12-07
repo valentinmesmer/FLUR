@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { fitLines, leadRepeatsGroup, type TileLine, type TileSlot, tileDetail } from "./tile";
+import {
+  fitLines,
+  leadRepeatsGroup,
+  type TileLine,
+  type TileSlot,
+  tileDetail,
+  tileSceneShape,
+} from "./tile";
 import { TILE_SIZE_ORDER } from "./tile-sizes";
 
 const flat = (count: number): TileLine[] =>
@@ -166,5 +173,22 @@ describe("leadRepeatsGroup", () => {
     expect(leadRepeatsGroup(line, false)).toBe(false);
     expect(leadRepeatsGroup({ ...line, leadIsGroup: false }, true)).toBe(false);
     expect(leadRepeatsGroup({ ...line, group: undefined }, true)).toBe(false);
+  });
+});
+
+describe("tileSceneShape", () => {
+  it("TLG20: one high is a row, one wide and two high a column, the rest blocks; 1x1 has none", () => {
+    expect(Object.fromEntries(TILE_SIZE_ORDER.map((size) => [size, tileSceneShape(size)]))).toEqual(
+      {
+        "1x1": null,
+        "2x1": "row",
+        "3x1": "row",
+        "4x1": "row",
+        "1x2": "column",
+        "2x2": "block",
+        "3x2": "block",
+        "4x2": "block",
+      },
+    );
   });
 });

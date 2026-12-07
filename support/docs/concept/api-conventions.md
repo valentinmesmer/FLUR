@@ -44,7 +44,7 @@ The frontend resolves `slug → tenant_id` via `/api/v1/me` (memberships contain
 - `code` is stable and documented in the owning concept doc; `detail` is a developer message in English, never shown to users.
 - Validation errors: `422 validation_failed`, `meta.errors = [{ "path": "tasks[2].key", "code": "duplicate" }]`.
 - Core codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `validation_failed` (422), `conflict` (409), `rate_limited` (429), `integration_unavailable` (502), `instance_disabled` (404), `module_type_disabled` (404). Secrets: `secret_in_use` (409), `secrets_unavailable` (503).
-- Module codes are prefixed with the module type (`bring_list_locked`); modules implement `ModuleError` (with `MODULE_TYPE`), which enforces the prefix.
+- Module codes are prefixed with the module type (`shopping_list_locked`); modules implement `ModuleError` (with `MODULE_TYPE`), which enforces the prefix.
 - Unknown routes answer `404 not_found`, wrong methods `405 method_not_allowed`, both as problem JSON. Unexpected errors are `500 internal_error`; the cause is only logged.
 - Malformed JSON bodies and queries are `422 validation_failed` with code `invalid_json` / `invalid_query` (`ApiJson`, `ApiQuery`).
 
@@ -56,7 +56,7 @@ Collections that grow without bound are paginated: `?page=1&page_size=50` (max 2
 
 - Prefix `/api/v1`; breaking changes need `/api/v2` for the affected surface (avoid).
 - OpenAPI is generated from code (`utoipa`) at `/api/v1/openapi.json`; the frontend generates its types from it (`bun run gen:api`). CI fails if the committed snapshot differs from the generated spec.
-- Every operation has a unique, descriptive `operationId` (`listMembers`, `adminListUsers`, `bringGetList`: module routes are prefixed with the module type); paged endpoints declare `page` and `page_size` (`params(PageParams)`), `GET /admin/users` also `q`. A test enforces both.
+- Every operation has a unique, descriptive `operationId` (`listMembers`, `adminListUsers`, `shoppingListItems`: module routes are prefixed with the module type); paged endpoints declare `page` and `page_size` (`params(PageParams)`), `GET /admin/users` also `q`. A test enforces both.
 - Module routes are part of the same spec, so the frontend has one typed client: each module crate exposes `pub fn openapi()` (a `utoipa` document with paths relative to the instance mount point, config helpers under `/helpers/…`); `flur-server` merges them under `/api/v1/tenants/{tenant_id}/instances/{instance_id}/…` (helpers: `/module-types/{type}/helpers/…`), adds the path parameters and tags every operation with the module type.
 
 ## Operations endpoints

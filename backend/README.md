@@ -8,7 +8,7 @@ backend/
 │  ├─ module-api/   frozen contract for modules (ids, Principal, Action, Module, ModuleRouter, contexts, hooks, errors, time)
 │  ├─ core/         core areas (skeleton: routes.rs, http/)
 │  ├─ server/       binary: config, router assembly, module registry, migrations, health, openapi
-├─ modules/         one crate per module type (clock, mvg, transit, bring, chores, calendar, expenses)
+├─ modules/         one crate per module type (mvg, weather, transit, shopping, chores, calendar, expenses)
 ├─ migrations/      core migrations
 └─ openapi.json     generated API snapshot (CI fails on drift)
 ```

@@ -101,7 +101,7 @@ Per module (only the calendar changes data; the others keep their content and ge
 | Module | S | M | L |
 |---|---|---|---|
 | Calendar | Open entries today (count), caption "heute" | Today's entries: primary = title, secondary = who, no lead. Today empty: summary "Heute nichts geplant", lines of the next day with entries, lead = day | Groups "Heute", "Morgen", "Nächste Tage" (next 7 days), `order` fill; today empty: groups start with the next day |
-| Chores, transit, MVG, Bring, expenses, clock, analytics | unchanged | unchanged | unchanged |
+| Chores, transit, MVG, shopping, expenses, clock, analytics | unchanged | unchanged | unchanged |
 
 Golden cases (into [tiles](../concept/tiles.md)): TLG13 `order`, groups Heute (5) and Morgen (3), 6 rows → Heute heading + 5 lines, Morgen left out; TLG14 same with 8 rows → Heute + 5, Morgen heading + 1; TLG15 `order`, `2x1` → only Heute's lines, no headings; TLG16 calendar tile, nothing today, one entry tomorrow → summary "Heute nichts geplant", line with lead "morgen".
 

@@ -517,16 +517,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Rule SH3. */
+        get: operations["shoppingListItems"];
         put?: never;
-        post: operations["bringAddItem"];
+        /** Rules SH1 and SH2. */
+        post: operations["shoppingCreateItem"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/purchased": {
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -534,60 +536,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        post: operations["bringMarkPurchased"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["bringRestoreItem"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/specification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["bringSetSpecification"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["bringGetList"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Rule SH3. */
+        delete: operations["shoppingDeleteItem"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rule SH3. */
+        patch: operations["shoppingUpdateItem"];
         trace?: never;
     };
     "/api/v1/tenants/{tenant_id}/instances/{instance_id}/overview": {
@@ -654,6 +610,23 @@ export interface paths {
         post?: never;
         /** Removes a secret of an instance. */
         delete: operations["deleteInstanceSecret"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Golden cases WG3 and WG4 (rule WE3). */
+        get: operations["weatherGetWeather"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -787,23 +760,6 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/module-types/bring/helpers/lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Golden case BG2 for the helper: wrong credentials are `502 bring_auth_failed`. */
-        post: operations["bringListAccountLists"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tenants/{tenant_id}/module-types/mvg/helpers/stations": {
         parameters: {
             query?: never;
@@ -828,6 +784,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["transitSearchStations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/module-types/weather/helpers/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["weatherSearchPlaces"];
         put?: never;
         post?: never;
         delete?: never;
@@ -892,6 +864,23 @@ export interface paths {
         patch: operations["updateResident"];
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/residents/{id}/move-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /tenants/{tenant_id}/residents/{id}/move-in` (E10, E4, E9) */
+        post: operations["moveInAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/residents/{id}/move-out": {
         parameters: {
             query?: never;
@@ -909,35 +898,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/views/me": {
+    "/api/v1/tenants/{tenant_id}/views/me/{layout}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The caller's personal view, or the tenant view when there is none. */
+        /** The caller's personal view of a layout, or the kiosk tenant view when there is none. */
         get: operations["getMyView"];
-        /** Stores the caller's personal view. */
+        /** Stores the caller's personal view of a layout. */
         put: operations["putMyView"];
         post?: never;
-        /** Deletes the caller's personal view ("reset to default"). */
+        /** Deletes the caller's personal view of a layout ("reset to default"). */
         delete: operations["deleteMyView"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{tenant_id}/views/tenant": {
+    "/api/v1/tenants/{tenant_id}/views/tenant/{layout}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The tenant view. */
+        /** The tenant view of a layout (`kiosk`). */
         get: operations["getTenantView"];
-        /** Replaces the tenant view (including kiosk settings). */
+        /** Replaces the tenant view of a layout (including kiosk settings). */
         put: operations["putTenantView"];
         post?: never;
         delete?: never;
@@ -1001,13 +990,6 @@ export interface components {
              */
             tenant_id: string;
         };
-        /** @description Body of `POST /items`. */
-        AddItem: {
-            /** @description Item name, 1–100 characters. */
-            name: string;
-            /** @description Specification tags, joined with `", "` at Bring! (rule BR3). */
-            specification?: string[];
-        };
         /** @description A module type as the platform operator sees it. */
         AdminModuleTypeDto: {
             /** @description Compiled into (and not filtered out of) this server. */
@@ -1059,6 +1041,31 @@ export interface components {
              * @description Last login recorded by the auth layer.
              */
             last_login_at?: string | null;
+        };
+        /** @description An official warning. */
+        Alert: {
+            /** @description What to expect. */
+            description: string;
+            /** @description Kind of event, e.g. `FROST`. */
+            event: string;
+            /**
+             * Format: date-time
+             * @description End of the validity.
+             */
+            expires?: string | null;
+            /** @description One-line headline. */
+            headline: string;
+            /** @description Stable id of the warning. */
+            id: string;
+            /** @description What to do. */
+            instruction?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the validity.
+             */
+            onset?: string | null;
+            /** @description Seriousness. */
+            severity: components["schemas"]["Severity"];
         };
         /** @description One task of one person in one round. */
         AssignmentView: {
@@ -1159,6 +1166,11 @@ export interface components {
             redis?: components["schemas"]["CheckStatus"] | null;
         };
         /**
+         * @description What the sky does, as the widget draws it.
+         * @enum {string}
+         */
+        Condition: "clear" | "partly_cloudy" | "cloudy" | "fog" | "wind" | "rain" | "sleet" | "snow" | "hail" | "thunderstorm" | "unknown";
+        /**
          * @description Body of `POST /tenants/{t}/instances`. The instance starts enabled with the
          *     type's default config; secrets and config are set afterwards.
          */
@@ -1181,6 +1193,73 @@ export interface components {
             invite_path: string;
             /** @description The secret token (base64url). Only its hash is stored. */
             token: string;
+        };
+        /** @description The latest observation of the nearest station. */
+        Current: {
+            /** @description Sky. */
+            condition: components["schemas"]["Condition"];
+            /**
+             * Format: int32
+             * @description Relative humidity in percent.
+             */
+            humidity?: number | null;
+            /** @description A night icon (moon instead of sun). */
+            night: boolean;
+            /**
+             * Format: date-time
+             * @description When the station observed it.
+             */
+            observed_at?: string | null;
+            /**
+             * Format: double
+             * @description Precipitation of the last hour in mm.
+             */
+            precipitation?: number | null;
+            /**
+             * Format: double
+             * @description Air pressure at sea level in hPa.
+             */
+            pressure?: number | null;
+            /**
+             * Format: double
+             * @description Temperature in °C.
+             */
+            temperature?: number | null;
+            /**
+             * Format: double
+             * @description Gust speed in km/h.
+             */
+            wind_gust?: number | null;
+            /**
+             * Format: double
+             * @description Wind speed in km/h.
+             */
+            wind_speed?: number | null;
+        };
+        /** @description One day of the outlook. */
+        Day: {
+            /** @description Condition of the day (rule WE4). */
+            condition: components["schemas"]["Condition"];
+            /**
+             * Format: date
+             * @description The day in the flat's time zone.
+             */
+            date: string;
+            /**
+             * Format: double
+             * @description Precipitation sum in mm.
+             */
+            precipitation: number;
+            /**
+             * Format: double
+             * @description Highest temperature in °C.
+             */
+            temperature_max?: number | null;
+            /**
+             * Format: double
+             * @description Lowest temperature in °C.
+             */
+            temperature_min?: number | null;
         };
         /** @description Completions by day of the round. */
         DelayReport: {
@@ -1587,6 +1666,43 @@ export interface components {
             /** @description Name of the task (the key once the task left the config). */
             task_name: string;
         };
+        /** @description One hourly forecast entry. */
+        Hour: {
+            /**
+             * Format: date-time
+             * @description Start of the hour.
+             */
+            at: string;
+            /** @description Sky. */
+            condition: components["schemas"]["Condition"];
+            /** @description A night icon (moon instead of sun). */
+            night: boolean;
+            /**
+             * Format: double
+             * @description Precipitation in mm.
+             */
+            precipitation: number;
+            /**
+             * Format: int32
+             * @description Probability of precipitation in percent, when the upstream knows it.
+             */
+            precipitation_probability?: number | null;
+            /**
+             * Format: double
+             * @description Temperature in °C.
+             */
+            temperature?: number | null;
+            /**
+             * Format: double
+             * @description Gust speed in km/h.
+             */
+            wind_gust?: number | null;
+            /**
+             * Format: double
+             * @description Wind speed in km/h.
+             */
+            wind_speed?: number | null;
+        };
         /** @description Completions by hour of the day. */
         HoursReport: {
             /** @description 24 counts, index = hour 0–23 in the flat's time zone. */
@@ -1633,8 +1749,8 @@ export interface components {
          */
         InstanceId: string;
         /**
-         * @description Body of `POST /tenants/{tenant_id}/invitations`: exactly one of
-         *     `resident_id` and `new_resident`.
+         * @description Body of `POST /tenants/{tenant_id}/invitations`: exactly one of `resident_id`,
+         *     `new_resident` and `without_resident`.
          */
         InvitationCreate: {
             /** @description The invited person's address; only an account with it can accept. */
@@ -1647,6 +1763,8 @@ export interface components {
             resident_id?: string | null;
             /** @description Role granted on acceptance (`tenant_admin` may be invited by tenant admins and global admins, rule I4). */
             role: components["schemas"]["TenantRole"];
+            /** @description An access without a resident (only for the role `tenant_admin`, e.g. a landlord). */
+            without_resident?: boolean;
         };
         /**
          * @description Lifecycle of an invitation, evaluated in database time.
@@ -1674,25 +1792,32 @@ export interface components {
             id: string;
             /**
              * Format: uuid
-             * @description Resident linked on acceptance.
+             * @description Resident linked on acceptance; none for an access without a resident.
              */
-            resident_id: string;
+            resident_id?: string | null;
             /** @description Role granted on acceptance. */
             role: components["schemas"]["TenantRole"];
             /** @description Current state. */
             status: components["schemas"]["InvitationStatus"];
         };
-        /** @description An item of a Bring! list. */
+        /** @description One item of the list. */
         Item: {
-            /** @description Item name as stored at Bring!. */
+            /** @description Who ticked it off (display name), `None` while to buy or when nobody in particular did. */
+            bought_by?: string | null;
+            /** @description The item is ticked off. */
+            done: boolean;
+            /**
+             * Format: uuid
+             * @description Item id.
+             */
+            id: string;
+            /** @description What to buy. */
             name: string;
-            /** @description Specification tags (rule BR3). */
-            specification: string[];
         };
-        /** @description Body of `POST /items/purchased` and `POST /items/restore`. */
-        ItemRef: {
-            /** @description Item name, compared case-insensitively (rule BR4). */
-            name: string;
+        /** @description Body of `PATCH /items/{id}`. */
+        ItemChange: {
+            /** @description Tick the item off (`true`) or back (`false`). */
+            done: boolean;
         };
         /**
          * @description What an entry is.
@@ -1733,7 +1858,7 @@ export interface components {
             /** @description URL slug of the flat. */
             tenant_slug: string;
         };
-        /** @description Kiosk display settings; only the tenant view has them. */
+        /** @description Kiosk display settings; only the kiosk layout has them. */
         KioskSettings: {
             /** @description Start of the dark period, `HH:MM` in the tenant time zone. */
             dark_from?: string;
@@ -1742,29 +1867,17 @@ export interface components {
             /** @description Color theme. */
             theme?: components["schemas"]["Theme"];
         };
-        /** @description Both lists of one Bring! list UUID. */
-        ListContents: {
-            /** @description Items still to buy. */
-            purchase: components["schemas"]["Item"][];
-            /** @description Recently bought items. */
-            recently: components["schemas"]["Item"][];
-        };
-        /** @description A list of the account (config helper). */
-        ListInfo: {
-            /**
-             * Format: uuid
-             * @description List UUID, ready for `list_uuid`.
-             */
-            list_uuid: string;
-            /** @description List name. */
-            name: string;
-        };
-        /** @description Body of `POST /module-types/bring/helpers/lists`. */
-        ListsRequest: {
-            /** @description E-mail address of the Bring! account. */
-            email: string;
-            /** @description The instance whose `password` secret is used; the value never travels in the request. */
-            instance_id: string;
+        /**
+         * @description The layout a view is for: one stored view per layout. Personal views have one per device class
+         *     (`phone`, `desktop`); the tenant view has `kiosk`. A further kiosk layout (say, tablet portrait)
+         *     is one variant here, one line in `columns` and `as_str`, and a wider check constraint.
+         * @enum {string}
+         */
+        Layout: "phone" | "desktop" | "kiosk";
+        /** @description Response of `GET /items`. */
+        List: {
+            /** @description The items still to buy and those ticked off today, alphabetical. */
+            items: components["schemas"]["Item"][];
         };
         /** @description Body of `GET /api/v1/me`. */
         Me: {
@@ -1852,6 +1965,14 @@ export interface components {
             /** @description Names of the secrets an instance of this type holds (set per instance). */
             secrets: string[];
         };
+        /** @description Body of `POST /tenants/{tenant_id}/residents/{id}/move-in` (E10): the resident moves in again. */
+        MoveInAgainInput: {
+            /**
+             * Format: date
+             * @description First day of the new stay.
+             */
+            entry_date: string;
+        };
         /** @description Body of `POST /tenants/{tenant_id}/residents/move-in` (E1, E4). */
         MoveInInput: {
             /**
@@ -1897,6 +2018,11 @@ export interface components {
             starts_on: string;
             /** @description The text of a todo, the note of an absence. */
             title?: string | null;
+        };
+        /** @description Body of `POST /items`. */
+        NewItem: {
+            /** @description What to buy, 1–100 characters. */
+            name: string;
         };
         /** @description Name of a resident created together with the invitation. */
         NewResidentName: {
@@ -2098,9 +2224,9 @@ export interface components {
                 id: string;
                 /**
                  * Format: uuid
-                 * @description Resident linked on acceptance.
+                 * @description Resident linked on acceptance; none for an access without a resident.
                  */
-                resident_id: string;
+                resident_id?: string | null;
                 /** @description Role granted on acceptance. */
                 role: components["schemas"]["TenantRole"];
                 /** @description Current state. */
@@ -2261,6 +2387,26 @@ export interface components {
              */
             start: string;
         };
+        /**
+         * @description A place found by the search. The coordinates are already rounded to two decimals (rule WE1),
+         *     so what the form stores is what is later sent.
+         */
+        Place: {
+            /**
+             * Format: double
+             * @description Latitude, -90 to 90, two decimals.
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @description Longitude, -180 to 180, two decimals.
+             */
+            longitude: number;
+            /** @description Name of the place, in German where the geocoder knows it. */
+            name: string;
+            /** @description State or region and country, to tell places of the same name apart (`Bayern, Deutschland`). */
+            region: string;
+        };
         /** @description The JSON body of a problem response. Also the OpenAPI schema of every error. */
         Problem: {
             /** @description Stable machine-readable error code. */
@@ -2389,12 +2535,12 @@ export interface components {
             display_name: string;
             /**
              * Format: date
-             * @description First day in the flat.
+             * @description First day in the flat (first entry).
              */
             entry_date: string;
             /**
              * Format: date
-             * @description Move-out day (exclusive).
+             * @description Move-out day (exclusive) of the latest stay; `null` while living there.
              */
             exit_date?: string | null;
             /** @description First name. */
@@ -2405,6 +2551,8 @@ export interface components {
             last_name: string;
             /** @description Nickname. */
             nickname?: string | null;
+            /** @description All stays in the flat, oldest first. */
+            stays: components["schemas"]["StayView"][];
         };
         /**
          * @description Which occurrences of a series a change or a deletion reaches.
@@ -2425,13 +2573,11 @@ export interface components {
         };
         /** @enum {string} */
         Section: "participation" | "tasks" | "hours" | "delay";
-        /** @description Body of `PUT /items/specification`. */
-        SetSpecification: {
-            /** @description Item name, compared case-insensitively (rule BR4). */
-            name: string;
-            /** @description The new specification tags. */
-            specification?: string[];
-        };
+        /**
+         * @description How serious an official warning is (DWD levels).
+         * @enum {string}
+         */
+        Severity: "minor" | "moderate" | "severe" | "extreme";
         /** @description The fields of a stored kind; the form of the frontend is built from it. */
         Shape: {
             /** @description `true` if the entry can be ticked off. */
@@ -2446,8 +2592,9 @@ export interface components {
             title: components["schemas"]["Slot"];
         };
         /**
-         * @description Size of a widget in cells of the four-column grid, named `<width>x<height>`; the module offers
-         *     some of them, each with its own level of detail.
+         * @description Size of a widget in cells of the grid, named `<width>x<height>`; the module offers some of
+         *     them, each with its own level of detail. To add a size: one variant and one line in
+         *     `Size::cells`, plus the frontend `TILE_SIZES`.
          * @enum {string}
          */
         Size: "1x1" | "2x1" | "3x1" | "4x1" | "1x2" | "2x2" | "3x2" | "4x2";
@@ -2472,6 +2619,19 @@ export interface components {
          * @enum {string}
          */
         Status: "open" | "catch_up" | "missed" | "done" | "done_late";
+        /** @description One stay of a resident in the flat. */
+        StayView: {
+            /**
+             * Format: date
+             * @description First day of the stay.
+             */
+            entry_date: string;
+            /**
+             * Format: date
+             * @description Move-out day (exclusive); `null` while living there.
+             */
+            exit_date?: string | null;
+        };
         /** @description Everything together, for the home-screen tile. */
         Summary: {
             /**
@@ -2687,6 +2847,8 @@ export interface components {
         ViewDto: {
             /** @description The document. */
             document: components["schemas"]["ViewDocument"];
+            /** @description The layout of the returned document; `kiosk` when a personal view is missing and the tenant view answers. */
+            layout: components["schemas"]["Layout"];
             /** @description Items whose instance is disabled or unavailable: kept, but not rendered (V2). */
             skipped: components["schemas"]["InstanceId"][];
             /** @description Tenant view or personal view. */
@@ -2702,17 +2864,16 @@ export interface components {
         ViewItem: {
             /**
              * Format: int32
-             * @description Column (0-based) of the left edge on the four-column grid. Set together with `row`; without both
-             *     the frontend places the widget after the others.
+             * @description Column (0-based) of the left edge on the layout's grid.
              */
-            col?: number | null;
+            col: number;
             /** @description The instance (of this tenant). */
             instance_id: components["schemas"]["InstanceId"];
             /**
              * Format: int32
              * @description Row (0-based) of the top edge on the grid.
              */
-            row?: number | null;
+            row: number;
             /** @description Size of the widget; the module must offer it (the frontend knows the module). */
             size?: components["schemas"]["Size"];
         };
@@ -2721,6 +2882,24 @@ export interface components {
          * @enum {string}
          */
         ViewSource: "tenant" | "personal";
+        /** @description Response of `GET /weather`. */
+        WeatherResponse: {
+            /** @description Warnings that have not expired, the most severe first. */
+            alerts: components["schemas"]["Alert"][];
+            /** @description The latest observation. */
+            current: components["schemas"]["Current"];
+            /** @description Today and the next three days. */
+            days: components["schemas"]["Day"][];
+            /**
+             * Format: date-time
+             * @description When the shown data was fetched from Bright Sky.
+             */
+            fetched_at: string;
+            /** @description The next 24 hours, starting with the running hour. */
+            hours: components["schemas"]["Hour"][];
+            /** @description `true` when Bright Sky could not be asked and the last snapshot is shown (WG3). */
+            stale: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -4318,250 +4497,7 @@ export interface operations {
             };
         };
     };
-    bringAddItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The flat */
-                tenant_id: string;
-                /** @description The module instance */
-                instance_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddItem"];
-            };
-        };
-        responses: {
-            /** @description Item added */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not allowed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Bring! unavailable or login failed */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    bringMarkPurchased: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The flat */
-                tenant_id: string;
-                /** @description The module instance */
-                instance_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ItemRef"];
-            };
-        };
-        responses: {
-            /** @description Item moved to the recently bought list */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not allowed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No such item */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Bring! unavailable or login failed */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    bringRestoreItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The flat */
-                tenant_id: string;
-                /** @description The module instance */
-                instance_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ItemRef"];
-            };
-        };
-        responses: {
-            /** @description Item moved back to the to-buy list */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not allowed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No such item */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Bring! unavailable or login failed */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    bringSetSpecification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The flat */
-                tenant_id: string;
-                /** @description The module instance */
-                instance_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetSpecification"];
-            };
-        };
-        responses: {
-            /** @description Specification replaced */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not allowed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description No such item */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Bring! unavailable or login failed */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    bringGetList: {
+    shoppingListItems: {
         parameters: {
             query?: never;
             header?: never;
@@ -4575,13 +4511,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The list; cached for 10 seconds */
+            /** @description The items to buy and those ticked off today */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListContents"];
+                    "application/json": components["schemas"]["List"];
                 };
             };
             /** @description Not allowed */
@@ -4593,8 +4529,138 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Bring! unavailable or login failed (integration_unavailable, bring_auth_failed) */
-            502: {
+        };
+    };
+    shoppingCreateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description The module instance */
+                instance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewItem"];
+            };
+        };
+        responses: {
+            /** @description The new item, or the one still to buy with that name */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid name */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shoppingDeleteItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description The module instance */
+                instance_id: string;
+                /** @description Item id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The item is gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such item */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shoppingUpdateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description The module instance */
+                instance_id: string;
+                /** @description Item id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemChange"];
+            };
+        };
+        responses: {
+            /** @description The changed item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such item */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4829,6 +4895,49 @@ export interface operations {
             };
             /** @description No such instance, secret name or value */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    weatherGetWeather: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description The module instance */
+                instance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Weather of the configured place */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherResponse"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Weather service unavailable and no snapshot cached (integration_unavailable) */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5224,60 +5333,6 @@ export interface operations {
             };
         };
     };
-    bringListAccountLists: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The flat */
-                tenant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ListsRequest"];
-            };
-        };
-        responses: {
-            /** @description The lists of the Bring! account */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListInfo"][];
-                };
-            };
-            /** @description Not a manager */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Bring! unavailable or login failed (bring_auth_failed) */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     mvgSearchStations: {
         parameters: {
             query: {
@@ -5372,6 +5427,58 @@ export interface operations {
                 };
             };
             /** @description Transitous unavailable (integration_unavailable) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    weatherSearchPlaces: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching places with rounded coordinates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"][];
+                };
+            };
+            /** @description Not a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid search text */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Geocoder unavailable (integration_unavailable) */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -5527,6 +5634,62 @@ export interface operations {
             };
         };
     };
+    moveInAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description Resident id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveInAgainInput"];
+            };
+        };
+        responses: {
+            /** @description Moved in again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidentView"];
+                };
+            };
+            /** @description Unknown resident */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A module guard rejected */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Still living there or overlapping stay */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     moveOut: {
         parameters: {
             query?: never;
@@ -5581,18 +5744,38 @@ export interface operations {
             path: {
                 /** @description Tenant id */
                 tenant_id: string;
+                /** @description Device class: `phone` or `desktop` */
+                layout: components["schemas"]["Layout"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Personal view or the tenant view as fallback */
+            /** @description Personal view, or the tenant view (`layout: kiosk`) as fallback */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ViewDto"];
+                };
+            };
+            /** @description A kiosk has no personal view */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not a personal layout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5604,6 +5787,8 @@ export interface operations {
             path: {
                 /** @description Tenant id */
                 tenant_id: string;
+                /** @description Device class: `phone` or `desktop` */
+                layout: components["schemas"]["Layout"];
             };
             cookie?: never;
         };
@@ -5624,6 +5809,15 @@ export interface operations {
             };
             /** @description A kiosk has no personal view */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not a personal layout */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5649,6 +5843,8 @@ export interface operations {
             path: {
                 /** @description Tenant id */
                 tenant_id: string;
+                /** @description Device class: `phone` or `desktop` */
+                layout: components["schemas"]["Layout"];
             };
             cookie?: never;
         };
@@ -5670,6 +5866,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Not a personal layout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getTenantView: {
@@ -5679,6 +5884,8 @@ export interface operations {
             path: {
                 /** @description Tenant id */
                 tenant_id: string;
+                /** @description Layout of the tenant view (`kiosk`) */
+                layout: components["schemas"]["Layout"];
             };
             cookie?: never;
         };
@@ -5693,6 +5900,15 @@ export interface operations {
                     "application/json": components["schemas"]["ViewDto"];
                 };
             };
+            /** @description Not a layout of the tenant view */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     putTenantView: {
@@ -5702,6 +5918,8 @@ export interface operations {
             path: {
                 /** @description Tenant id */
                 tenant_id: string;
+                /** @description Layout of the tenant view (`kiosk`) */
+                layout: components["schemas"]["Layout"];
             };
             cookie?: never;
         };
@@ -5718,6 +5936,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ViewDto"];
+                };
+            };
+            /** @description Not a layout of the tenant view */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description `validation_failed` with item paths */

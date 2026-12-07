@@ -17,6 +17,7 @@ export type CreatedInvitation = components["schemas"]["CreatedInvitation"];
 export type ResidentView = components["schemas"]["ResidentView"];
 export type MoveInInput = components["schemas"]["MoveInInput"];
 export type MoveOutInput = components["schemas"]["MoveOutInput"];
+export type MoveInAgainInput = components["schemas"]["MoveInAgainInput"];
 export type ResidentPatch = components["schemas"]["ResidentPatch"];
 export type AdminModuleTypeDto = components["schemas"]["AdminModuleTypeDto"];
 export type InvitationView = components["schemas"]["InvitationView"];
@@ -284,6 +285,21 @@ export function useMoveIn() {
       unwrap(
         await api.POST("/api/v1/tenants/{tenant_id}/residents/move-in", {
           params: { path: { tenant_id: tenantId } },
+          body,
+        }),
+      ),
+    onSuccess: () => invalidateResidency(queryClient, tenantId),
+  });
+}
+
+export function useMoveInAgain() {
+  const tenantId = useTenantId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ residentId, body }: { residentId: string; body: MoveInAgainInput }) =>
+      unwrap(
+        await api.POST("/api/v1/tenants/{tenant_id}/residents/{id}/move-in", {
+          params: { path: { tenant_id: tenantId, id: residentId } },
           body,
         }),
       ),

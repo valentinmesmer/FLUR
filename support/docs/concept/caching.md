@@ -16,8 +16,6 @@ Redis (or Valkey) is the only cache. Caches are optimizations: a miss or a Redis
 | `flur:instance:{instance_id}` | instance row (type, enabled, migrated config) | 60 s | on instance change |
 | `flur:mvg:{global_id}` | normalized departures | `refresh_seconds` fresh, +10 min stale grace | TTL only (public data) |
 | `flur:transit:{stop_id}:{transport_types}` | normalized departures | `refresh_seconds` fresh, +10 min stale grace | TTL only (public data) |
-| `flur:bring:token:{tenant_id}:{hash}` | encrypted access token | `expires_in − 60 s` | on 401 |
-| `flur:bring:list:{instance_id}` | list contents | 10 s | on write |
 | `flur:ratelimit:{scope}:{key}` | counter (sliding window, Lua) | window | – |
 | `flur:throttle:kiosk_seen:{device_id}` | marker | 60 s | – |
 

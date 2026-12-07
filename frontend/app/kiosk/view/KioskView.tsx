@@ -7,17 +7,17 @@ import { useKioskTheme } from "@/components/kiosk/use-kiosk-theme";
 import { EmptyState, ErrorState, StaleNotice } from "@/components/ui";
 import { HomeScreen, HomeSkeleton } from "@/components/view/HomeScreen";
 import { useInstances, useTenantInfo, useView } from "@/components/view/queries";
+import { COLUMNS } from "@/components/view/view-model";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 
 /**
- * The kiosk home screen (K6, K7): the tenant view as the shared home screen; a tap opens the module in full
- * screen, a minute without touch returns. `GET /views/me` answers the tenant view for a kiosk,
- * including its kiosk settings, which also drive the automatic theme.
+ * The kiosk home screen (K6, K7): the tenant view of the kiosk layout as the shared home screen; a tap
+ * opens the module in full screen, a minute without touch returns. Its kiosk settings also drive the automatic theme.
  */
 export function KioskView({ tenantId }: { tenantId: string }) {
   const t = useTranslations("kiosk.view");
   const message = useErrorMessage();
-  const view = useView(tenantId, "me");
+  const view = useView(tenantId, "tenant", "kiosk");
   const instances = useInstances(tenantId);
   const info = useTenantInfo(tenantId);
   const queries = [view, instances, info];
@@ -46,6 +46,7 @@ export function KioskView({ tenantId }: { tenantId: string }) {
         actorKind="kiosk"
         timeZone={info.data.timezone}
         items={view.data.document.items ?? []}
+        columns={COLUMNS.kiosk}
         instances={instances.data}
         skipped={view.data.skipped}
         empty={<EmptyState message={t("empty")} />}

@@ -77,7 +77,7 @@ describe("message loading", () => {
       if (type === "clock" && locale === "de") return { default: { title: "Uhr" } };
       throw new Error("not found");
     };
-    expect(await loadModuleMessages("de", ["clock", "bring"], importer)).toEqual({
+    expect(await loadModuleMessages("de", ["clock", "shopping"], importer)).toEqual({
       modules: { clock: { title: "Uhr" } },
     });
     expect(await loadModuleMessages("de", [], importer)).toEqual({});

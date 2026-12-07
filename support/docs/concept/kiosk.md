@@ -74,7 +74,7 @@ Device authentication (K2–K4, KI3–KI5) is *implemented*: `Authorization: Dev
 
 ## Kiosk dashboard (*implemented*, T23)
 
-* **K6** The kiosk page `/kiosk` shows the tenant view: `GET /views/me` answers the tenant view for a kiosk, including its `kiosk` settings. The dashboard renderer draws it full screen with `data-scale="kiosk"`. `requireKiosk()` sends an unpaired device to `/kiosk/pair` before anything renders.
+* **K6** The kiosk page `/kiosk` shows the tenant view of the `kiosk` layout: `GET /views/tenant/kiosk`, including its `kiosk` settings. The dashboard renderer draws it full screen in the normal type scale (the larger `data-scale="kiosk"` step made text too big and clipped content). `requireKiosk()` sends an unpaired device to `/kiosk/pair` before anything renders.
 * **Theme:** `auto` is dark from `dark_from` up to `dark_to` in the tenant time zone; `light` and `dark` fix it. The theme is re-evaluated every 30 s and applied through the design system's `setTransientTheme`, which never writes storage. Nothing is applied before the settings are loaded. Defaults `22:00`–`06:00`; equal or malformed times stay light.
 * **Reload:** once a day at 04:00 tenant time (`window.location.reload()`); the countdown is recomputed after each reload.
 * **Wake lock:** where `navigator.wakeLock` exists, re-acquired when the tab becomes visible again. Without it the kiosk runs normally.

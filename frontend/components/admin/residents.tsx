@@ -19,13 +19,21 @@ import {
   useToast,
 } from "@/components/ui";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDay, occupiesOn, type ResidentView } from "./domain";
+import {
+  canMoveInAgain,
+  canMoveOut,
+  formatDay,
+  occupiesOn,
+  type ResidentView,
+  residencyStatus,
+} from "./domain";
 import { InviteMemberDialog } from "./invite-member-dialog";
 import {
   type MemberView,
   type ResidentPatch,
   useMembers,
   useMoveIn,
+  useMoveInAgain,
   useMoveOut,
   usePatchResident,
   useResidents,
@@ -79,6 +87,7 @@ function ResidentTable({
   const today = useTodayInTenantZone();
   const [editing, setEditing] = useState<ResidentView | null>(null);
   const [leaving, setLeaving] = useState<ResidentView | null>(null);
+  const [returning, setReturning] = useState<ResidentView | null>(null);
   const [granting, setGranting] = useState<ResidentView | null>(null);
 
   const columns: DataTableColumn<ResidentView>[] = [
@@ -95,19 +104,27 @@ function ResidentTable({
       ),
     },
     {
-      id: "entry",
-      header: t("columns.entry"),
-      cell: (row) => formatDay(row.entry_date, locale),
-    },
-    {
-      id: "exit",
-      header: t("columns.exit"),
+      id: "stays",
+      header: t("columns.stays"),
       cell: (row) => (
-        <span className="flex items-center gap-2">
-          {row.exit_date ? formatDay(row.exit_date, locale) : null}
-          <Badge tone="neutral">{occupiesOn(row, today) ? t("active") : t("left")}</Badge>
+        <span className="flex flex-col">
+          {row.stays.map((stay) => (
+            <span key={stay.entry_date}>
+              {stay.exit_date
+                ? t("stayRange", {
+                    entry: formatDay(stay.entry_date, locale),
+                    exit: formatDay(stay.exit_date, locale),
+                  })
+                : t("stayOpen", { entry: formatDay(stay.entry_date, locale) })}
+            </span>
+          ))}
         </span>
       ),
+    },
+    {
+      id: "status",
+      header: t("columns.status"),
+      cell: (row) => <Badge tone="neutral">{t(residencyStatus(row, today))}</Badge>,
     },
     {
       id: "access",
@@ -135,7 +152,12 @@ function ResidentTable({
           <IconButton label={t("edit")} onClick={() => setEditing(row)}>
             <Icon icon={Pencil} />
           </IconButton>
-          {!row.exit_date || row.exit_date > today ? (
+          {canMoveInAgain(row, today) ? (
+            <Button variant="ghost" onClick={() => setReturning(row)}>
+              {t("moveInAgain")}
+            </Button>
+          ) : null}
+          {canMoveOut(row, today) ? (
             <Button variant="ghost" onClick={() => setLeaving(row)}>
               {t("moveOut")}
             </Button>
@@ -169,6 +191,14 @@ function ResidentTable({
           timeZone={tenant.timezone}
           flatName={tenant.name}
           residentId={granting.id}
+        />
+      ) : null}
+      {returning ? (
+        <MoveInAgainDialog
+          key={returning.id}
+          resident={returning}
+          today={today}
+          onClose={() => setReturning(null)}
         />
       ) : null}
       {leaving ? (
@@ -258,6 +288,69 @@ function MoveInDialog({ onClose }: { onClose: () => void }) {
         </FormField>
         <FormField label={t("entryDate")} required>
           <DatePicker value={entryDate} onValueChange={setEntryDate} />
+        </FormField>
+        <ErrorLine error={moveIn.error} />
+      </form>
+    </Dialog>
+  );
+}
+
+function MoveInAgainDialog({
+  resident,
+  today,
+  onClose,
+}: {
+  resident: ResidentView;
+  today: string;
+  onClose: () => void;
+}) {
+  const formId = useId();
+  const t = useTranslations("admin.residents");
+  const toast = useToast();
+  const moveIn = useMoveInAgain();
+  const [entryDate, setEntryDate] = useState(today);
+  const lastExit = resident.stays[resident.stays.length - 1]?.exit_date ?? undefined;
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    moveIn.mutate(
+      { residentId: resident.id, body: { entry_date: entryDate } },
+      {
+        onSuccess: () => {
+          toast.toast({ title: t("movedInAgain") });
+          onClose();
+        },
+      },
+    );
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("moveInAgainTitle")}
+      description={t("moveInAgainDescription", { name: resident.display_name })}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            disabled={moveIn.isPending || !entryDate}
+          >
+            {t("moveInAgain")}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+        <FormField label={t("entryDate")} required>
+          <DatePicker value={entryDate} onValueChange={setEntryDate} min={lastExit} />
         </FormField>
         <ErrorLine error={moveIn.error} />
       </form>

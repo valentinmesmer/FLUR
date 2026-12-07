@@ -2,7 +2,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Clock } from "lucide-react";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,8 +11,19 @@ import errors from "@/messages/de/errors.json";
 import modules from "@/messages/de/modules.json";
 import ui from "@/messages/de/ui.json";
 import type { ModuleConfig } from "@/module-sdk";
-import clock from "@/modules/clock/messages/de.json";
 import { ConfigEditor } from "./ConfigEditor";
+
+/** Catalog of a fictional "clock" module: the tests need some module with a boolean config. */
+const clock = {
+  meta: { name: "Uhr", description: "Uhrzeit in der Zeitzone der Wohnung." },
+  widget: { label: "Uhr", week: "KW {week}" },
+  config: {
+    show_seconds: {
+      label: "Sekunden anzeigen",
+      help: "Ohne Sekunden aktualisiert sich die Uhr zum Minutenwechsel.",
+    },
+  },
+};
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -37,7 +47,10 @@ const schema = {
 
 let latest: ModuleConfig = {};
 
-function Harness({ errorsIn = [] as { path: string; code: string }[] }) {
+function Harness({
+  errorsIn = [] as { path: string; code: string }[],
+  schemaIn = schema as Record<string, unknown>,
+}) {
   const [value, setValue] = useState<ModuleConfig>({
     show_seconds: true,
     show_leading_zero: false,
@@ -48,7 +61,7 @@ function Harness({ errorsIn = [] as { path: string; code: string }[] }) {
       tenantId="t1"
       instanceId="i1"
       module={{ type: "clock" }}
-      schema={schema}
+      schema={schemaIn}
       value={value}
       onChange={setValue}
       errors={errorsIn}
@@ -69,13 +82,17 @@ function renderEditor(props = {}) {
   );
 }
 
-void Clock;
-
 describe("ConfigEditor", () => {
   it("shows the generic form with labels from the module catalog", () => {
     renderEditor();
     expect(screen.getByRole("switch", { name: "Sekunden anzeigen" })).toBeTruthy();
     expect(screen.getByLabelText("label")).toBeTruthy();
+  });
+
+  it("a module without settings has an empty schema and still shows its form", () => {
+    renderEditor({ schemaIn: { type: "object", additionalProperties: false } });
+    expect(screen.getByRole("button", { name: "Als YAML exportieren" })).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("offers YAML export and import but no YAML editor", () => {

@@ -44,10 +44,10 @@ Identifiers are written exactly as in code. No invented IdP or deployment behavi
 
 | Doc | Content |
 |---|---|
-| [clock](module-clock.md) | Time and date widget |
 | [mvg](module-mvg.md) | MVG departures |
 | [transit](module-transit.md) | Departures outside Munich via Transitous |
-| [bring](module-bring.md) | Bring! shopping list |
+| [weather](module-weather.md) | Weather, forecast and warnings from the DWD via Bright Sky |
+| [shopping](module-shopping.md) | Shopping list of the flat: add, tick off, remove |
 | [chores](module-chores.md) | Cleaning plan: rounds, rotation, catch-up |
 | [calendar](module-calendar.md) | Flat calendar: todos, birthdays, absences; kinds chosen by the admin |
 | [expenses](module-expenses.md) | Split shared costs: expenses, incomes, transfers, balances, statistics, settlement suggestions |

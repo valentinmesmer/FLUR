@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 "use client";
 
-import { Bell, Home, Pencil, Settings, Users } from "lucide-react";
+import { Bell, Pencil, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 import { InstallHint } from "@/components/shell/install-hint";

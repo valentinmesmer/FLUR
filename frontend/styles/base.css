@@ -87,17 +87,25 @@
   transition-timing-function: var(--ease-out);
 }
 
-/* A widget on the home screen grid from `sm` (`--c`, `--r`: first column and row, `--w`, `--h`: cells). */
+/* A widget on the home screen grid (`--c`, `--r`: first column and row, `--w`, `--h`: cells). */
 @utility placed {
-  @variant sm {
-    grid-column: var(--c) / span var(--w);
-    grid-row: var(--r) / span var(--h);
-  }
+  grid-column: var(--c) / span var(--w);
+  grid-row: var(--r) / span var(--h);
 }
 
 /* A tile list column: lead, name, trailing; rows sit on it as subgrid, so leads line up (TL16). */
 @utility grid-cols-tile {
   grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* One row of as many whole 3.5 rem columns as fit; further rows have no height and stay clipped (weather hours). */
+@utility grid-cols-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 3.5rem);
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  justify-content: space-between;
+  overflow: hidden;
 }
 
 /* Rows that scroll sideways without a visible scrollbar (the section strip). */

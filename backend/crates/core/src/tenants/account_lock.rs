@@ -117,7 +117,9 @@ async fn add_flat(
         let mut conn = tx.conn().await.map_err(|e| anyhow::anyhow!("{e:?}"))?;
         // explicit tenant filter: membership is a platform table without RLS
         sqlx::query_as(
-            "select u.oidc_sub, m.role = 'tenant_admin', r.id is not null, r.exit_date \
+            "select u.oidc_sub, m.role = 'tenant_admin', r.id is not null, \
+             (select s.exit_date from residency s where s.resident_id = r.id \
+              order by s.entry_date desc limit 1) \
              from membership m join app_user u on u.id = m.user_id \
              left join resident r on r.id = m.resident_id where m.tenant_id = $1",
         )

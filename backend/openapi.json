@@ -2288,333 +2288,12 @@
       }
     },
     "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items": {
-      "post": {
-        "tags": [
-          "bring"
-        ],
-        "operationId": "bringAddItem",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "in": "path",
-            "description": "The flat",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "instance_id",
-            "in": "path",
-            "description": "The module instance",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddItem"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Item added"
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bring! unavailable or login failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/purchased": {
-      "post": {
-        "tags": [
-          "bring"
-        ],
-        "operationId": "bringMarkPurchased",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "in": "path",
-            "description": "The flat",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "instance_id",
-            "in": "path",
-            "description": "The module instance",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ItemRef"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Item moved to the recently bought list"
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bring! unavailable or login failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/restore": {
-      "post": {
-        "tags": [
-          "bring"
-        ],
-        "operationId": "bringRestoreItem",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "in": "path",
-            "description": "The flat",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "instance_id",
-            "in": "path",
-            "description": "The module instance",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ItemRef"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Item moved back to the to-buy list"
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bring! unavailable or login failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/specification": {
-      "put": {
-        "tags": [
-          "bring"
-        ],
-        "operationId": "bringSetSpecification",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "in": "path",
-            "description": "The flat",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "instance_id",
-            "in": "path",
-            "description": "The module instance",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetSpecification"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Specification replaced"
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bring! unavailable or login failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/list": {
       "get": {
         "tags": [
-          "bring"
+          "shopping"
         ],
-        "operationId": "bringGetList",
+        "summary": "Rule SH3.",
+        "operationId": "shoppingListItems",
         "parameters": [
           {
             "name": "tenant_id",
@@ -2637,11 +2316,70 @@
         ],
         "responses": {
           "200": {
-            "description": "The list; cached for 10 seconds",
+            "description": "The items to buy and those ticked off today",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListContents"
+                  "$ref": "#/components/schemas/List"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "shopping"
+        ],
+        "summary": "Rules SH1 and SH2.",
+        "operationId": "shoppingCreateItem",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "description": "The module instance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The new item, or the one still to buy with that name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
                 }
               }
             }
@@ -2656,8 +2394,151 @@
               }
             }
           },
-          "502": {
-            "description": "Bring! unavailable or login failed (integration_unavailable, bring_auth_failed)",
+          "422": {
+            "description": "Invalid name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/items/{id}": {
+      "delete": {
+        "tags": [
+          "shopping"
+        ],
+        "summary": "Rule SH3.",
+        "operationId": "shoppingDeleteItem",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "description": "The module instance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The item is gone"
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "shopping"
+        ],
+        "summary": "Rule SH3.",
+        "operationId": "shoppingUpdateItem",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "description": "The module instance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The changed item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such item",
             "content": {
               "application/json": {
                 "schema": {
@@ -3028,6 +2909,67 @@
           },
           "404": {
             "description": "No such instance, secret name or value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/instances/{instance_id}/weather": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "summary": "Golden cases WG3 and WG4 (rule WE3).",
+        "operationId": "weatherGetWeather",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "description": "The module instance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Weather of the configured place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Weather service unavailable and no snapshot cached (integration_unavailable)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3585,81 +3527,6 @@
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/module-types/bring/helpers/lists": {
-      "post": {
-        "tags": [
-          "bring"
-        ],
-        "summary": "Golden case BG2 for the helper: wrong credentials are `502 bring_auth_failed`.",
-        "operationId": "bringListAccountLists",
-        "parameters": [
-          {
-            "name": "tenant_id",
-            "in": "path",
-            "description": "The flat",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ListsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The lists of the Bring! account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ListInfo"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not a manager",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bring! unavailable or login failed (bring_auth_failed)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/tenants/{tenant_id}/module-types/mvg/helpers/stations": {
       "get": {
         "tags": [
@@ -3793,6 +3660,78 @@
           },
           "502": {
             "description": "Transitous unavailable (integration_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/module-types/weather/helpers/places": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "operationId": "weatherSearchPlaces",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching places with rounded coordinates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Place"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a manager",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid search text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Geocoder unavailable (integration_unavailable)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4012,6 +3951,87 @@
         }
       }
     },
+    "/api/v1/tenants/{tenant_id}/residents/{id}/move-in": {
+      "post": {
+        "tags": [
+          "residents"
+        ],
+        "summary": "`POST /tenants/{tenant_id}/residents/{id}/move-in` (E10, E4, E9)",
+        "operationId": "moveInAgain",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Resident id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveInAgainInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Moved in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResidentView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A module guard rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Still living there or overlapping stay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenant_id}/residents/{id}/move-out": {
       "post": {
         "tags": [
@@ -4083,12 +4103,12 @@
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/views/me": {
+    "/api/v1/tenants/{tenant_id}/views/me/{layout}": {
       "get": {
         "tags": [
           "views"
         ],
-        "summary": "The caller's personal view, or the tenant view when there is none.",
+        "summary": "The caller's personal view of a layout, or the kiosk tenant view when there is none.",
         "operationId": "getMyView",
         "parameters": [
           {
@@ -4100,15 +4120,44 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "layout",
+            "in": "path",
+            "description": "Device class: `phone` or `desktop`",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Layout"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Personal view or the tenant view as fallback",
+            "description": "Personal view, or the tenant view (`layout: kiosk`) as fallback",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ViewDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A kiosk has no personal view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a personal layout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -4119,7 +4168,7 @@
         "tags": [
           "views"
         ],
-        "summary": "Stores the caller's personal view.",
+        "summary": "Stores the caller's personal view of a layout.",
         "operationId": "putMyView",
         "parameters": [
           {
@@ -4130,6 +4179,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "path",
+            "description": "Device class: `phone` or `desktop`",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Layout"
             }
           }
         ],
@@ -4156,6 +4214,16 @@
           },
           "403": {
             "description": "A kiosk has no personal view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a personal layout",
             "content": {
               "application/json": {
                 "schema": {
@@ -4180,7 +4248,7 @@
         "tags": [
           "views"
         ],
-        "summary": "Deletes the caller's personal view (\"reset to default\").",
+        "summary": "Deletes the caller's personal view of a layout (\"reset to default\").",
         "operationId": "deleteMyView",
         "parameters": [
           {
@@ -4191,6 +4259,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "path",
+            "description": "Device class: `phone` or `desktop`",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Layout"
             }
           }
         ],
@@ -4207,16 +4284,26 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not a personal layout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/api/v1/tenants/{tenant_id}/views/tenant": {
+    "/api/v1/tenants/{tenant_id}/views/tenant/{layout}": {
       "get": {
         "tags": [
           "views"
         ],
-        "summary": "The tenant view.",
+        "summary": "The tenant view of a layout (`kiosk`).",
         "operationId": "getTenantView",
         "parameters": [
           {
@@ -4227,6 +4314,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "path",
+            "description": "Layout of the tenant view (`kiosk`)",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Layout"
             }
           }
         ],
@@ -4240,6 +4336,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not a layout of the tenant view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -4247,7 +4353,7 @@
         "tags": [
           "views"
         ],
-        "summary": "Replaces the tenant view (including kiosk settings).",
+        "summary": "Replaces the tenant view of a layout (including kiosk settings).",
         "operationId": "putTenantView",
         "parameters": [
           {
@@ -4258,6 +4364,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "path",
+            "description": "Layout of the tenant view (`kiosk`)",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Layout"
             }
           }
         ],
@@ -4278,6 +4393,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ViewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a layout of the tenant view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -4381,27 +4506,6 @@
             "description": "The flat."
           }
         }
-      },
-      "AddItem": {
-        "type": "object",
-        "description": "Body of `POST /items`.",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Item name, 1–100 characters."
-          },
-          "specification": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Specification tags, joined with `\", \"` at Bring! (rule BR3)."
-          }
-        },
-        "additionalProperties": false
       },
       "AdminModuleTypeDto": {
         "type": "object",
@@ -4516,6 +4620,62 @@
             ],
             "format": "date-time",
             "description": "Last login recorded by the auth layer."
+          }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "description": "An official warning.",
+        "required": [
+          "id",
+          "event",
+          "headline",
+          "description",
+          "severity"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "What to expect."
+          },
+          "event": {
+            "type": "string",
+            "description": "Kind of event, e.g. `FROST`."
+          },
+          "expires": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the validity."
+          },
+          "headline": {
+            "type": "string",
+            "description": "One-line headline."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable id of the warning."
+          },
+          "instruction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to do."
+          },
+          "onset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start of the validity."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity",
+            "description": "Seriousness."
           }
         }
       },
@@ -4723,6 +4883,23 @@
           }
         }
       },
+      "Condition": {
+        "type": "string",
+        "description": "What the sky does, as the widget draws it.",
+        "enum": [
+          "clear",
+          "partly_cloudy",
+          "cloudy",
+          "fog",
+          "wind",
+          "rain",
+          "sleet",
+          "snow",
+          "hail",
+          "thunderstorm",
+          "unknown"
+        ]
+      },
       "CreateInstance": {
         "type": "object",
         "description": "Body of `POST /tenants/{t}/instances`. The instance starts enabled with the\ntype's default config; secrets and config are set afterwards.",
@@ -4783,6 +4960,122 @@
           "token": {
             "type": "string",
             "description": "The secret token (base64url). Only its hash is stored."
+          }
+        }
+      },
+      "Current": {
+        "type": "object",
+        "description": "The latest observation of the nearest station.",
+        "required": [
+          "condition",
+          "night"
+        ],
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/Condition",
+            "description": "Sky."
+          },
+          "humidity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Relative humidity in percent.",
+            "minimum": 0
+          },
+          "night": {
+            "type": "boolean",
+            "description": "A night icon (moon instead of sun)."
+          },
+          "observed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the station observed it."
+          },
+          "precipitation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Precipitation of the last hour in mm."
+          },
+          "pressure": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Air pressure at sea level in hPa."
+          },
+          "temperature": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Temperature in °C."
+          },
+          "wind_gust": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Gust speed in km/h."
+          },
+          "wind_speed": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Wind speed in km/h."
+          }
+        }
+      },
+      "Day": {
+        "type": "object",
+        "description": "One day of the outlook.",
+        "required": [
+          "date",
+          "condition",
+          "precipitation"
+        ],
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/Condition",
+            "description": "Condition of the day (rule WE4)."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day in the flat's time zone."
+          },
+          "precipitation": {
+            "type": "number",
+            "format": "double",
+            "description": "Precipitation sum in mm."
+          },
+          "temperature_max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Highest temperature in °C."
+          },
+          "temperature_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Lowest temperature in °C."
           }
         }
       },
@@ -5637,6 +5930,69 @@
           }
         }
       },
+      "Hour": {
+        "type": "object",
+        "description": "One hourly forecast entry.",
+        "required": [
+          "at",
+          "condition",
+          "night",
+          "precipitation"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the hour."
+          },
+          "condition": {
+            "$ref": "#/components/schemas/Condition",
+            "description": "Sky."
+          },
+          "night": {
+            "type": "boolean",
+            "description": "A night icon (moon instead of sun)."
+          },
+          "precipitation": {
+            "type": "number",
+            "format": "double",
+            "description": "Precipitation in mm."
+          },
+          "precipitation_probability": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Probability of precipitation in percent, when the upstream knows it.",
+            "minimum": 0
+          },
+          "temperature": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Temperature in °C."
+          },
+          "wind_gust": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Gust speed in km/h."
+          },
+          "wind_speed": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Wind speed in km/h."
+          }
+        }
+      },
       "HoursReport": {
         "type": "object",
         "description": "Completions by hour of the day.",
@@ -5726,7 +6082,7 @@
       },
       "InvitationCreate": {
         "type": "object",
-        "description": "Body of `POST /tenants/{tenant_id}/invitations`: exactly one of\n`resident_id` and `new_resident`.",
+        "description": "Body of `POST /tenants/{tenant_id}/invitations`: exactly one of `resident_id`,\n`new_resident` and `without_resident`.",
         "required": [
           "role",
           "email"
@@ -5758,6 +6114,10 @@
           "role": {
             "$ref": "#/components/schemas/TenantRole",
             "description": "Role granted on acceptance (`tenant_admin` may be invited by tenant admins and global admins, rule I4)."
+          },
+          "without_resident": {
+            "type": "boolean",
+            "description": "An access without a resident (only for the role `tenant_admin`, e.g. a landlord)."
           }
         }
       },
@@ -5778,7 +6138,6 @@
           "id",
           "role",
           "email",
-          "resident_id",
           "created_at",
           "expires_at",
           "status"
@@ -5804,9 +6163,12 @@
             "description": "The invitation."
           },
           "resident_id": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid",
-            "description": "Resident linked on acceptance."
+            "description": "Resident linked on acceptance; none for an access without a resident."
           },
           "role": {
             "$ref": "#/components/schemas/TenantRole",
@@ -5820,35 +6182,45 @@
       },
       "Item": {
         "type": "object",
-        "description": "An item of a Bring! list.",
+        "description": "One item of the list.",
         "required": [
+          "id",
           "name",
-          "specification"
+          "done"
         ],
         "properties": {
+          "bought_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who ticked it off (display name), `None` while to buy or when nobody in particular did."
+          },
+          "done": {
+            "type": "boolean",
+            "description": "The item is ticked off."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Item id."
+          },
           "name": {
             "type": "string",
-            "description": "Item name as stored at Bring!."
-          },
-          "specification": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Specification tags (rule BR3)."
+            "description": "What to buy."
           }
         }
       },
-      "ItemRef": {
+      "ItemChange": {
         "type": "object",
-        "description": "Body of `POST /items/purchased` and `POST /items/restore`.",
+        "description": "Body of `PATCH /items/{id}`.",
         "required": [
-          "name"
+          "done"
         ],
         "properties": {
-          "name": {
-            "type": "string",
-            "description": "Item name, compared case-insensitively (rule BR4)."
+          "done": {
+            "type": "boolean",
+            "description": "Tick the item off (`true`) or back (`false`)."
           }
         },
         "additionalProperties": false
@@ -5936,7 +6308,7 @@
       },
       "KioskSettings": {
         "type": "object",
-        "description": "Kiosk display settings; only the tenant view has them.",
+        "description": "Kiosk display settings; only the kiosk layout has them.",
         "properties": {
           "dark_from": {
             "type": "string",
@@ -5953,67 +6325,30 @@
         },
         "additionalProperties": false
       },
-      "ListContents": {
+      "Layout": {
+        "type": "string",
+        "description": "The layout a view is for: one stored view per layout. Personal views have one per device class\n(`phone`, `desktop`); the tenant view has `kiosk`. A further kiosk layout (say, tablet portrait)\nis one variant here, one line in `columns` and `as_str`, and a wider check constraint.",
+        "enum": [
+          "phone",
+          "desktop",
+          "kiosk"
+        ]
+      },
+      "List": {
         "type": "object",
-        "description": "Both lists of one Bring! list UUID.",
+        "description": "Response of `GET /items`.",
         "required": [
-          "purchase",
-          "recently"
+          "items"
         ],
         "properties": {
-          "purchase": {
+          "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Item"
             },
-            "description": "Items still to buy."
-          },
-          "recently": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Item"
-            },
-            "description": "Recently bought items."
+            "description": "The items still to buy and those ticked off today, alphabetical."
           }
         }
-      },
-      "ListInfo": {
-        "type": "object",
-        "description": "A list of the account (config helper).",
-        "required": [
-          "list_uuid",
-          "name"
-        ],
-        "properties": {
-          "list_uuid": {
-            "type": "string",
-            "format": "uuid",
-            "description": "List UUID, ready for `list_uuid`."
-          },
-          "name": {
-            "type": "string",
-            "description": "List name."
-          }
-        }
-      },
-      "ListsRequest": {
-        "type": "object",
-        "description": "Body of `POST /module-types/bring/helpers/lists`.",
-        "required": [
-          "instance_id",
-          "email"
-        ],
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "E-mail address of the Bring! account."
-          },
-          "instance_id": {
-            "type": "string",
-            "description": "The instance whose `password` secret is used; the value never travels in the request."
-          }
-        },
-        "additionalProperties": false
       },
       "Me": {
         "type": "object",
@@ -6232,6 +6567,20 @@
           }
         }
       },
+      "MoveInAgainInput": {
+        "type": "object",
+        "description": "Body of `POST /tenants/{tenant_id}/residents/{id}/move-in` (E10): the resident moves in again.",
+        "required": [
+          "entry_date"
+        ],
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the new stay."
+          }
+        }
+      },
       "MoveInInput": {
         "type": "object",
         "description": "Body of `POST /tenants/{tenant_id}/residents/move-in` (E1, E4).",
@@ -6338,6 +6687,20 @@
               "null"
             ],
             "description": "The text of a todo, the note of an absence."
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewItem": {
+        "type": "object",
+        "description": "Body of `POST /items`.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What to buy, 1–100 characters."
           }
         },
         "additionalProperties": false
@@ -6707,7 +7070,6 @@
                 "id",
                 "role",
                 "email",
-                "resident_id",
                 "created_at",
                 "expires_at",
                 "status"
@@ -6733,9 +7095,12 @@
                   "description": "The invitation."
                 },
                 "resident_id": {
-                  "type": "string",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "format": "uuid",
-                  "description": "Resident linked on acceptance."
+                  "description": "Resident linked on acceptance; none for an access without a resident."
                 },
                 "role": {
                   "$ref": "#/components/schemas/TenantRole",
@@ -7044,6 +7409,36 @@
           }
         }
       },
+      "Place": {
+        "type": "object",
+        "description": "A place found by the search. The coordinates are already rounded to two decimals (rule WE1),\nso what the form stores is what is later sent.",
+        "required": [
+          "name",
+          "region",
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Latitude, -90 to 90, two decimals."
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Longitude, -180 to 180, two decimals."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the place, in German where the geocoder knows it."
+          },
+          "region": {
+            "type": "string",
+            "description": "State or region and country, to tell places of the same name apart (`Bayern, Deutschland`)."
+          }
+        }
+      },
       "Problem": {
         "type": "object",
         "description": "The JSON body of a problem response. Also the OpenAPI schema of every error.",
@@ -7324,7 +7719,8 @@
           "display_name",
           "first_name",
           "last_name",
-          "entry_date"
+          "entry_date",
+          "stays"
         ],
         "properties": {
           "birth_date": {
@@ -7342,7 +7738,7 @@
           "entry_date": {
             "type": "string",
             "format": "date",
-            "description": "First day in the flat."
+            "description": "First day in the flat (first entry)."
           },
           "exit_date": {
             "type": [
@@ -7350,7 +7746,7 @@
               "null"
             ],
             "format": "date",
-            "description": "Move-out day (exclusive)."
+            "description": "Move-out day (exclusive) of the latest stay; `null` while living there."
           },
           "first_name": {
             "type": "string",
@@ -7370,6 +7766,13 @@
               "null"
             ],
             "description": "Nickname."
+          },
+          "stays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StayView"
+            },
+            "description": "All stays in the flat, oldest first."
           }
         }
       },
@@ -7417,26 +7820,15 @@
           "delay"
         ]
       },
-      "SetSpecification": {
-        "type": "object",
-        "description": "Body of `PUT /items/specification`.",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Item name, compared case-insensitively (rule BR4)."
-          },
-          "specification": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The new specification tags."
-          }
-        },
-        "additionalProperties": false
+      "Severity": {
+        "type": "string",
+        "description": "How serious an official warning is (DWD levels).",
+        "enum": [
+          "minor",
+          "moderate",
+          "severe",
+          "extreme"
+        ]
       },
       "Shape": {
         "type": "object",
@@ -7473,7 +7865,7 @@
       },
       "Size": {
         "type": "string",
-        "description": "Size of a widget in cells of the four-column grid, named `<width>x<height>`; the module offers\nsome of them, each with its own level of detail.",
+        "description": "Size of a widget in cells of the grid, named `<width>x<height>`; the module offers some of\nthem, each with its own level of detail. To add a size: one variant and one line in\n`Size::cells`, plus the frontend `TILE_SIZES`.",
         "enum": [
           "1x1",
           "2x1",
@@ -7535,6 +7927,28 @@
           "done",
           "done_late"
         ]
+      },
+      "StayView": {
+        "type": "object",
+        "description": "One stay of a resident in the flat.",
+        "required": [
+          "entry_date"
+        ],
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the stay."
+          },
+          "exit_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Move-out day (exclusive); `null` while living there."
+          }
+        }
       },
       "Summary": {
         "type": "object",
@@ -7997,7 +8411,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/KioskSettings",
-                "description": "Kiosk settings (tenant view only)."
+                "description": "Kiosk settings (kiosk layout only)."
               },
               {
                 "type": "null"
@@ -8012,6 +8426,7 @@
         "description": "A view as returned by the API.",
         "required": [
           "source",
+          "layout",
           "document",
           "skipped"
         ],
@@ -8019,6 +8434,10 @@
           "document": {
             "$ref": "#/components/schemas/ViewDocument",
             "description": "The document."
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout",
+            "description": "The layout of the returned document; `kiosk` when a personal view is missing and the tenant view answers."
           },
           "skipped": {
             "type": "array",
@@ -8045,16 +8464,15 @@
         "type": "object",
         "description": "One instance shown in a view.",
         "required": [
-          "instance_id"
+          "instance_id",
+          "col",
+          "row"
         ],
         "properties": {
           "col": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "format": "int32",
-            "description": "Column (0-based) of the left edge on the four-column grid. Set together with `row`; without both\nthe frontend places the widget after the others.",
+            "description": "Column (0-based) of the left edge on the layout's grid.",
             "minimum": 0
           },
           "instance_id": {
@@ -8062,10 +8480,7 @@
             "description": "The instance (of this tenant)."
           },
           "row": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "format": "int32",
             "description": "Row (0-based) of the top edge on the grid.",
             "minimum": 0
@@ -8084,6 +8499,54 @@
           "tenant",
           "personal"
         ]
+      },
+      "WeatherResponse": {
+        "type": "object",
+        "description": "Response of `GET /weather`.",
+        "required": [
+          "fetched_at",
+          "stale",
+          "current",
+          "hours",
+          "days",
+          "alerts"
+        ],
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "description": "Warnings that have not expired, the most severe first."
+          },
+          "current": {
+            "$ref": "#/components/schemas/Current",
+            "description": "The latest observation."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "description": "Today and the next three days."
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the shown data was fetched from Bright Sky."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hour"
+            },
+            "description": "The next 24 hours, starting with the running hour."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "`true` when Bright Sky could not be asked and the last snapshot is shown (WG3)."
+          }
+        }
       }
     }
   },
@@ -8137,8 +8600,12 @@
       "description": "Routes of module type `mvg` (per instance, plus config helpers)"
     },
     {
-      "name": "bring",
-      "description": "Routes of module type `bring` (per instance, plus config helpers)"
+      "name": "weather",
+      "description": "Routes of module type `weather` (per instance, plus config helpers)"
+    },
+    {
+      "name": "shopping",
+      "description": "Routes of module type `shopping` (per instance, plus config helpers)"
     },
     {
       "name": "chores",

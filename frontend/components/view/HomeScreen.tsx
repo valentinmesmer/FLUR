@@ -14,11 +14,7 @@ import type { ViewItem } from "./queries";
 import { type Cell, cellsOf, layoutOf, type Placed } from "./view-model";
 import { WidgetBoundary } from "./WidgetBoundary";
 
-/**
- * Placement of a widget. Below `sm` the grid has two columns: a widget one cell wide takes one,
- * wider ones both (two rows high where the size is), in reading order of the layout; from `sm` it
- * stands where the layout put it on the four-column grid.
- */
+/** Placement of a widget: where its layout put it on the grid. */
 export function placementStyle(placed: Placed): CSSProperties {
   return {
     "--c": placed.col + 1,
@@ -28,13 +24,18 @@ export function placementStyle(placed: Placed): CSSProperties {
   } as CSSProperties;
 }
 
+const GRID_CLASS: Record<number, string> = { 2: "grid-cols-2", 4: "grid-cols-4" };
+
 export interface HomeScreenProps {
   tenantId: string;
   /** Who operates the screen; widgets know it through the module SDK. */
   actorKind: ActorKind;
   /** IANA zone of the flat; widgets format times in it. */
   timeZone?: string;
+  /** The widgets, placed on a grid of `columns`. */
   items: readonly ViewItem[];
+  /** Columns of the grid (two on a phone, else four). */
+  columns: number;
   instances: readonly ModuleInstance[];
   /** Ids the API reports as skipped (disabled or unavailable instances); they stay in the document. */
   skipped?: readonly string[];
@@ -59,6 +60,7 @@ export function HomeScreen({
   actorKind,
   timeZone,
   items,
+  columns,
   instances,
   skipped,
   empty,
@@ -77,6 +79,7 @@ export function HomeScreen({
       col: cell.col,
       row: cell.row,
     })),
+    columns,
   ).sort((a, b) => a.row - b.row || a.col - b.col);
   const opened = cells.find((cell) => cell.instance.id === openId);
 
@@ -110,7 +113,7 @@ export function HomeScreen({
   }
   if (cells.length === 0) return <>{empty}</>;
   return (
-    <ul className="grid auto-rows-44 grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+    <ul className={cn("grid auto-rows-44 gap-3 sm:gap-4", GRID_CLASS[columns])}>
       {placed.map((widget) => {
         const cell = cells.find((candidate) => candidate.instance.id === widget.id);
         if (!cell) return null;
@@ -118,11 +121,7 @@ export function HomeScreen({
           <li
             key={widget.id}
             style={placementStyle(widget)}
-            className={cn(
-              "min-w-0 placed",
-              widget.w >= 2 && "max-sm:col-span-2",
-              widget.h === 2 && "row-span-2",
-            )}
+            className={cn("min-w-0 placed", widget.h === 2 && "row-span-2")}
           >
             <WidgetButton
               cell={cell}

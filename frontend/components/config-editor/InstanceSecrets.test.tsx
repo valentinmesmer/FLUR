@@ -9,13 +9,15 @@ import { makeQueryClient } from "@/lib/query";
 import errors from "@/messages/de/errors.json";
 import modules from "@/messages/de/modules.json";
 import ui from "@/messages/de/ui.json";
-import bring from "@/modules/bring/messages/de.json";
 import { InstanceSecrets } from "./InstanceSecrets";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+// A module that has a secret: the form reads its label from the module catalog.
+const example = { secrets: { password: { label: "Passwort", help: "Das Passwort des Kontos." } } };
 
 const LIST = "/api/backend/v1/tenants/t1/instances/i1/secrets";
 
@@ -42,10 +44,10 @@ function stub(secrets: unknown[]) {
 
 function show() {
   render(
-    <NextIntlClientProvider locale="de" messages={{ ui, errors, modules: { ...modules, bring } }}>
+    <NextIntlClientProvider locale="de" messages={{ ui, errors, modules: { ...modules, example } }}>
       <QueryClientProvider client={makeQueryClient()}>
         <ToastProvider>
-          <InstanceSecrets tenantId="t1" instanceId="i1" moduleType="bring" />
+          <InstanceSecrets tenantId="t1" instanceId="i1" moduleType="example" />
         </ToastProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,

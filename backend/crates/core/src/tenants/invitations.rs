@@ -121,9 +121,9 @@ pub struct InvitationView {
     pub role: TenantRole,
     /// The invited address.
     pub email: String,
-    /// Resident linked on acceptance.
-    #[schema(value_type = String, format = Uuid)]
-    pub resident_id: ResidentId,
+    /// Resident linked on acceptance; none for an access without a resident.
+    #[schema(value_type = Option<String>, format = Uuid)]
+    pub resident_id: Option<ResidentId>,
     /// Creation instant.
     pub created_at: DateTime<Utc>,
     /// Expiry instant.
@@ -137,7 +137,7 @@ struct InvitationRow {
     id: Uuid,
     role: String,
     email: String,
-    resident_id: ResidentId,
+    resident_id: Option<ResidentId>,
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
     status: String,
@@ -186,7 +186,7 @@ pub(crate) struct NewInvitation {
     pub tenant_id: TenantId,
     pub role: TenantRole,
     pub email: String,
-    pub resident: ResidentId,
+    pub resident: Option<ResidentId>,
     pub created_by: UserId,
 }
 
@@ -267,8 +267,8 @@ pub async fn list(
     )))
 }
 
-/// Body of `POST /tenants/{tenant_id}/invitations`: exactly one of
-/// `resident_id` and `new_resident`.
+/// Body of `POST /tenants/{tenant_id}/invitations`: exactly one of `resident_id`,
+/// `new_resident` and `without_resident`.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct InvitationCreate {
     /// Role granted on acceptance (`tenant_admin` may be invited by tenant admins and global admins, rule I4).
@@ -280,6 +280,9 @@ pub struct InvitationCreate {
     pub resident_id: Option<ResidentId>,
     /// A person who is not a resident yet; moves in today.
     pub new_resident: Option<NewResidentName>,
+    /// An access without a resident (only for the role `tenant_admin`, e.g. a landlord).
+    #[serde(default)]
+    pub without_resident: bool,
 }
 
 /// Name of a resident created together with the invitation.
@@ -295,6 +298,7 @@ pub struct NewResidentName {
 enum Target {
     Existing(ResidentId),
     New(NewResidentName),
+    None,
 }
 
 /// Creates a personal invitation; the link is returned once.
@@ -322,9 +326,14 @@ pub async fn create(
     if email.is_none() {
         errors.push("email", "invalid");
     }
-    let target = match (body.resident_id, body.new_resident) {
-        (Some(resident), None) => Some(Target::Existing(resident)),
-        (None, Some(name)) => Some(Target::New(name)),
+    let target = match (body.resident_id, body.new_resident, body.without_resident) {
+        (Some(resident), None, false) => Some(Target::Existing(resident)),
+        (None, Some(name), false) => Some(Target::New(name)),
+        (None, None, true) if body.role == TenantRole::TenantAdmin => Some(Target::None),
+        (None, None, true) => {
+            errors.push("without_resident", "admin_only");
+            None
+        }
         _ => {
             errors.push("resident_id", "required");
             None
@@ -347,8 +356,9 @@ pub async fn create(
                 errors.push("resident_id", "unknown");
                 into_error(errors)?;
             }
-            resident
+            Some(resident)
         }
+        Target::None => None,
         Target::New(name) => {
             let write = Write::begin(instances.clone(), &ctx, &scope).await?;
             let change = service::move_in(
@@ -365,7 +375,7 @@ pub async fn create(
             .await?;
             let resident = change.resident_id;
             moved_in = Some((write, change));
-            resident
+            Some(resident)
         }
     };
 
@@ -374,7 +384,9 @@ pub async fn create(
     let view = {
         let mut conn = ctx.tx().await?;
         // A nil user matches no membership: any existing link of the resident is a conflict.
-        ensure_resident_free(&mut conn, ctx.tenant_id(), resident, UserId::new()).await?;
+        if let Some(resident) = resident {
+            ensure_resident_free(&mut conn, ctx.tenant_id(), resident, UserId::new()).await?;
+        }
         insert(
             &mut conn,
             NewInvitation {
@@ -388,12 +400,8 @@ pub async fn create(
         )
         .await?
     };
-    ctx.record_audit(audit_record(
-        "tenant.invitation.created",
-        view.id,
-        Some(resident),
-    ))
-    .await?;
+    ctx.record_audit(audit_record("tenant.invitation.created", view.id, resident))
+        .await?;
     if let Some((write, change)) = moved_in {
         write.commit_resident(Some(&change)).await?;
     }
@@ -476,7 +484,7 @@ struct TokenLookup {
     tenant_id: TenantId,
     slug: String,
     email: String,
-    resident_id: ResidentId,
+    resident_id: Option<ResidentId>,
     status: String,
 }
 
@@ -547,12 +555,15 @@ pub async fn registration(
         return Err(ApiError::rate_limited());
     }
     let tx = tenancy.jobs().tenant_tx(lookup.tenant_id).await?;
-    let name = {
-        let mut conn = tx.conn().await?;
-        repo::get_resident(&mut conn, lookup.resident_id)
-            .await?
-            .map(|r| format!("{} {}", r.first_name, r.last_name))
-            .ok_or_else(invalid)?
+    let name = match lookup.resident_id {
+        Some(resident) => {
+            let mut conn = tx.conn().await?;
+            repo::get_resident(&mut conn, resident)
+                .await?
+                .map(|r| format!("{} {}", r.first_name, r.last_name))
+                .ok_or_else(invalid)?
+        }
+        None => lookup.email.clone(),
     };
     tx.commit().await.map_err(db_error)?;
     let url = idp
@@ -664,7 +675,9 @@ pub async fn accept(
             }
             let role = parse_role(&invitation.role)?;
             let resident = invitation.resident_id;
-            ensure_resident_free(&mut conn, tenant_id, resident, user_id).await?;
+            if let Some(resident) = resident {
+                ensure_resident_free(&mut conn, tenant_id, resident, user_id).await?;
+            }
             sqlx::query(
                 "insert into membership (tenant_id, user_id, role, resident_id) \
                  values ($1, $2, $3::tenant_role, $4) \
@@ -692,18 +705,14 @@ pub async fn accept(
                 &mut conn,
                 Some(tenant_id),
                 actor,
-                &audit_record(
-                    "tenant.membership.joined",
-                    user_id.as_uuid(),
-                    Some(resident),
-                ),
+                &audit_record("tenant.membership.joined", user_id.as_uuid(), resident),
             )
             .await?;
             AcceptResult {
                 tenant_id,
                 slug: lookup.slug.clone(),
                 role,
-                resident_id: Some(resident),
+                resident_id: resident,
             }
         }
     };
@@ -791,11 +800,20 @@ mod tests {
             .await
             .unwrap();
         let resident: ResidentId = sqlx::query_scalar(
-            "insert into resident (tenant_id, first_name, last_name, entry_date) \
-             values ($1, 'A', 'B', current_date) returning id",
+            "insert into resident (tenant_id, first_name, last_name) \
+             values ($1, 'A', 'B') returning id",
         )
         .bind(tenant_id)
         .fetch_one(&mut **tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "insert into residency (tenant_id, resident_id, entry_date) \
+             values ($1, $2, current_date)",
+        )
+        .bind(tenant_id)
+        .bind(resident)
+        .execute(&mut **tx)
         .await
         .unwrap();
         insert(
@@ -804,7 +822,7 @@ mod tests {
                 tenant_id,
                 role: TenantRole::Member,
                 email: "a@example.org".to_owned(),
-                resident,
+                resident: Some(resident),
                 created_by,
             },
             &hash,
@@ -825,6 +843,33 @@ mod tests {
         .fetch_one(&mut **tx)
         .await
         .unwrap()
+    }
+
+    // An access without a resident is stored and listed with `resident_id: None`.
+    #[tokio::test]
+    #[ignore = "needs FLUR_TEST_DATABASE_URL"]
+    async fn an_invitation_may_have_no_resident() {
+        let url = std::env::var("FLUR_TEST_DATABASE_URL").expect("FLUR_TEST_DATABASE_URL");
+        let mut conn = PgConnection::connect(&url).await.expect("database");
+        let mut tx = conn.begin().await.unwrap();
+        let flat = tenant(&mut tx, "inv-no-resident").await;
+        let admin = user(&mut tx).await;
+        let (_, hash) = new_token();
+        let view = insert(
+            &mut tx,
+            NewInvitation {
+                tenant_id: flat,
+                role: TenantRole::TenantAdmin,
+                email: "landlord@example.org".to_owned(),
+                resident: None,
+                created_by: admin,
+            },
+            &hash,
+        )
+        .await
+        .unwrap();
+        assert_eq!(view.resident_id, None);
+        assert_eq!(status(&mut tx, view.id).await, "active");
     }
 
     // I8: leaving, removal and demotion all call this function in their own transaction.

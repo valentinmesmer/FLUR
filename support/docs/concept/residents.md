@@ -7,12 +7,13 @@ There are no rooms: a flat knows only who lives there and when. The schema has n
 ## Mental model
 
 ```
-resident [entry_date, exit_date)  ◄── membership.resident_id ── app_user
+resident ──< residency [entry_date, exit_date)  (one row per stay)
    │
-   └── birth_date
+   ├── birth_date
+   └── ◄── membership.resident_id ── app_user
 ```
 
-Residents are domain people, accounts are logins. A resident needs no account, but every new access is linked to a resident.$1The residents page shows per resident whether an access exists and invites those without one; an invitation can also create the resident. Birthdays live in the core because several modules need them.
+Residents are domain people, accounts are logins. A resident needs no account. Every new access is linked to a resident, except a tenant admin's, which may be created without one.$1The residents page shows per resident whether an access exists and invites those without one; an invitation can also create the resident. Birthdays live in the core because several modules need them.
 
 ## Table
 
@@ -24,20 +25,29 @@ create table resident (
   last_name   text not null check (length(trim(last_name)) > 0),
   nickname    text,
   birth_date  date,
-  entry_date  date not null,
-  exit_date   date,                                  -- exclusive
-  unique (tenant_id, id),
-  check (exit_date is null or exit_date >= entry_date)
+  unique (tenant_id, id)
 );
 
--- resident: FORCE RLS
+-- One row per stay; a resident can move out and move in again (E10).
+create table residency (
+  id          uuid primary key default gen_random_uuid(),
+  tenant_id   uuid not null references tenant on delete cascade,
+  resident_id uuid not null,
+  entry_date  date not null,
+  exit_date   date,                                  -- exclusive
+  foreign key (tenant_id, resident_id) references resident (tenant_id, id) on delete cascade,
+  check (exit_date is null or exit_date >= entry_date)
+);
+-- at most one open stay per resident (unique index on (tenant_id, resident_id) where exit_date is null)
+
+-- resident, residency: FORCE RLS
 ```
 
-Display name: `nickname ?? first_name`. Resident order everywhere: `(entry_date, id)`.
+Display name: `nickname ?? first_name`. The API shows `entry_date` (first entry), `exit_date` (exit of the latest stay) and all `stays`. Resident order everywhere: `(entry_date, id)` with the first entry.
 
 ## Occupancy
 
-`occupies(r, d) = r.entry_date ≤ d ∧ (r.exit_date is null ∨ r.exit_date > d)` – the move-out day is free.
+`occupies(r, d) = some stay s of r with s.entry_date ≤ d ∧ (s.exit_date is null ∨ s.exit_date > d)` – the move-out day is free, the gap between two stays is not occupied.
 
 ## Who is shown
 
@@ -68,6 +78,7 @@ VG3 and VG4 are `domain::listed` table tests and `tests/database.rs` of `expense
 |---|---|---|
 | GET | `/tenants/{t}/residents?active_on=YYYY-MM-DD` | Read |
 | POST | `/tenants/{t}/residents/move-in` | Manage |
+| POST | `/tenants/{t}/residents/{id}/move-in` | Manage |
 | POST | `/tenants/{t}/residents/{id}/move-out` | Manage |
 | PATCH | `/tenants/{t}/residents/{id}` | `Act{Some(id)}` for `nickname`, `birth_date`; Manage for the names |
 
@@ -75,9 +86,10 @@ VG3 and VG4 are `domain::listed` table tests and `tests/database.rs` of `expense
 
 1. **E1** Move-in requires non-empty names and a valid `entry_date` (422 otherwise).
 2. **E4** The core calls `residency_guard` of every enabled module instance; the first rejection is returned with its module code.
-3. **E5** Move-out: `exit_date` defaults to today, must be ≥ `entry_date`; always allowed otherwise.
-4. **E6** `entry_date`/`exit_date` change only via move-in/move-out, not via PATCH.
-5. **E9** After every residency change the core calls `on_resident_changed` on all enabled instances and publishes `residents.changed`.
+3. **E5** Move-out: `exit_date` of the latest stay defaults to today, must be ≥ its `entry_date`; always allowed otherwise.
+4. **E6** Stays change only via move-in/move-out, not via PATCH.
+5. **E10** A known resident moves in again with a new stay (`POST …/{id}/move-in`, same guards as E4): every earlier stay must have ended on or before the new `entry_date` (the exit day itself is free). A running stay is `already_living`, an overlap `overlaps_stay` (422 on `entry_date`).
+6. **E9** After every residency change the core calls `on_resident_changed` on all enabled instances and publishes `residents.changed`.
 
 Access ends with the residency: from the move-out day on, the linked account (member or tenant admin) can no longer enter the flat ([roles and permissions](roles-and-permissions.md#rules), P9), and its IdP account is locked once nothing else needs it ([identity](identity-and-onboarding.md#rules), I11). The move-out of the last staying tenant admin is rejected (P7).
 
@@ -88,10 +100,13 @@ Access ends with the residency: from the move-out day on, the linked account (me
 | B1 | R1 `entry 2026-01-01`, no exit | occupies 2026-11-12 |
 | B2 | R1 `exit 2026-11-16` | occupies 15 Nov, not 16 Nov |
 | B5 | `exit_date < entry_date` | 422 |
+| B6 | stay `2026-01-01` to `2026-06-01`, new stay from `2026-06-01` / `2026-09-01` | allowed |
+| B7 | same, new stay from `2026-05-31` | 422 `overlaps_stay` |
+| B8 | open stay, new stay | 422 `already_living` |
 
 ## Status
 
-*implemented* (T11): table and RLS (`backend/migrations/20261113100000_init.sql`), occupancy and rules E1, E5 (pure in `domain.rs`), move-in and move-out flows with `residency_guard` and audit (`service.rs`), `ResidentsReader` (`read.rs`), endpoints for the resident list, move-in, move-out and PATCH. Golden cases B1, B2, B5 are unit tests in `domain.rs`.
+*implemented* (T11): table and RLS (`backend/migrations/20261113100000_init.sql`), occupancy and rules E1, E5 (pure in `domain.rs`), move-in and move-out flows with `residency_guard` and audit (`service.rs`), `ResidentsReader` (`read.rs`), endpoints for the resident list, move-in, move-out and PATCH. Golden cases B1, B2, B5–B8 are unit tests in `domain.rs`. Stays live in `residency` (`backend/migrations/20261207120000_release.sql`); "moves in later" (entry in the future) is shown as such and not as moved out.
 
 Move-in and move-out are wired in `routes.rs` through `Instances::tenant_context` and `hooks_dispatcher()`: `residency_guard` runs inside the request transaction, the commit goes through the context factory (`residents.changed` leaves after it), then `on_resident_changed` runs. Move-out takes a JSON body (`{}` for today). `ResidentsProvider` of the tenants area is backed by `read::CoreResidents`.
 

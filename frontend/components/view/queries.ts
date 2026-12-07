@@ -16,6 +16,7 @@ export type InstanceSecret = components["schemas"]["SecretItem"];
 export type ViewDto = components["schemas"]["ViewDto"];
 export type ViewDocument = components["schemas"]["ViewDocument"];
 export type ViewItem = components["schemas"]["ViewItem"];
+export type Layout = components["schemas"]["Layout"];
 export type KioskSettings = components["schemas"]["KioskSettings"];
 
 /** The flat (for its time zone); `GET /tenants/{t}`. */
@@ -53,22 +54,20 @@ export function useInstances(tenantId: string) {
   });
 }
 
-/** `tenant`: the tenant view (admins, kiosk settings); `me`: personal view or the tenant view. */
-export function useView(tenantId: string, scope: "tenant" | "me") {
+/**
+ * `tenant`: the tenant view (`kiosk` layout; admins, kiosk settings); `me`: the personal view of a
+ * layout (`phone`, `desktop`), or the tenant view when there is none.
+ */
+export function useView(tenantId: string, scope: "tenant" | "me", layout: Layout | null) {
   return useQuery({
-    queryKey: queryKeys.view(tenantId, scope),
-    queryFn: async () =>
-      scope === "tenant"
-        ? unwrap(
-            await api.GET("/api/v1/tenants/{tenant_id}/views/tenant", {
-              params: { path: { tenant_id: tenantId } },
-            }),
-          )
-        : unwrap(
-            await api.GET("/api/v1/tenants/{tenant_id}/views/me", {
-              params: { path: { tenant_id: tenantId } },
-            }),
-          ),
+    queryKey: queryKeys.view(tenantId, scope, layout),
+    queryFn: async () => {
+      const params = { params: { path: { tenant_id: tenantId, layout: layout as Layout } } };
+      return scope === "tenant"
+        ? unwrap(await api.GET("/api/v1/tenants/{tenant_id}/views/tenant/{layout}", params))
+        : unwrap(await api.GET("/api/v1/tenants/{tenant_id}/views/me/{layout}", params));
+    },
+    enabled: layout !== null,
     staleTime: STALE_TIME.config,
   });
 }

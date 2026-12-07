@@ -21,16 +21,16 @@ import { Badge, cn, Icon } from "@/components/ui";
 import type { TileSize } from "@/module-sdk";
 import { TileContent } from "./HomeScreen";
 import { SizePicker } from "./SizePicker";
-import { type Cell, GRID_COLUMNS, type Placed, pushLayout, rowsOf } from "./view-model";
+import { type Cell, type Placed, pushLayout, rowsOf } from "./view-model";
 
 type Coordinates = { x: number; y: number };
 
 const GAP = "var(--spacing) * 4";
 const ROW = "var(--spacing) * 44";
-const CELL = `((100% - ${GAP} * ${GRID_COLUMNS - 1}) / ${GRID_COLUMNS})`;
 
-/** Where a cell range lies in the canvas; the same grid as the home screen (four columns, 11 rem rows). */
-function boxStyle(col: number, row: number, w: number, h: number): CSSProperties {
+/** Where a cell range lies in the canvas; the same grid as the home screen (11 rem rows). */
+function boxStyle(columns: number, col: number, row: number, w: number, h: number): CSSProperties {
+  const CELL = `((100% - ${GAP} * ${columns - 1}) / ${columns})`;
   return {
     left: `calc(${col} * (${CELL} + ${GAP}))`,
     top: `calc(${row} * (${ROW} + ${GAP}))`,
@@ -51,6 +51,8 @@ export interface CanvasWidget {
 export interface LayoutCanvasProps {
   label: string;
   widgets: readonly CanvasWidget[];
+  /** Columns of the layout's grid. */
+  columns: number;
   tenantId: string;
   timeZone?: string;
   onMove: (id: string, col: number, row: number) => void;
@@ -59,10 +61,10 @@ export interface LayoutCanvasProps {
 }
 
 /** Cell and gap distances in px, read from the empty cells the canvas draws. */
-function stepsOf(slots: HTMLElement | null): { x: number; y: number } | null {
+function stepsOf(slots: HTMLElement | null, columns: number): { x: number; y: number } | null {
   const first = slots?.children[0]?.getBoundingClientRect();
   const right = slots?.children[1]?.getBoundingClientRect();
-  const below = slots?.children[GRID_COLUMNS]?.getBoundingClientRect();
+  const below = slots?.children[columns]?.getBoundingClientRect();
   return first && right && below ? { x: right.left - first.left, y: below.top - first.top } : null;
 }
 
@@ -75,6 +77,7 @@ function stepsOf(slots: HTMLElement | null): { x: number; y: number } | null {
 export function LayoutCanvas({
   label,
   widgets,
+  columns,
   tenantId,
   timeZone,
   onMove,
@@ -88,7 +91,8 @@ export function LayoutCanvas({
 
   // While a widget is held, the layout as it would be if it were dropped now.
   const settled = widgets.map((widget) => widget.placed);
-  const live = active && target ? pushLayout(settled, active.id, target.col, target.row) : settled;
+  const live =
+    active && target ? pushLayout(settled, columns, active.id, target.col, target.row) : settled;
   const shown = widgets.map((widget, index) => ({
     ...widget,
     placed: live[index] ?? widget.placed,
@@ -101,7 +105,7 @@ export function LayoutCanvas({
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: (event, { currentCoordinates }): Coordinates | undefined => {
-        const steps = stepsOf(slots.current);
+        const steps = stepsOf(slots.current, columns);
         if (!steps) return undefined;
         const delta: Record<string, Coordinates> = {
           ArrowRight: { x: steps.x, y: 0 },
@@ -119,12 +123,12 @@ export function LayoutCanvas({
 
   /** The cell the dragged widget's top-left corner is closest to; the grid clamps it to the columns. */
   function cellOf(event: DragMoveEvent | DragEndEvent): { col: number; row: number } | null {
-    const steps = stepsOf(slots.current);
+    const steps = stepsOf(slots.current, columns);
     const origin = slots.current?.children[0]?.getBoundingClientRect();
     const rect = event.active.rect.current.translated;
     if (!steps || !origin || !rect) return null;
     const widget = widgets.find((candidate) => candidate.placed.id === event.active.id);
-    const maxCol = GRID_COLUMNS - (widget?.placed.w ?? 1);
+    const maxCol = columns - (widget?.placed.w ?? 1);
     return {
       col: Math.min(maxCol, Math.max(0, Math.round((rect.left - origin.left) / steps.x))),
       row: Math.max(0, Math.round((rect.top - origin.top) / steps.y)),
@@ -177,11 +181,11 @@ export function LayoutCanvas({
         style={{ height: `calc(${rows} * (${ROW}) + ${rows - 1} * (${GAP}))` }}
       >
         <div ref={slots} aria-hidden="true" className="pointer-events-none absolute inset-0">
-          {Array.from({ length: rows * GRID_COLUMNS }, (_, index) => (
+          {Array.from({ length: rows * columns }, (_, index) => (
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: the cells are positions, not data
               key={index}
-              style={boxStyle(index % GRID_COLUMNS, Math.floor(index / GRID_COLUMNS), 1, 1)}
+              style={boxStyle(columns, index % columns, Math.floor(index / columns), 1, 1)}
               className="absolute rounded-md border border-dashed border-border"
             />
           ))}
@@ -191,6 +195,7 @@ export function LayoutCanvas({
             <CanvasBlock
               key={widget.placed.id}
               widget={widget}
+              columns={columns}
               tenantId={tenantId}
               timeZone={timeZone}
               lifted={active?.id === widget.placed.id}
@@ -242,6 +247,7 @@ function Preview({
 
 interface CanvasBlockProps {
   widget: CanvasWidget;
+  columns: number;
   tenantId: string;
   timeZone?: string;
   /** Picked up: the overlay shows it, its place stays as a faint copy. */
@@ -323,28 +329,39 @@ function ResizeControl({
  * badge sits on its top-left corner and the resize button on the top-right one, so the tile
  * shows exactly what it will show on the home screen.
  */
-function CanvasBlock({ widget, tenantId, timeZone, lifted, onResize, onRemove }: CanvasBlockProps) {
+function CanvasBlock({
+  widget,
+  columns,
+  tenantId,
+  timeZone,
+  lifted,
+  onResize,
+  onRemove,
+}: CanvasBlockProps) {
   const t = useTranslations("views");
   const { placed, name, sizes } = widget;
   const { attributes, listeners, setNodeRef } = useDraggable({ id: placed.id });
   return (
     <li
-      style={boxStyle(placed.col, placed.row, placed.w, placed.h)}
+      style={boxStyle(columns, placed.col, placed.row, placed.w, placed.h)}
       className={"absolute min-w-0 transition-layout"}
     >
-      <button
-        type="button"
+      {/* A div, not a button: the inert preview holds real buttons (tile checkboxes), which must not nest in one. dnd-kit supplies role, tabIndex and keyboard handling. */}
+      {/* biome-ignore lint/a11y/useSemanticElements: see above */}
+      <div
         ref={setNodeRef}
         aria-label={t("drag", { name })}
         {...attributes}
         {...listeners}
+        role="button"
+        tabIndex={0}
         className={cn(
           "block size-full cursor-grab touch-manipulation overflow-hidden rounded-md text-left border border-border bg-surface",
           lifted && "border-accent opacity-60",
         )}
       >
         <Preview widget={widget} tenantId={tenantId} timeZone={timeZone} />
-      </button>
+      </div>
       <button
         type="button"
         tabIndex={lifted ? -1 : undefined}
@@ -363,7 +380,7 @@ function CanvasBlock({ widget, tenantId, timeZone, lifted, onResize, onRemove }:
           sizes={sizes}
           value={placed.size}
           onChange={onResize}
-          alignEnd={placed.col + placed.w > GRID_COLUMNS / 2}
+          alignEnd={placed.col + placed.w > columns / 2}
           hidden={lifted}
         />
       ) : null}

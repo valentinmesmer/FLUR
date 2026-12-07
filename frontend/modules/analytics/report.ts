@@ -35,3 +35,25 @@ export interface Report {
 export function reportPath(period: Period, absences: boolean): string {
   return `/report?period=${period}&absences=${absences}`;
 }
+
+type ParticipationRow = NonNullable<Report["participation"]>[number];
+
+/**
+ * What the tile shows. With participation: the actor's own row (`own` = their resident id), and
+ * without one (a kiosk, a user without a linked resident) the plain average of all residents'
+ * quotas and no list. Without participation: the overall quota.
+ */
+export function tileQuota(
+  report: Report,
+  own: string | null,
+): { quota: number | null; rows?: ParticipationRow[] } {
+  const residents = report.participation;
+  if (!residents) return { quota: report.summary.quota };
+  if (own !== null) {
+    const row = residents.find((entry) => entry.resident_id === own);
+    return { quota: row?.quota ?? null, rows: row ? [row] : [] };
+  }
+  const quotas = residents.flatMap((entry) => (entry.quota === null ? [] : [entry.quota]));
+  const quota = quotas.length === 0 ? null : quotas.reduce((a, b) => a + b, 0) / quotas.length;
+  return { quota };
+}

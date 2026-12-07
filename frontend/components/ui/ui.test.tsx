@@ -836,6 +836,35 @@ describe("Tile", () => {
     expect(container.querySelector("[data-skeleton]")).not.toBeNull();
   });
 
+  it("TLG21: a scene of the size's shape replaces the list; 1x1 keeps the figure", () => {
+    const content = {
+      label: "Wetter",
+      figure: { value: "7" },
+      lines: [{ key: "a", primary: "Zeile" }],
+      summary: "Zusammenfassung",
+      scenes: { row: <p>Reihe</p>, block: <p>Block</p> },
+    };
+    const at = (size: TileSize) => {
+      const view = inSize(size, <Tile {...content} />);
+      return view.unmount;
+    };
+    let unmount = at("2x1");
+    expect(screen.getByText("Reihe")).toBeTruthy();
+    expect(screen.queryByText("Zeile")).toBeNull();
+    expect(screen.queryByText("Zusammenfassung")).toBeNull();
+    unmount();
+    unmount = at("2x2");
+    expect(screen.getByText("Block")).toBeTruthy();
+    unmount();
+    // No scene for the column shape: the list is the fallback.
+    unmount = at("1x2");
+    expect(screen.getByText("Zeile")).toBeTruthy();
+    unmount();
+    at("1x1");
+    expect(screen.getByText("7")).toBeTruthy();
+    expect(screen.queryByText("Block")).toBeNull();
+  });
+
   it("TLG12: a figure-only tile shows the figure alone at 1x1 and with its facts from 2x1", () => {
     const clock = <Tile label="Uhr" figure={{ value: "07:40" }} facts={["Montag", "KW 47"]} />;
     const { unmount } = inSize("1x1", clock);

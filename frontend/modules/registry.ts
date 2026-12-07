@@ -5,19 +5,19 @@
  */
 import type { RegisteredModule } from "@/module-sdk";
 import analytics from "./analytics";
-import bring from "./bring";
 import calendar from "./calendar";
 import chores from "./chores";
-import clock from "./clock";
 import expenses from "./expenses";
 import mvg from "./mvg";
+import shopping from "./shopping";
 import transit from "./transit";
+import weather from "./weather";
 
 export const modules: readonly RegisteredModule[] = [
-  clock,
   mvg,
+  weather,
   transit,
-  bring,
+  shopping,
   chores,
   calendar,
   expenses,

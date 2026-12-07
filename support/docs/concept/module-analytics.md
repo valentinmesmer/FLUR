@@ -53,10 +53,10 @@ Error code: `analytics_requirement_missing` (409).
 
 | Part | Content |
 |---|---|
-| `figure` | overall quota, rounded, unit "%", caption "erledigt"; `1x1` only |
+| `figure` | quota, rounded, unit "%", caption "erledigt"; `1x1` only. **AN11** With participation, a signed-in resident sees their own quota; a kiosk (or a user without a linked resident) sees the plain average of all residents' quotas. Without participation: the overall quota |
 | `summary` | "{quota} % erledigt · {period}" with a short period ("seit Einzug", "letzter Monat", "3 Monate", "6 Monate", "letztes Jahr", "gesamt"): the period must be here, as `facts` show only without lines |
 | `facts` | the full period label, only for the figure-only case (no participation) |
-| `lines` | the participation rows in API order (only when the instance's sections include participation, otherwise figure-only): `primary` name, `secondary` "{done} von {assigned}", `trailing` the resident's quota or "–". Moved-out residents are not requested |
+| `lines` | a signed-in resident: only their own participation row; a kiosk: none (figure-only). Only when the instance's sections include participation: `primary` name, `secondary` "{done} von {assigned}", `trailing` the resident's quota or "–". Moved-out residents are not requested |
 | `message` | evaluation unreachable; quota `null` ("Noch nichts auszuwerten.") |
 
 ## Golden test cases

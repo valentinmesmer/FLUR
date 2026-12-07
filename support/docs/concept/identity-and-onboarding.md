@@ -12,7 +12,7 @@ person without account ──► IdP registration (address fixed) ──┐
 person with account ─────► sign-in ───────────────────────────┴─► membership(tenant, user, role, resident)
 ```
 
-An admin gives access in one step and sends one link. The IdP is invite-only; FLUR creates no accounts and sets no passwords, it only asks the IdP for a personal registration link when the invited person wants an account ([ADR-003](../arc42/09-architecture-decisions.md#adr-003--oidc-idp-for-identity-memberships-in-flur), [ADR-017](../arc42/09-architecture-decisions.md#adr-017--flats-are-created-by-global-admins-only)). Every access is linked to a resident.
+An admin gives access in one step and sends one link. The IdP is invite-only; FLUR creates no accounts and sets no passwords, it only asks the IdP for a personal registration link when the invited person wants an account ([ADR-003](../arc42/09-architecture-decisions.md#adr-003--oidc-idp-for-identity-memberships-in-flur), [ADR-017](../arc42/09-architecture-decisions.md#adr-017--flats-are-created-by-global-admins-only)). Every access is linked to a resident; only a tenant admin may be invited without one (e.g. a landlord).
 
 ## Token verification (backend, *implemented*)
 
@@ -89,7 +89,7 @@ All *implemented*.
 
 **Create a flat (global admin):** `POST /api/v1/admin/tenants {name, slug, timezone, locale}` → the flat. The UI then opens the invitation dialog for its first admin.
 
-**Invite (tenant admin, or global admin for the role `tenant_admin` from the platform flat list):** `POST /api/v1/tenants/{t}/invitations {role, email, resident_id | new_resident {first_name, last_name}}` → link `PUBLIC_URL/invite/<token>`, shown once with a ready-to-send message, share, copy and QR code. A new person moves in today, in the same transaction. A resident who already has access gets 409 `resident_already_linked`. FLUR sends no mail.
+**Invite (tenant admin, or global admin for the role `tenant_admin` from the platform flat list):** `POST /api/v1/tenants/{t}/invitations {role, email, resident_id | new_resident {first_name, last_name} | without_resident: true}` (`without_resident` only with `role: tenant_admin`, otherwise 422; the invitation then has `resident_id: null`) → link `PUBLIC_URL/invite/<token>`, shown once with a ready-to-send message, share, copy and QR code. A new person moves in today, in the same transaction. A resident who already has access gets 409 `resident_already_linked`. FLUR sends no mail.
 
 **Open the link, no account:** "Konto erstellen" calls the public `POST /api/v1/invitations/{token}/registration` → FLUR creates a single-use Authentik invitation (valid 1 hour, name and e-mail as `fixed_data`) and redirects to its enrollment link. The person sets a user name and password (the address is read-only) and confirms the e-mail. Authentik can only redirect to itself, so the link ends at the application's launch URL (= `PUBLIC_URL`); a cookie (`flur_invite`, 1 hour, httpOnly) set before leaving makes the start page continue with the invitation. In another browser the person opens the invitation link again.
 

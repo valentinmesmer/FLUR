@@ -18,10 +18,10 @@ path = "src/main.rs"
 flur-core.workspace = true
 flur-module-api.workspace = true
 # module crates (append-only, one line per module task):
-flur-module-clock = { path = "../../modules/clock" }
 flur-module-mvg = { path = "../../modules/mvg" }
+flur-module-weather = { path = "../../modules/weather" }
 flur-module-transit = { path = "../../modules/transit" }
-flur-module-bring = { path = "../../modules/bring" }
+flur-module-shopping = { path = "../../modules/shopping" }
 flur-module-chores = { path = "../../modules/chores" }
 flur-module-calendar = { path = "../../modules/calendar" }
 flur-module-expenses = { path = "../../modules/expenses" }
