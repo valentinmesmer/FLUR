@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 # SPDX-License-Identifier: MIT
 #
 # FLUR frontend image (Next.js standalone, Bun only). Build from the repository root:

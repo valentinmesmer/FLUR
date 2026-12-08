@@ -58,7 +58,9 @@ Configuration only via environment variables, (development values: `support/dev/
 |---|---|
 | `commit-lint` (PRs) | Conventional Commits and sign-off for every commit of the PR |
 | `scripts` | SPDX headers, doc paths and links, script tests, dev-setup test, actionlint |
-| `backend` | `cargo fmt --check`, clippy (`-D warnings`), `cargo test --workspace`, `cargo deny check`, OpenAPI snapshot must match `backend/openapi.json` |
+| `lint` | `cargo fmt --check`, clippy (`-D warnings`) |
+| `deny` | `cargo deny check` (licences, advisories) |
+| `test` | `cargo test --workspace`, OpenAPI snapshot must match `backend/openapi.json` |
 | `frontend` | `bun run lint`, `bun run test`, `bun run build` |
 | `release` (push) | semantic-release (`.releaserc.json`): prerelease `-dev.N` on `development`, stable on `main` |
 | `release-image` | builds and pushes the backend and frontend image of the new version to ghcr.io |

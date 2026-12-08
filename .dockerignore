@@ -14,3 +14,4 @@ frontend/test-results
 frontend/coverage
 support
 local
+backend/rust-toolchain.toml
