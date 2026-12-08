@@ -33,6 +33,14 @@
     "refreshSeconds": "Aktualisierung in Sekunden",
     "grouping": "Gruppierung",
     "groupingHelp": "Gruppen zeigen Kacheln ab 2×2 und die Detailansicht, kleinere Kacheln zeigen eine Liste.",
+    "directionNames": "Namen der Richtungen",
+    "directionNamesHelp": "Optional: Statt der Ziele steht dieser Name als Überschrift. Die Fahrtrichtung kommt aus dem Fahrplan, welche Linie wohin zählt, zeigt die Kachel.",
+    "directionNameOf": "{direction} – {type}",
+    "directions": {
+      "outward": "Hinrichtung",
+      "return": "Rückrichtung"
+    },
+    "directionNamePlaceholder": "Ziele des Fahrplans",
     "groupings": {
       "none": "Keine",
       "noneHelp": "Alle Abfahrten in einer Liste, die nächste zuerst.",

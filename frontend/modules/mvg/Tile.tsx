@@ -10,7 +10,13 @@ import {
   useNow,
 } from "@/module-sdk";
 import { type MvgConfig, refreshIntervalMs } from "./config";
-import { groupDepartures, minutesUntil, showsTypeHeadings, upcoming } from "./departure";
+import {
+  directionName,
+  groupDepartures,
+  minutesUntil,
+  showsTypeHeadings,
+  upcoming,
+} from "./departure";
 import { LineBadge } from "./LineBadge";
 
 type Departure = ApiSchemas["DepartureView"];
@@ -21,10 +27,11 @@ const departureKey = (departure: Departure) =>
 /** Group heading of every departure: by type, or by direction, named after its first destination (rule MV6); none without grouping. */
 function groupLabels(
   departures: Departure[],
-  grouping: NonNullable<MvgConfig["grouping"]>,
+  config: MvgConfig,
   t: ReturnType<typeof useModuleTranslations>,
 ): Map<Departure, string> {
   const labels = new Map<Departure, string>();
+  const grouping = config.grouping ?? "none";
   if (grouping === "none") return labels;
   const types = groupDepartures(departures);
   const several = showsTypeHeadings(types);
@@ -35,7 +42,9 @@ function groupLabels(
       continue;
     }
     for (const direction of type.directions) {
-      const towards = t("tile.towards", { destination: direction.destinations[0] ?? "" });
+      const towards =
+        directionName(config, type.type, direction) ??
+        t("tile.towards", { destination: direction.destinations[0] ?? "" });
       const label = several ? `${t(`transport.${type.type}`)} · ${towards}` : towards;
       for (const departure of direction.departures) labels.set(departure, label);
     }
@@ -77,7 +86,7 @@ export function Tile({ instance }: TileProps<MvgConfig>) {
     figure = { value: "–", caption: t("widget.cancelled"), tone: "danger" };
   }
 
-  const labels = groupLabels(departures, config.grouping ?? "none", t);
+  const labels = groupLabels(departures, config, t);
   const lines: TileLine[] = departures.map((departure) => ({
     key: departureKey(departure),
     lead: badge(departure),

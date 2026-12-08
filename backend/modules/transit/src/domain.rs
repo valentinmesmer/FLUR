@@ -121,7 +121,7 @@ pub fn is_fresh(fetched_at: DateTime<Utc>, now: DateTime<Utc>, refresh_seconds: 
 pub const BOARD_SIZE: usize = 30;
 
 /// Departures per group (a type, or a direction of a type) of a grouped board (rule TR6).
-pub const GROUP_SIZE: usize = 4;
+pub const GROUP_SIZE: usize = 10;
 
 /// Builds the board (rule TR3): keeps the configured transport types and orders by realtime
 /// departure. Ungrouped it keeps at most [`BOARD_SIZE`]; grouped (rule TR6) at most
@@ -268,7 +268,7 @@ mod tests {
     /// TG6 (TR6): a busy line keeps [`GROUP_SIZE`] departures and leaves room for the rest.
     #[test]
     fn tg6_a_busy_line_cannot_push_others_off() {
-        let mut departures: Vec<_> = (0..12).map(|m| dep("54", TransportType::Bus, m)).collect();
+        let mut departures: Vec<_> = (0..14).map(|m| dep("54", TransportType::Bus, m)).collect();
         departures.push(dep("U2", TransportType::Ubahn, 30));
         let view = select_departures(&departures, &grouped(Grouping::TypeDirection));
         let buses = view.iter().filter(|d| d.line == "54").count();
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn tg8_a_direction_spans_lines() {
         let mut departures = Vec::new();
-        for m in 0..6 {
+        for m in 0..14 {
             departures.push(dep("U2", TransportType::Ubahn, m));
             departures.push(dep("U8", TransportType::Ubahn, m));
             let mut back = dep("U2", TransportType::Ubahn, m);

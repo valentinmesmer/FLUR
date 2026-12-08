@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type { ApiSchemas } from "@/module-sdk";
+import type { Direction, DirectionNames, TransitConfig, TransportType } from "./config";
 
 type Departure = ApiSchemas["TransitDepartureView"];
 
@@ -35,6 +36,8 @@ export interface DirectionGroup {
   key: string;
   /** Where the direction leads: the distinct destinations of its departures, earliest first. */
   destinations: string[];
+  /** The API `direction` of its departures; empty if the upstream gave none. */
+  direction: string;
   departures: Departure[];
 }
 
@@ -63,7 +66,12 @@ export function groupDepartures(departures: Departure[]): TypeGroup[] {
     const key = `${departure.transport_type}\u0000${departure.direction ?? ""}`;
     let direction = directions.get(key);
     if (!direction) {
-      direction = { key, destinations: [], departures: [] };
+      direction = {
+        key,
+        direction: departure.direction ?? "",
+        destinations: [],
+        departures: [],
+      };
       directions.set(key, direction);
       type.directions.push(direction);
     }
@@ -73,6 +81,17 @@ export function groupDepartures(departures: Departure[]): TypeGroup[] {
     }
   }
   return [...types.values()];
+}
+
+/** The configured name of a direction (blank ones count as none), if the transport type has one. */
+export function directionName(
+  config: Pick<TransitConfig, "direction_names">,
+  type: string,
+  direction: DirectionGroup,
+): string | undefined {
+  const names: DirectionNames | undefined = config.direction_names?.[type as TransportType];
+  const name = names?.[direction.direction as Direction]?.trim();
+  return name || undefined;
 }
 
 /** Type headings only tell types apart: with a single type there is nothing to tell. */

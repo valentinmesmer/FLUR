@@ -435,6 +435,38 @@ describe("grouping", () => {
     expect(screen.queryByText(/Richtung/)).toBeNull();
   });
 
+  const NAMED = {
+    ...CONFIG,
+    transport_types: ["UBAHN", "BUS"] as typeof CONFIG.transport_types,
+    grouping: "type_direction" as const,
+    direction_names: { UBAHN: { outward: "Messestadt", return: " " }, BUS: { return: "Stadt" } },
+  };
+
+  it("an own direction name heads the group in the widget, a blank one falls back to the destinations", async () => {
+    stubDepartures(ok(mixed));
+    render(
+      <Providers>
+        <Widget instance={instance(NAMED)} />
+      </Providers>,
+    );
+    expect(await screen.findByRole("heading", { name: "Messestadt" })).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Messestadt Ost · Neuperlach Zentrum" }),
+    ).toBeNull();
+    expect(screen.getByRole("heading", { name: "Feldmoching" })).toBeTruthy();
+    // The name belongs to its own type: the bus outward direction has none.
+    expect(screen.getByRole("heading", { name: "Ostbahnhof" })).toBeTruthy();
+  });
+
+  it("an own direction name replaces the whole tile heading, keeping the type label", async () => {
+    stubDepartures(ok(mixed));
+    render(tile("2x2", NAMED));
+    await screen.findByText("Stadtbus · Richtung Ostbahnhof");
+    const listed = screen.getAllByRole("listitem").map((node) => node.textContent);
+    expect(listed).toContain("U-Bahn · Messestadt");
+    expect(listed).toContain("U-Bahn · Richtung Feldmoching");
+  });
+
   it("with one type the direction heading has no type label", async () => {
     stubDepartures(ok(SNAPSHOT));
     render(tile("2x2", { ...CONFIG, grouping: "type_direction" }));
@@ -703,6 +735,33 @@ describe("transit config form", () => {
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ grouping: "type_direction" }),
     );
+  });
+
+  it("asks for direction names only when grouping by direction", () => {
+    form();
+    expect(screen.queryByText("Namen der Richtungen")).toBeNull();
+    cleanup();
+    form({ value: { ...CONFIG, grouping: "type_direction" } });
+    expect(screen.getByRole("textbox", { name: "Hinrichtung – U-Bahn" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Rückrichtung – U-Bahn" })).toBeTruthy();
+  });
+
+  it("stores a direction name per type and drops it again when emptied", () => {
+    const value = { ...CONFIG, grouping: "type_direction" as const };
+    const { onChange } = form({ value });
+    fireEvent.change(screen.getByRole("textbox", { name: "Hinrichtung – U-Bahn" }), {
+      target: { value: "Innenstadt" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction_names: { UBAHN: { outward: "Innenstadt" } } }),
+    );
+    cleanup();
+    const named = { ...value, direction_names: { UBAHN: { outward: "Innenstadt" } } };
+    const second = form({ value: named });
+    fireEvent.change(screen.getByRole("textbox", { name: "Hinrichtung – U-Bahn" }), {
+      target: { value: "" },
+    });
+    expect(second.onChange.mock.lastCall?.[0]).not.toHaveProperty("direction_names");
   });
 
   it("changes a number setting as a whole object", async () => {

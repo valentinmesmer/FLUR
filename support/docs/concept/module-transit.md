@@ -22,6 +22,8 @@ station:
 transport_types: [UBAHN]          # UBAHN | SBAHN | BUS | REGIONAL_BUS | TRAM | BAHN | SEV | SCHIFF (mvg's set)
 colors: { UBAHN: blue }           # optional badge colour per type (category palette name)
 grouping: none                    # none | type | type_direction
+direction_names:                 # optional, per transport type; only with type_direction
+  BUS: { outward: "Innenstadt", return: "Haslbach" }   # a name replaces the destinations as heading
 delay_threshold_minutes: 2        # 0–30
 refresh_seconds: 60               # 60–300
 ```
@@ -83,7 +85,7 @@ Open points for your decision: (a) the task text says `REGIONAL`, but mvg's enum
 3. **TR3** Filter by `transport_types`; at most 30 (the board), ordered by realtime departure. (= MV3)
 4. **TR4** `delay_minutes` is the rounded minutes of `departure − scheduledDeparture`; `> delay_threshold_minutes` is shown as delayed. `cancelled = cancelled || tripCancelled`. `messages` are the `place.alerts[].headerText`. (= MV4 for the threshold)
 5. **TR5** Cache key `cache_key(["transit", stop_id, types])` (types sorted; shared across tenants – public data). Fresh for `refresh_seconds`, kept a further 10 min (`STALE_GRACE`); on upstream error the snapshot is returned with `stale: true`, without one 502 `integration_unavailable`. Timeout 5 s. Every upstream failure (transport error, non-2xx, unparsable body) is 502 `integration_unavailable`. (= MV5)
-6. **TR6** `grouping` as MV6: at most 4 per group when grouped, type headings only with more than one type. `direction` (`outward`/`return`) comes from `directionId` only if present (`0` → `outward`, `1` → `return`; the meaning is unverified, see below); otherwise it is absent and `type_direction` degrades to one list per type.
+6. **TR6** `grouping` as MV6: at most 10 per group when grouped (the tile measures how many fit), type headings only with more than one type. `direction` (`outward`/`return`) comes from `directionId` only if present (`0` → `outward`, `1` → `return`; the meaning is unverified, see below); otherwise it is absent and `type_direction` degrades to one list per type. `direction_names` as in MV6: an own heading per transport type and direction; the line-to-direction mapping stays the unverified one below, so a name can head a line that runs the other way at some stops.
 7. **TR7** `realtime` is `realTime` of the stop time, passed through. When `false`, `realtime_at` equals `planned_at`, `delay_minutes` is 0, and its time is grey instead of green (see *Time colours*).
 
 ## Widget
@@ -118,9 +120,9 @@ Same mock-server approach as mvg's tests (no new dependency).
 | TG3 | upstream 500, no cache | 502 `integration_unavailable` |
 | TG4 | `station.id: "x&mode=EVIL"` and search text `a&b=c#` | request carries them encoded as one value; nothing leaks into other parameters |
 | TG5 | `station.id` empty, 129 chars, or with a control character | 422 |
-| TG6 | `type_direction`, 12 buses of one line and 1 U-Bahn | 4 buses and the U-Bahn |
+| TG6 | `type_direction`, 14 buses of one line and 1 U-Bahn | 10 buses and the U-Bahn |
 | TG7 | `type`, two bus lines with 6 departures each | 4 buses |
-| TG8 | `type_direction`, two lines outward and one return, 6 each | 4 outward, 4 return |
+| TG8 | `type_direction`, two lines outward and one return, 14 each | 10 outward, 10 return |
 | TG9 | `departure` 3 min after `scheduledDeparture`, threshold 2 | `delay_minutes: 3`, `delayed: true` |
 | TG10 | `tripCancelled: true`, `cancelled: false` | `cancelled: true` |
 | TG11 | `mode: "ROCKET"` among valid ones | that entry dropped |

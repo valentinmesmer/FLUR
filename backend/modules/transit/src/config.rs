@@ -148,6 +148,19 @@ pub enum Grouping {
     TypeDirection,
 }
 
+/// Names for the two directions along a line of one transport type; a direction without a name
+/// is headed by its destinations (rule TR6).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DirectionNames {
+    /// Name of the `outward` direction, e.g. "Innenstadt".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outward: Option<String>,
+    /// Name of the `return` direction.
+    #[serde(default, rename = "return", skip_serializing_if = "Option::is_none")]
+    pub back: Option<String>,
+}
+
 /// The stop to show departures for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -174,6 +187,10 @@ pub struct Config {
     /// How departures are grouped; larger widgets show the groups, smaller ones one list.
     #[serde(default)]
     pub grouping: Grouping,
+    /// Own names for the directions per transport type, shown as the group heading when grouped
+    /// by direction; directions without one keep their destinations as heading.
+    #[serde(default)]
+    pub direction_names: BTreeMap<TransportType, DirectionNames>,
     /// A departure is shown as delayed when its delay exceeds this many minutes.
     #[serde(default = "default_delay_threshold")]
     #[schemars(range(min = 0, max = 30))]
@@ -202,6 +219,7 @@ impl Default for Config {
             transport_types: vec![TransportType::Ubahn],
             colors: BTreeMap::new(),
             grouping: Grouping::None,
+            direction_names: BTreeMap::new(),
             delay_threshold_minutes: default_delay_threshold(),
             refresh_seconds: default_refresh(),
         }
@@ -256,6 +274,15 @@ impl Config {
 
         if self.transport_types.is_empty() {
             errors.push("transport_types", "empty");
+        }
+
+        for (kind, names) in &self.direction_names {
+            let path = JsonPath::root().key("direction_names").key(kind.as_api());
+            for (key, name) in [("outward", &names.outward), ("return", &names.back)] {
+                if let Some(name) = name {
+                    check_text(&mut errors, &path.clone().key(key), name);
+                }
+            }
         }
 
         range(
@@ -494,6 +521,49 @@ mod tests {
             "colors": {"UBAHN": "hotpink"},
         }));
         assert!(bad.is_err());
+    }
+
+    #[test]
+    fn direction_names_round_trip_and_are_optional() {
+        let cfg: Config = serde_json::from_value(json!({
+            "station": { "id": "de-DELFI_de:09162:130", "name": "x" },
+            "transport_types": ["BUS"],
+            "direction_names": { "BUS": { "outward": "Innenstadt", "return": "Haslbach" } }
+        }))
+        .unwrap();
+        let names = &cfg.direction_names[&TransportType::Bus];
+        assert_eq!(names.outward.as_deref(), Some("Innenstadt"));
+        assert_eq!(names.back.as_deref(), Some("Haslbach"));
+        assert!(cfg.validate().is_ok());
+        assert_eq!(
+            serde_json::to_value(&cfg).unwrap()["direction_names"],
+            json!({ "BUS": { "outward": "Innenstadt", "return": "Haslbach" } })
+        );
+        assert!(Config::sample().direction_names.is_empty());
+    }
+
+    #[test]
+    fn direction_names_are_validated_like_texts() {
+        let mut cfg = Config::sample();
+        cfg.direction_names.insert(
+            TransportType::Bus,
+            DirectionNames {
+                outward: Some(" ".to_owned()),
+                back: Some("x".repeat(81)),
+            },
+        );
+        assert_eq!(
+            codes(&cfg),
+            vec![
+                ("direction_names.BUS.outward".into(), "empty".into()),
+                ("direction_names.BUS.return".into(), "too_long".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn direction_names_reject_unknown_directions() {
+        assert!(serde_json::from_value::<DirectionNames>(json!({ "sideways": "x" })).is_err());
     }
 
     #[test]

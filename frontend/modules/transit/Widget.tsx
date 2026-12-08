@@ -31,6 +31,7 @@ import {
   type TransitConfig,
 } from "./config";
 import {
+  directionName,
   groupDepartures,
   minutesUntil,
   showsTypeHeadings,
@@ -172,7 +173,9 @@ function Groups({
           {grouping === "type"
             ? rows(group.departures, t(`transport.${group.type}`))
             : group.directions.map((direction) => {
-                const label = direction.destinations.join(" · ");
+                const label =
+                  directionName(config, group.type, direction) ??
+                  direction.destinations.join(" · ");
                 return (
                   <section key={direction.key} className="flex flex-col gap-1">
                     <h4 className="text-md text-text-muted">{label}</h4>

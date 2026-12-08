@@ -436,7 +436,7 @@ mod tests {
     /// TG6: grouped, a busy bus line keeps its cap and leaves room for the U-Bahn.
     #[tokio::test]
     async fn tg6_grouping_applies_to_the_fetched_board() {
-        let mut entries: Vec<Value> = (0..12).map(|m| stop_time("BUS", "54", m)).collect();
+        let mut entries: Vec<Value> = (0..14).map(|m| stop_time("BUS", "54", m)).collect();
         entries.push(stop_time("SUBWAY", "U2", 30));
         let mock = Mock::start(200, stop_times(entries)).await;
         let config = Config {
@@ -447,7 +447,7 @@ mod tests {
         let response = board(&mock, &config, &MemCache::default(), now())
             .await
             .unwrap();
-        assert_eq!(response.departures.len(), 5);
+        assert_eq!(response.departures.len(), crate::domain::GROUP_SIZE + 1);
         assert_eq!(response.departures.last().unwrap().line, "U2");
         assert!(
             mock.last_query()

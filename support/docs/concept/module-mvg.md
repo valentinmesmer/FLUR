@@ -20,6 +20,8 @@ station:
 transport_types: [UBAHN]          # UBAHN | SBAHN | BUS | TRAM | REGIONAL_BUS | …
 colors: { UBAHN: blue }           # optional badge colour per type (category palette name)
 grouping: none                    # none | type | type_direction
+direction_names:                 # optional, per transport type; only with type_direction
+  BUS: { outward: "Innenstadt", return: "Haslbach" }   # a name replaces the destinations as heading
 delay_threshold_minutes: 2        # 0–30
 refresh_seconds: 60               # 60–300
 ```
@@ -54,7 +56,7 @@ Response:
 4. **MV4** `delay_minutes > delay_threshold_minutes` is shown as delayed.
 5. **MV5** Cache key `flur:mvg:{global_id}:{transport_types}` (types sorted; shared across tenants – public data) holds the normalized departures of the stop. The snapshot is *fresh* for `refresh_seconds`; only then MVG is not asked. It stays in Redis for a further 10 min (`STALE_GRACE`) so that a stale copy exists when MVG fails: on upstream error the snapshot is returned with `stale: true`; without any snapshot 502 `integration_unavailable`. Timeout 5 s. (Deviation from the earlier "TTL `refresh_seconds`" wording: a TTL equal to the refresh interval would leave no snapshot for the stale fallback.)
 
-6. **MV6** `grouping` (`none` default, `type`, `type_direction`) only changes how much the board holds and how the frontend lays it out. Grouped, the board keeps at most 4 departures per group (`GROUP_SIZE`: a transport type, or for `type_direction` one direction of a type) instead of 10 in all, so a busy bus line cannot push a rare train off. A *direction* is the way along the line: the response carries `direction` (`outward`/`return`, from the `H`/`R` segment of the upstream `lineId`, e.g. `swm:010U2:G:H:016`; absent if the id has none). Lines of one type running the same way share a direction whatever their destination (as in the legacy monitor). Type headings appear only when the board holds more than one transport type.
+6. **MV6** `grouping` (`none` default, `type`, `type_direction`) only changes how much the board holds and how the frontend lays it out. Grouped, the board keeps at most 10 departures per group (the tile measures how many fit; a larger cap fills tall tiles) (`GROUP_SIZE`: a transport type, or for `type_direction` one direction of a type) instead of 10 in all, so a busy bus line cannot push a rare train off. A *direction* is the way along the line: the response carries `direction` (`outward`/`return`, from the `H`/`R` segment of the upstream `lineId`, e.g. `swm:010U2:G:H:016`; absent if the id has none). Lines of one type running the same way share a direction whatever their destination (as in the legacy monitor). Type headings appear only when the board holds more than one transport type. `direction_names` (per transport type, `outward` and `return`, 1–80 characters each; blank names are rejected) is display only: a direction with a name is headed by it (tile: replaces "Richtung {first destination}"; detail: replaces the joined destinations), one without keeps the destinations. The config form offers the inputs only with `type_direction`.
 
 ## Widget
 
@@ -87,8 +89,8 @@ Response:
 | MG2 | upstream 500, cache present | 200 `stale: true` |
 | MG3 | upstream 500, no cache | 502 `integration_unavailable` |
 | MG4 | `global_id: "de:09162:130&x=1"` | 422 |
-| MG6 | `type_direction`, 12 buses of one line and 1 U-Bahn | 4 buses and the U-Bahn |
-| MG8 | `type_direction`, U2 and U8 outward, U2 return, 6 each | 4 outward (both lines), 4 return |
+| MG6 | `type_direction`, 14 buses of one line and 1 U-Bahn | 10 buses and the U-Bahn |
+| MG8 | `type_direction`, U2 and U8 outward, U2 return, 14 each | 10 outward (both lines), 10 return |
 | MG7 | `type`, two bus lines with 6 departures each | 4 buses (the type's cap) |
 
 ## Source map

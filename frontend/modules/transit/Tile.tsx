@@ -11,6 +11,7 @@ import {
 } from "@/module-sdk";
 import { refreshIntervalMs, type TransitConfig } from "./config";
 import {
+  directionName,
   groupDepartures,
   minutesUntil,
   showsTypeHeadings,
@@ -36,10 +37,11 @@ const departureKey = (departure: Departure) =>
 /** Group heading of every departure: by type, or by direction, named after its first destination (rule TR6); none without grouping. */
 function groupLabels(
   departures: Departure[],
-  grouping: NonNullable<TransitConfig["grouping"]>,
+  config: TransitConfig,
   t: ReturnType<typeof useModuleTranslations>,
 ): Map<Departure, string> {
   const labels = new Map<Departure, string>();
+  const grouping = config.grouping ?? "none";
   if (grouping === "none") return labels;
   const types = groupDepartures(departures);
   const several = showsTypeHeadings(types);
@@ -50,7 +52,9 @@ function groupLabels(
       continue;
     }
     for (const direction of type.directions) {
-      const towards = t("tile.towards", { destination: direction.destinations[0] ?? "" });
+      const towards =
+        directionName(config, type.type, direction) ??
+        t("tile.towards", { destination: direction.destinations[0] ?? "" });
       const label = several ? `${t(`transport.${type.type}`)} · ${towards}` : towards;
       for (const departure of direction.departures) labels.set(departure, label);
     }
@@ -94,7 +98,7 @@ export function Tile({ instance }: TileProps<TransitConfig>) {
     figure = { value: "–", caption: t("widget.cancelled"), tone: "danger" };
   }
 
-  const labels = groupLabels(departures, config.grouping ?? "none", t);
+  const labels = groupLabels(departures, config, t);
   const lines: TileLine[] = departures.map((departure) => ({
     key: departureKey(departure),
     lead: badge(departure),

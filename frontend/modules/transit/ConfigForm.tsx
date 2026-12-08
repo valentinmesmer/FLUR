@@ -24,6 +24,8 @@ import {
   BADGE_COLORS,
   type BadgeColor,
   colorOf,
+  DIRECTIONS,
+  type Direction,
   DOT_CLASS,
   GROUPINGS,
   type Grouping,
@@ -138,6 +140,36 @@ export function ConfigForm({
         </FormField>
       </div>
 
+      {value.grouping === "type_direction" && value.transport_types.length > 0 ? (
+        <fieldset className="flex flex-col gap-3 border-t border-border pt-4" disabled={disabled}>
+          <legend className="text-md font-semibold text-text">{t("form.directionNames")}</legend>
+          <p className="text-sm text-text-muted">{t("form.directionNamesHelp")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {value.transport_types.flatMap((type) =>
+              DIRECTIONS.map((direction) => (
+                <FormField
+                  key={`${type}-${direction}`}
+                  label={t("form.directionNameOf", {
+                    direction: t(`form.directions.${direction}`),
+                    type: t(`transport.${type}`),
+                  })}
+                  error={errorAt(`direction_names.${type}.${direction}`)}
+                  disabled={disabled}
+                >
+                  <Input
+                    value={value.direction_names?.[type]?.[direction] ?? ""}
+                    placeholder={t("form.directionNamePlaceholder")}
+                    onChange={(event) =>
+                      onChange(withDirectionName(value, type, direction, event.target.value))
+                    }
+                  />
+                </FormField>
+              )),
+            )}
+          </div>
+        </fieldset>
+      ) : null}
+
       <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
         <NumberField
           label={t("form.delayThreshold")}
@@ -160,6 +192,23 @@ export function ConfigForm({
       </div>
     </div>
   );
+}
+
+/** Sets one direction name; an empty one is removed, so the config never holds blank names. */
+function withDirectionName(
+  config: TransitConfig,
+  type: TransportType,
+  direction: Direction,
+  name: string,
+): TransitConfig {
+  const names = { ...config.direction_names?.[type], [direction]: name };
+  if (name.trim() === "") delete names[direction];
+  const next = { ...config.direction_names, [type]: names };
+  if (Object.keys(names).length === 0) delete next[type];
+  const { direction_names: _old, ...rest } = config;
+  return (
+    Object.keys(next).length > 0 ? { ...rest, direction_names: next } : rest
+  ) as TransitConfig;
 }
 
 /** Adds or removes `item`, keeping the order of `all`. */

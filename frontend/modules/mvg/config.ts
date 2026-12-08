@@ -70,6 +70,13 @@ export function transportBadge(config: Pick<MvgConfig, "colors">, type: string):
 export const GROUPINGS = ["none", "type", "type_direction"] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 
+/** The two directions along a line (API `direction`). */
+export const DIRECTIONS = ["outward", "return"] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+/** Own names of the directions of one transport type; a missing one keeps the destinations as heading. */
+export type DirectionNames = Partial<Record<Direction, string>>;
+
 /** Fields of the MVG configuration (backend `Config`). */
 export interface MvgConfig extends Record<string, unknown> {
   station: { global_id: string; name: string };
@@ -78,6 +85,8 @@ export interface MvgConfig extends Record<string, unknown> {
   colors?: Partial<Record<TransportType, BadgeColor>>;
   /** Missing means `none`. */
   grouping?: Grouping;
+  /** Own heading per transport type and direction, used when grouped by direction (rule MV6). */
+  direction_names?: Partial<Record<TransportType, DirectionNames>>;
   delay_threshold_minutes?: number;
   refresh_seconds?: number;
 }
