@@ -250,7 +250,7 @@ export interface paths {
         /**
          * Leaves a flat on one's own behalf (`DELETE /api/v1/me/memberships/{tenant_id}`).
          * @description Every member may leave, global admins included: the global role is not a membership.
-         *     The last tenant admin cannot leave (P8, `last_tenant_admin`).
+         *     The last tenant admin cannot leave (P7, `last_tenant_admin`).
          */
         delete: operations["leaveFlat"];
         options?: never;
@@ -892,6 +892,23 @@ export interface paths {
         put?: never;
         /** `POST /tenants/{tenant_id}/residents/{id}/move-out` (E5, E9) */
         post: operations["moveOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/residents/{id}/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /tenants/{tenant_id}/residents/{id}/stays` (E6, E9) */
+        put: operations["updateStays"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2619,6 +2636,19 @@ export interface components {
          * @enum {string}
          */
         Status: "open" | "catch_up" | "missed" | "done" | "done_late";
+        /** @description One stay in the body of `PUT /tenants/{tenant_id}/residents/{id}/stays`. */
+        StayInput: {
+            /**
+             * Format: date
+             * @description First day of the stay.
+             */
+            entry_date: string;
+            /**
+             * Format: date
+             * @description Move-out day (exclusive); `null` while living there.
+             */
+            exit_date?: string | null;
+        };
         /** @description One stay of a resident in the flat. */
         StayView: {
             /**
@@ -2631,6 +2661,11 @@ export interface components {
              * @description Move-out day (exclusive); `null` while living there.
              */
             exit_date?: string | null;
+        };
+        /** @description Body of `PUT /tenants/{tenant_id}/residents/{id}/stays` (E6): all stays of the resident. */
+        StaysInput: {
+            /** @description The complete list of stays; replaces the current one. At least one. */
+            stays: components["schemas"]["StayInput"][];
         };
         /** @description Everything together, for the home-screen tile. */
         Summary: {
@@ -5727,6 +5762,53 @@ export interface operations {
                 };
             };
             /** @description Exit before entry */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateStays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flat */
+                tenant_id: string;
+                /** @description Resident id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaysInput"];
+            };
+        };
+        responses: {
+            /** @description Stays replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidentView"];
+                };
+            };
+            /** @description Unknown resident */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No stay, exit before entry or overlapping stays */
             422: {
                 headers: {
                     [name: string]: unknown;

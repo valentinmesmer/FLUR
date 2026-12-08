@@ -17,14 +17,25 @@ export function overviewPath(offset: number): string {
 }
 
 /**
- * Tasks of the current round that still have to be done. With a resident only their tasks;
- * without (a kiosk, a user without link) all of them. Earlier rounds are not mentioned (see the widget).
+ * Tasks that still have to be done: the open ones of the current round plus the catch-up ones of
+ * the round before (`previous`, when its answer is known). With a resident only their tasks;
+ * without (a kiosk, a user without link) all of them. Catch-up tasks come first.
  */
-export function pendingAssignments(overview: Overview, residentId: string | null): Assignment[] {
-  if (!overview.period.current) return [];
-  return overview.period.assignments
-    .filter((assignment) => assignment.status === "open")
-    .filter((assignment) => residentId === null || assignment.resident_id === residentId);
+export function pendingAssignments(
+  overview: Overview,
+  residentId: string | null,
+  previous?: Overview,
+): Assignment[] {
+  if (!overview.period.current || overview.no_tasks) return [];
+  const mine = (assignment: Assignment) =>
+    residentId === null || assignment.resident_id === residentId;
+  const catchUp = (previous?.period.assignments ?? []).filter(
+    (assignment) => assignment.status === "catch_up" && mine(assignment),
+  );
+  const open = overview.period.assignments.filter(
+    (assignment) => assignment.status === "open" && mine(assignment),
+  );
+  return [...catchUp, ...open];
 }
 
 function patch(overview: Overview, id: string, change: (a: Assignment) => Assignment): Overview {

@@ -80,6 +80,7 @@ VG3 and VG4 are `domain::listed` table tests and `tests/database.rs` of `expense
 | POST | `/tenants/{t}/residents/move-in` | Manage |
 | POST | `/tenants/{t}/residents/{id}/move-in` | Manage |
 | POST | `/tenants/{t}/residents/{id}/move-out` | Manage |
+| PUT | `/tenants/{t}/residents/{id}/stays` | Manage |
 | PATCH | `/tenants/{t}/residents/{id}` | `Act{Some(id)}` for `nickname`, `birth_date`; Manage for the names |
 
 ## Rules
@@ -87,11 +88,11 @@ VG3 and VG4 are `domain::listed` table tests and `tests/database.rs` of `expense
 1. **E1** Move-in requires non-empty names and a valid `entry_date` (422 otherwise).
 2. **E4** The core calls `residency_guard` of every enabled module instance; the first rejection is returned with its module code.
 3. **E5** Move-out: `exit_date` of the latest stay defaults to today, must be ≥ its `entry_date`; always allowed otherwise.
-4. **E6** Stays change only via move-in/move-out, not via PATCH.
+4. **E6** Stays change via move-in/move-out, or are corrected as a whole with `PUT …/{id}/stays` (Manage): the list replaces all stays, needs at least one, is sorted by entry day, every `exit_date ≥ entry_date` (B5), each stay ends on or before the next one starts, only the last may be open (422 `stays` / `exit_date` / `entry_date`). No module guard runs and no `on_resident_changed`; `residents.changed` is published and the audit action is `residents.resident.stays_updated`. PATCH never changes stays.
 5. **E10** A known resident moves in again with a new stay (`POST …/{id}/move-in`, same guards as E4): every earlier stay must have ended on or before the new `entry_date` (the exit day itself is free). A running stay is `already_living`, an overlap `overlaps_stay` (422 on `entry_date`).
 6. **E9** After every residency change the core calls `on_resident_changed` on all enabled instances and publishes `residents.changed`.
 
-Access ends with the residency: from the move-out day on, the linked account (member or tenant admin) can no longer enter the flat ([roles and permissions](roles-and-permissions.md#rules), P9), and its IdP account is locked once nothing else needs it ([identity](identity-and-onboarding.md#rules), I11). The move-out of the last staying tenant admin is rejected (P7).
+A member's access ends with the residency: from the move-out day on, the linked member account can no longer enter the flat ([roles and permissions](roles-and-permissions.md#rules), P9). The membership and the IdP account stay as they are, so moving in again restores the access. A tenant admin keeps access after moving out, until another admin demotes or removes them.
 
 ## Golden test cases
 
@@ -103,6 +104,9 @@ Access ends with the residency: from the move-out day on, the linked account (me
 | B6 | stay `2026-01-01` to `2026-06-01`, new stay from `2026-06-01` / `2026-09-01` | allowed |
 | B7 | same, new stay from `2026-05-31` | 422 `overlaps_stay` |
 | B8 | open stay, new stay | 422 `already_living` |
+| B9 | edit stays to `[01-01, 06-01)` and `[06-01, open)` | allowed |
+| B10 | edit stays so one starts before the previous exit, or an open stay is not last | 422 `overlaps_stay` |
+| B11 | edit stays to an empty list | 422 `stays` |
 
 ## Status
 

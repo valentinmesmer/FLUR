@@ -210,9 +210,6 @@ entries:
       permissions:
         - authentik_stages_invitation.add_invitation
         - authentik_flows.view_flow
-        # Locking accounts after a move-out (accounts.lock job).
-        - authentik_core.view_user
-        - authentik_core.change_user
 
   - model: authentik_core.group
     id: group-flur-service

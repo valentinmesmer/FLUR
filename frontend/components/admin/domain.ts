@@ -54,6 +54,26 @@ export function canMoveInAgain(resident: ResidentView, day: string): boolean {
   return residencyStatus(resident, day) === "left";
 }
 
+/** A stay as the edit form holds it; an empty `exit_date` means "lives there". */
+export type StayDraft = { entry_date: string; exit_date: string };
+
+export type StaysProblem = "empty" | "missingEntry" | "beforeEntry" | "overlap";
+
+/** Mirrors the server rule E6 so the form can say what is wrong; the server stays the authority. */
+export function staysProblem(stays: StayDraft[]): StaysProblem | null {
+  if (stays.length === 0) return "empty";
+  if (stays.some((stay) => !stay.entry_date)) return "missingEntry";
+  if (stays.some((stay) => stay.exit_date && stay.exit_date < stay.entry_date)) {
+    return "beforeEntry";
+  }
+  const sorted = [...stays].sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+  const overlap = sorted.some((stay, index) => {
+    const previous = sorted[index - 1];
+    return previous !== undefined && (!previous.exit_date || previous.exit_date > stay.entry_date);
+  });
+  return overlap ? "overlap" : null;
+}
+
 const SLUG_MAX_LENGTH = 40;
 const SLUG_TRANSLITERATIONS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
 

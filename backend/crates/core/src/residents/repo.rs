@@ -181,6 +181,23 @@ pub async fn insert_stay(
     .map(|_| ())
 }
 
+/// Replaces all stays of a resident (E6).
+pub async fn replace_stays(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    resident: ResidentId,
+    stays: &[Stay],
+) -> Result<(), sqlx::Error> {
+    sqlx::query("delete from residency where resident_id = $1")
+        .bind(resident)
+        .execute(&mut *conn)
+        .await?;
+    for stay in stays {
+        insert_stay(&mut *conn, tenant, resident, stay).await?;
+    }
+    Ok(())
+}
+
 /// Writes the exit day of the latest stay of a resident.
 pub async fn set_exit(
     conn: &mut PgConnection,

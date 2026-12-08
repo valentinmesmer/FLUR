@@ -93,8 +93,8 @@ pub fn authorize(p: &Principal, a: &Action) -> Result<(), AuthzError> {
 4. **P4** Every `Act`/`Manage`/`Platform` write records an audit event with the actor (user id **or** kiosk id) and, where a resident is concerned, the subject ([audit-log](audit-log.md)).
 5. **P5** Responses expose capabilities the UI needs (e.g. `can_complete`: "is the round still open?") computed by the module's domain rules; permission differences exist only for `Manage`, which the UI learns from `useActor().isAdmin`. The frontend never re-implements rules.
 6. **P6** A disabled user (`app_user.disabled_at`) or revoked kiosk gets 401 on every request.
-7. **P7** At least one tenant admin who stays must remain per tenant (`last_tenant_admin`): one without a resident, or one who lives in the flat and has no move-out day. This guards demoting, removing, leaving, relinking and the move-out of an admin's resident.
-9. **P9** *Entry rule:* a user enters a flat (and sees it in `/me`) with a membership whose linked resident lives there today. Only a tenant admin may be without a resident link; a member without one is out. This holds for members and tenant admins alike; global admins are not bound by it. Everyone else gets `404` like a non-member. The rule is derived on every request from the resident's dates: "moved out" means `exit_date ≤ today` in the tenant's time zone (the move-out day already counts), nothing is stored and no job runs, so a future-dated move-out takes effect by itself. Open realtime streams end at their next re-check (RT5). The IdP account is locked separately ([identity](identity-and-onboarding.md#rules), I11). Code: `Tenancy::resolve` / `may_enter` / `memberships_of`. *implemented*.
+7. **P7** At least one tenant admin must remain per tenant (`last_tenant_admin`). This guards demoting, removing and leaving. A move-out never takes an admin away (P9).
+9. **P9** *Entry rule:* member and tenant admin are two separate things, and the residency binds only the member. A member enters a flat (and sees it in `/me`) only while the linked resident lives there today; a member without a resident link is out. A tenant admin always enters: without a resident link, and also when the linked resident has moved out or has not moved in yet. Their access ends only when another admin demotes or removes them. A user acts as their linked resident only while that resident lives in the flat; otherwise the principal has no resident, so "for whom?" defaults stay empty. Global admins are not bound by the entry rule. Everyone else gets `404` like a non-member. For a member the rule is derived on every request from the resident's dates: "moved out" means `exit_date ≤ today` in the tenant's time zone (the move-out day already counts), nothing is stored and no job runs, so a future-dated move-out takes effect by itself. Open realtime streams end at their next re-check (RT5). The IdP account is never touched. Code: `Tenancy::resolve` / `may_enter` / `memberships_of`. *implemented*.
 
 ## Golden test cases
 
@@ -107,16 +107,17 @@ pub fn authorize(p: &Principal, a: &Action) -> Result<(), AuthzError> {
 | R5 | kiosk | `PUT /tenants/{t}/views/me/{layout}` | 403 |
 | R6 | member without resident | any tenant endpoint | 404 (P9) |
 | R6b | tenant admin without resident | `GET /tenants/{t}/members` | 200 |
-| R6c | member or tenant admin whose resident has `exit_date` ≤ today, or `entry_date` in the future | tenant endpoint, `/me`, open stream | 404, flat not listed, stream ends (P9) |
+| R6c | member whose resident has `exit_date` ≤ today, or `entry_date` in the future | tenant endpoint, `/me`, open stream | 404, flat not listed, stream ends (P9) |
 | R6d | member whose resident has `exit_date` = tomorrow | tenant endpoint | allowed (P9) |
-| R12 | the only other tenant admin has a move-out day | move-out, demote, remove or leave of the remaining one | 409 `last_tenant_admin` (P7) |
+| R6e | tenant admin whose resident has `exit_date` ≤ today, or `entry_date` in the future | tenant endpoint, `/me`, open stream | allowed, flat listed, stream stays open (P9) |
+| R12 | the only tenant admin | demote, remove or leave | 409 `last_tenant_admin` (P7); with any other tenant admin, also one who moved out: allowed; the move-out of their resident: always allowed |
 | R7 | member with resident R2 | complete chore of R3 | 200, audit actor = user id, subject R3 |
 | R8 | kiosk | complete chore of R3 | 200, audit actor = kiosk id, subject R3 |
 | R9 | disabled user | any | 401 |
 | R10 | full matrix | 4 principals × 4 action kinds | table test equals matrix above (`core/src/authz/mod.rs`) |
 | R11 | user with resident / kiosk | create an absence without `resident_id` | own resident / 422 |
 
-Tests: R6–R6d `entry_rule` and `a_member_loses_the_flat_on_the_move_out_day` in `core/src/tenancy/mod.rs`; R12 `only_an_admin_who_stays_counts_as_the_remaining_one` in `core/src/tenants/members.rs` (database tests need `FLUR_TEST_DATABASE_URL`); R7 and R8 `module-api/tests/contract.rs` (`every_actor_may_act`) and the module database tests; R10 `matrix_is_the_documented_one` in `core/src/authz/mod.rs`; R11 `modules/calendar/tests/database.rs`. R1–R5 and R9 have no test yet.
+Tests: R6–R6e `entry_rule` and `a_member_loses_the_flat_on_the_move_out_day` (also the acting resident) in `core/src/tenancy/mod.rs`; R12 `any_other_admin_counts_as_the_remaining_one` in `core/src/tenants/members.rs` (database tests need `FLUR_TEST_DATABASE_URL`); R7 and R8 `module-api/tests/contract.rs` (`every_actor_may_act`) and the module database tests; R10 `matrix_is_the_documented_one` in `core/src/authz/mod.rs`; R11 `modules/calendar/tests/database.rs`. R1–R5 and R9 have no test yet.
 
 ## Source map
 

@@ -12,7 +12,6 @@
 //! * `/invitations/{token}/…`: accepting (any logged-in user) and the public
 //!   registration link for a person without an account.
 
-pub mod account_lock;
 pub mod admin;
 pub mod audit;
 pub mod idp;

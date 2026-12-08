@@ -30,7 +30,7 @@
   "too_many": "Das sind zu viele Einträge.",
   "invitation_invalid": "Diese Einladung ist nicht mehr gültig.",
   "resident_already_linked": "Diese Bewohner:in ist schon mit einem anderen Zugang verknüpft.",
-  "last_tenant_admin": "Die Wohnung braucht mindestens eine Verwaltung, die nicht auszieht.",
+  "last_tenant_admin": "Die Wohnung braucht mindestens eine Verwaltung.",
   "slug_taken": "Diese Adresse ist schon vergeben.",
   "pairing_code_invalid": "Der Code ist ungültig oder abgelaufen. Erzeuge in der Verwaltung einen neuen Code.",
   "kiosk_not_pairable": "Dieses Gerät ist schon gekoppelt oder gesperrt.",

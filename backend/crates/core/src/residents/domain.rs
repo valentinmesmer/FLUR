@@ -33,6 +33,8 @@ pub enum DomainError {
     AlreadyLiving,
     /// E10: a new stay overlaps an earlier or later stay.
     OverlapsStay,
+    /// E6: a resident always has at least one stay.
+    NoStay,
 }
 
 /// E1: names must contain a non-blank character.
@@ -88,6 +90,26 @@ pub fn validate_new_stay(existing: &[Stay], entry: NaiveDate) -> Result<(), Doma
         .iter()
         .any(|stay| stay.exit.is_some_and(|exit| exit > entry))
     {
+        return Err(DomainError::OverlapsStay);
+    }
+    Ok(())
+}
+
+/// E6: the stays of a resident after an edit. Sorted by entry day, every stay valid (B5), each
+/// one ends on or before the next one starts (the exit day itself is free), so only the last
+/// one may be open.
+///
+/// # Errors
+/// [`DomainError::NoStay`], [`DomainError::ExitBeforeEntry`], [`DomainError::OverlapsStay`].
+pub fn validate_stays(stays: &[Stay]) -> Result<(), DomainError> {
+    if stays.is_empty() {
+        return Err(DomainError::NoStay);
+    }
+    stays.iter().try_for_each(validate_stay)?;
+    let overlapping = stays
+        .windows(2)
+        .any(|pair| pair[0].exit.is_none_or(|exit| exit > pair[1].entry));
+    if overlapping {
         return Err(DomainError::OverlapsStay);
     }
     Ok(())
@@ -171,6 +193,50 @@ mod tests {
         assert_eq!(
             validate_new_stay(&[past, later], d(2026, 9, 1)),
             Err(DomainError::OverlapsStay)
+        );
+    }
+
+    /// E6: edited stays stay ordered, valid and free of overlaps.
+    #[test]
+    fn edited_stays_golden_cases() {
+        let past = Stay {
+            entry: d(2026, 1, 1),
+            exit: Some(d(2026, 6, 1)),
+        };
+        let open = Stay {
+            entry: d(2026, 6, 1),
+            exit: None,
+        };
+        assert_eq!(validate_stays(&[past, open]), Ok(()));
+        assert_eq!(validate_stays(&[open]), Ok(()));
+        assert_eq!(validate_stays(&[]), Err(DomainError::NoStay));
+        // The exit day of one stay may be the entry day of the next, not later.
+        let early = Stay {
+            entry: d(2026, 5, 31),
+            exit: None,
+        };
+        assert_eq!(
+            validate_stays(&[past, early]),
+            Err(DomainError::OverlapsStay)
+        );
+        // Only the last stay may be open.
+        assert_eq!(
+            validate_stays(&[
+                open,
+                Stay {
+                    entry: d(2027, 1, 1),
+                    exit: None
+                }
+            ]),
+            Err(DomainError::OverlapsStay)
+        );
+        let backwards = Stay {
+            entry: d(2026, 6, 2),
+            exit: Some(d(2026, 6, 1)),
+        };
+        assert_eq!(
+            validate_stays(&[backwards]),
+            Err(DomainError::ExitBeforeEntry)
         );
     }
 

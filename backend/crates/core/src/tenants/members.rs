@@ -4,7 +4,7 @@
 
 //! Memberships of a flat: list, role and resident link, removal.
 //!
-//! The last tenant admin cannot be demoted or removed (rule P8, golden case
+//! The last tenant admin cannot be demoted or removed (rule P7, golden case
 //! `last_tenant_admin`). A resident link is validated through the residents
 //! reader (it must exist in the flat) and can belong to one membership only (ID6).
 
@@ -13,7 +13,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Utc};
 use flur_module_api::{
     ApiError, ApiJson, ResidentId, TenantId, TenantRole, UserId, ValidationErrors,
 };
@@ -185,20 +185,9 @@ pub async fn update(
         let new_resident = body.resident_id.or(current_resident);
         let mut revoked = Vec::new();
 
-        if current_role == TenantRole::TenantAdmin {
-            // P7: demoting, or linking to a resident who does not stay, takes an admin away.
-            let loses_admin = new_role == TenantRole::Member
-                || match new_resident {
-                    Some(resident) if Some(resident) != current_resident => {
-                        !stays(&mut conn, resident, ctx.today()).await?
-                    }
-                    _ => false,
-                };
-            if loses_admin {
-                ensure_other_admin(&mut conn, ctx.tenant_id(), user_id, ctx.today()).await?;
-            }
-        }
         if current_role == TenantRole::TenantAdmin && new_role == TenantRole::Member {
+            // P7: demoting takes an admin away.
+            ensure_other_admin(&mut conn, ctx.tenant_id(), user_id).await?;
             revoked = revoke_active_created_by(&mut conn, ctx.tenant_id(), user_id).await?;
         }
         if let Some(resident) = new_resident {
@@ -271,7 +260,7 @@ pub async fn remove(
         .map_err(db_error)?;
         let role = parse_role(&role.ok_or_else(ApiError::not_found)?)?;
         if role == TenantRole::TenantAdmin {
-            ensure_other_admin(&mut conn, ctx.tenant_id(), user_id, ctx.today()).await?;
+            ensure_other_admin(&mut conn, ctx.tenant_id(), user_id).await?;
         }
         sqlx::query("delete from membership where tenant_id = $1 and user_id = $2")
             .bind(ctx.tenant_id())
@@ -294,7 +283,7 @@ pub async fn remove(
 /// Leaves a flat on one's own behalf (`DELETE /api/v1/me/memberships/{tenant_id}`).
 ///
 /// Every member may leave, global admins included: the global role is not a membership.
-/// The last tenant admin cannot leave (P8, `last_tenant_admin`).
+/// The last tenant admin cannot leave (P7, `last_tenant_admin`).
 #[utoipa::path(
     delete,
     path = "/api/v1/me/memberships/{tenant_id}", operation_id = "leaveFlat",
@@ -315,8 +304,6 @@ pub async fn leave(
     let user_id = ctx.user().user_id;
     let actor = AuditActor::from_principal(ctx.principal());
 
-    let today = tenancy.today(tenant_id).await?;
-
     let tx = tenancy.jobs().tenant_tx(tenant_id).await?;
     {
         let mut conn = tx.conn().await?;
@@ -330,7 +317,7 @@ pub async fn leave(
         .map_err(db_error)?;
         let role = parse_role(&role.ok_or_else(ApiError::not_found)?)?;
         if role == TenantRole::TenantAdmin {
-            ensure_other_admin(&mut conn, tenant_id, user_id, today).await?;
+            ensure_other_admin(&mut conn, tenant_id, user_id).await?;
         }
         sqlx::query("delete from membership where tenant_id = $1 and user_id = $2")
             .bind(tenant_id)
@@ -369,14 +356,11 @@ async fn record_revoked(ctx: &TenantCtx, revoked: Vec<uuid::Uuid>) -> Result<(),
     Ok(())
 }
 
-/// P7: a tenant admin other than `user_id` who stays must remain: one without a resident, or
-/// one who lives here and has no move-out day. Otherwise P9 would soon leave the flat without
-/// anyone to administer it. `conn` must be scoped to the tenant (`resident` is RLS-bound).
-pub(crate) async fn ensure_other_admin(
+/// P7: a tenant admin other than `user_id` must remain.
+async fn ensure_other_admin(
     conn: &mut PgConnection,
     tenant_id: flur_module_api::TenantId,
     user_id: UserId,
-    today: NaiveDate,
 ) -> Result<(), ApiError> {
     // Locks all admin rows of the flat, so two admins leaving at once cannot both pass.
     sqlx::query(
@@ -388,14 +372,11 @@ pub(crate) async fn ensure_other_admin(
     .await
     .map_err(db_error)?;
     let remains: bool = sqlx::query_scalar(
-        "select exists(select 1 from membership m \
-         where m.tenant_id = $1 and m.role = 'tenant_admin' and m.user_id <> $2 \
-         and (m.resident_id is null or exists(select 1 from residency s \
-              where s.resident_id = m.resident_id and s.entry_date <= $3 and s.exit_date is null)))",
+        "select exists(select 1 from membership \
+         where tenant_id = $1 and role = 'tenant_admin' and user_id <> $2)",
     )
     .bind(tenant_id)
     .bind(user_id)
-    .bind(today)
     .fetch_one(conn)
     .await
     .map_err(db_error)?;
@@ -403,23 +384,6 @@ pub(crate) async fn ensure_other_admin(
         return Err(ApiError::conflict("last_tenant_admin"));
     }
     Ok(())
-}
-
-/// Whether the resident lives here and has no move-out day.
-async fn stays(
-    conn: &mut PgConnection,
-    resident: ResidentId,
-    today: NaiveDate,
-) -> Result<bool, ApiError> {
-    sqlx::query_scalar(
-        "select exists(select 1 from residency \
-         where resident_id = $1 and entry_date <= $2 and exit_date is null)",
-    )
-    .bind(resident)
-    .bind(today)
-    .fetch_one(conn)
-    .await
-    .map_err(db_error)
 }
 
 /// ID6: a resident belongs to at most one membership of the flat.
@@ -447,19 +411,19 @@ pub(crate) async fn ensure_resident_free(
 
 #[cfg(test)]
 mod tests {
+    use chrono::NaiveDate;
     use sqlx::Connection;
 
     use super::*;
 
-    // R12: moved out or leaving admins do not count as the remaining admin (P7).
+    // R12: the only tenant admin must remain; any other one counts, also one who moved out (P7).
     #[tokio::test]
     #[ignore = "needs FLUR_TEST_DATABASE_URL"]
-    async fn only_an_admin_who_stays_counts_as_the_remaining_one() {
+    async fn any_other_admin_counts_as_the_remaining_one() {
         let url = std::env::var("FLUR_TEST_DATABASE_URL").expect("FLUR_TEST_DATABASE_URL");
         let mut conn = PgConnection::connect(&url).await.expect("database");
         let mut tx = conn.begin().await.unwrap();
         let day = |d: &str| d.parse::<NaiveDate>().unwrap();
-        let today = day("2026-11-26");
         let tenant: flur_module_api::TenantId = sqlx::query_scalar(
             "insert into tenant (slug, name, timezone) values ('p7-flat', 'F', 'Europe/Berlin') \
              returning id",
@@ -473,15 +437,17 @@ mod tests {
             .await
             .unwrap();
 
-        // (entry, exit of the other admin's resident, counts)
-        let cases = [
-            ("2026-01-01", None, true),
-            ("2026-01-01", Some("2027-01-01"), false),
-            ("2026-01-01", Some("2026-09-01"), false),
-            ("2027-01-01", None, false),
-        ];
         let first = admin(&mut tx, tenant, None).await;
-        for (entry, exit, counts) in cases {
+        let alone = ensure_other_admin(&mut tx, tenant, first).await;
+        assert_eq!(alone.unwrap_err().code(), "last_tenant_admin");
+
+        // (entry, exit of the other admin's resident)
+        let cases = [
+            ("2026-01-01", None),
+            ("2026-01-01", Some("2026-09-01")),
+            ("2027-01-01", None),
+        ];
+        for (entry, exit) in cases {
             let resident: ResidentId = sqlx::query_scalar(
                 "insert into resident (tenant_id, first_name, last_name) \
                  values ($1, 'A', 'B') returning id",
@@ -502,12 +468,10 @@ mod tests {
             .await
             .unwrap();
             let other = admin(&mut tx, tenant, Some(resident)).await;
-            let result = ensure_other_admin(&mut tx, tenant, first, today).await;
-            assert_eq!(result.is_ok(), counts, "{entry} {exit:?}");
-            // The admin without a resident always counts for the others.
-            ensure_other_admin(&mut tx, tenant, other, today)
-                .await
-                .unwrap();
+            for leaving in [first, other] {
+                let result = ensure_other_admin(&mut tx, tenant, leaving).await;
+                assert!(result.is_ok(), "{entry} {exit:?}");
+            }
             sqlx::query("delete from membership where user_id = $1")
                 .bind(other)
                 .execute(&mut *tx)

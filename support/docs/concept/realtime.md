@@ -50,7 +50,7 @@ handler ─(commit)─► events.publish(e) ─► Redis PUBLISH flur:events
 | RTT3 | transaction rolled back | no event |
 | RTT4 | kiosk revoked while connected | `session.revoked`, stream closed |
 
-Status: RT1–RT4 and the shutdown retry hint are *implemented*. RT5 covers kiosk revocation, removed memberships, moved-out members ([P9](roles-and-permissions.md#rules)) and disabled users (re-checked every 60 s). Expiry of the user access token is not yet checked: the verified identity does not carry `exp` yet (follow-up for the auth area).
+Status: RT1–RT4 and the shutdown retry hint are *implemented*. RT5 covers kiosk revocation, removed memberships, moved-out members, not tenant admins ([P9](roles-and-permissions.md#rules)) and disabled users (re-checked every 60 s). Expiry of the user access token is not yet checked: the verified identity does not carry `exp` yet (follow-up for the auth area).
 
 ## Source map
 

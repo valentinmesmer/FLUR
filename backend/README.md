@@ -49,7 +49,7 @@ curl localhost:8080/ready           # database + migrations
 | `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP` | token verification (used from T04) | –, –, `groups`, `flur-admins` |
 | `SECRETS_KEY` | 32 bytes base64, instance secrets (used from T12) | – |
 | `PUBLIC_URL` | invitation links, CSRF origin | – |
-| `AUTHENTIK_API_TOKEN` | registration links and account locks (Authentik) | – |
+| `AUTHENTIK_API_TOKEN` | registration links (Authentik) | – |
 | `FLUR_ENABLED_MODULES` | comma-separated subset of compiled-in modules | all |
 | `FLUR_LOG_FORMAT` | `json` or `pretty` | `pretty` |
 | `FLUR_BIND` | listen address | `0.0.0.0:8080` |

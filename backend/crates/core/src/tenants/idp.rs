@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-//! The Authentik client (ADR-003): registration links and account locks.
+//! The Authentik client (ADR-003): registration links.
 //!
 //! The IdP is invite-only. When the holder of a valid FLUR invitation asks for
 //! an account, FLUR creates one single-use, short-lived Authentik invitation
 //! that fixes the e-mail address, and hands out its enrollment link. Nothing of
-//! it is stored.
-//!
-//! Account locks (rule I11): FLUR deactivates a user and marks it with the user attribute
-//! `flur_locked`; only marked users are ever reactivated. The OIDC subject is the Authentik
-//! user id (`sub_mode: user_id`). Base URL and application slug come from `OIDC_ISSUER`
-//! (`<base>/application/o/<slug>/`); the only extra setting is
-//! `AUTHENTIK_API_TOKEN`.
+//! it is stored. Base URL and application slug come from `OIDC_ISSUER`
+//! (`<base>/application/o/<slug>/`); the only extra setting is `AUTHENTIK_API_TOKEN`.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,7 +16,7 @@ use chrono::{DateTime, Utc};
 use flur_module_api::ApiError;
 use reqwest::Url;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::json;
 use uuid::Uuid;
 
 /// Enrollment flow of the reference setup.
@@ -43,54 +38,6 @@ struct Authentik {
 #[derive(Deserialize)]
 struct Pk {
     pk: Uuid,
-}
-
-/// User attribute marking an account FLUR has locked.
-const LOCK_ATTRIBUTE: &str = "flur_locked";
-
-#[derive(Deserialize)]
-struct User {
-    pk: i64,
-    is_active: bool,
-    is_superuser: bool,
-    #[serde(default)]
-    groups_obj: Vec<Group>,
-    #[serde(default)]
-    attributes: Map<String, Value>,
-}
-
-#[derive(Deserialize)]
-struct Group {
-    name: String,
-}
-
-#[derive(Deserialize)]
-struct Page {
-    pagination: Pagination,
-    results: Vec<User>,
-}
-
-#[derive(Deserialize)]
-struct Pagination {
-    /// Number of the next page, 0 on the last one.
-    next: u32,
-}
-
-/// An account FLUR has locked.
-pub(crate) struct LockedUser {
-    /// Authentik user id (= OIDC subject).
-    pub(crate) pk: i64,
-    attributes: Map<String, Value>,
-}
-
-/// Platform admins and accounts someone else deactivated are not FLUR's to lock.
-fn lockable(user: &User, admin_group: &str) -> bool {
-    user.is_active
-        && !user.is_superuser
-        && user
-            .groups_obj
-            .iter()
-            .all(|group| group.name != admin_group)
 }
 
 /// Splits an Authentik issuer into the base URL and the application slug.
@@ -149,76 +96,6 @@ impl Idp {
         }
     }
 
-    /// Whether the API is configured.
-    pub(crate) fn is_configured(&self) -> bool {
-        self.0.is_some()
-    }
-
-    fn client(&self) -> anyhow::Result<&Authentik> {
-        self.0
-            .as_deref()
-            .ok_or_else(|| anyhow::anyhow!("the IdP is not configured"))
-    }
-
-    /// Deactivates the user unless it is not [`lockable`] or gone; `true` if it did.
-    pub(crate) async fn lock(&self, pk: i64, admin_group: &str) -> anyhow::Result<bool> {
-        let idp = self.client()?;
-        let response = idp
-            .http
-            .get(idp.user_url(pk)?)
-            .bearer_auth(&idp.token)
-            .send()
-            .await?;
-        if response.status() == StatusCode::NOT_FOUND {
-            return Ok(false);
-        }
-        let mut user: User = response.error_for_status()?.json().await?;
-        if !lockable(&user, admin_group) {
-            return Ok(false);
-        }
-        user.attributes
-            .insert(LOCK_ATTRIBUTE.to_owned(), Value::Bool(true));
-        idp.set_active(pk, false, &user.attributes).await?;
-        Ok(true)
-    }
-
-    /// The accounts FLUR has locked.
-    pub(crate) async fn locked(&self) -> anyhow::Result<Vec<LockedUser>> {
-        let idp = self.client()?;
-        let filter = json!({ LOCK_ATTRIBUTE: true }).to_string();
-        let mut users = Vec::new();
-        let mut page = 1;
-        while page != 0 {
-            let mut url = idp.base.join("api/v3/core/users/")?;
-            url.query_pairs_mut()
-                .append_pair("attributes", &filter)
-                .append_pair("page", &page.to_string());
-            let found: Page = idp
-                .http
-                .get(url)
-                .bearer_auth(&idp.token)
-                .send()
-                .await?
-                .error_for_status()?
-                .json()
-                .await?;
-            users.extend(found.results.into_iter().map(|user| LockedUser {
-                pk: user.pk,
-                attributes: user.attributes,
-            }));
-            page = found.pagination.next;
-        }
-        Ok(users)
-    }
-
-    /// Reactivates an account FLUR has locked and removes the mark.
-    pub(crate) async fn unlock(&self, mut user: LockedUser) -> anyhow::Result<()> {
-        user.attributes.remove(LOCK_ATTRIBUTE);
-        self.client()?
-            .set_active(user.pk, true, &user.attributes)
-            .await
-    }
-
     /// Creates a single-use IdP invitation for `email` and returns its enrollment link.
     ///
     /// # Errors
@@ -240,26 +117,6 @@ impl Idp {
 }
 
 impl Authentik {
-    fn user_url(&self, pk: i64) -> anyhow::Result<Url> {
-        Ok(self.base.join(&format!("api/v3/core/users/{pk}/"))?)
-    }
-
-    async fn set_active(
-        &self,
-        pk: i64,
-        active: bool,
-        attributes: &Map<String, Value>,
-    ) -> anyhow::Result<()> {
-        self.http
-            .patch(self.user_url(pk)?)
-            .bearer_auth(&self.token)
-            .json(&json!({ "is_active": active, "attributes": attributes }))
-            .send()
-            .await?
-            .error_for_status()?;
-        Ok(())
-    }
-
     async fn create(&self, email: &str, name: &str, now: DateTime<Utc>) -> anyhow::Result<String> {
         let flow: Pk = self
             .http
@@ -323,29 +180,6 @@ mod tests {
             "https://id.example/auth/if/flow/default-enrollment-flow/\
              ?itoken=00000000-0000-0000-0000-000000000000&next=%2Fauth%2Fapplication%2Flaunch%2Fwg%2F"
         );
-    }
-
-    #[rstest]
-    #[case(true, false, "residents", true)]
-    #[case(false, false, "residents", false)]
-    #[case(true, true, "residents", false)]
-    #[case(true, false, "flur-admins", false)]
-    fn platform_admins_and_inactive_accounts_are_left_alone(
-        #[case] is_active: bool,
-        #[case] is_superuser: bool,
-        #[case] group: &str,
-        #[case] expected: bool,
-    ) {
-        let user = User {
-            pk: 1,
-            is_active,
-            is_superuser,
-            groups_obj: vec![Group {
-                name: group.to_owned(),
-            }],
-            attributes: Map::new(),
-        };
-        assert_eq!(lockable(&user, "flur-admins"), expected);
     }
 
     #[tokio::test]

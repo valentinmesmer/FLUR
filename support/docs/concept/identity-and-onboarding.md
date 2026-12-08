@@ -97,7 +97,7 @@ All *implemented*.
 
 **Change a link:** `PATCH …/members/{user_id}` can move the resident link, never remove it.
 
-**Leave (any member, self):** `DELETE /api/v1/me/memberships/{tenant_id}` → 204; the membership is removed and `tenant.membership.left` is audited. A global admin without membership has nothing to leave. The last tenant admin gets 409 `last_tenant_admin` (P8).
+**Leave (any member, self):** `DELETE /api/v1/me/memberships/{tenant_id}` → 204; the membership is removed and `tenant.membership.left` is audited. A global admin without membership has nothing to leave. The last tenant admin gets 409 `last_tenant_admin` (P7).
 
 **No flat:** a logged-in user without membership sees an empty state explaining that a flat admin must invite them.
 
@@ -113,13 +113,12 @@ All *implemented*.
 8. **I8** *(implemented)* When a member leaves, is removed or is demoted from `tenant_admin` to `member`, every still-active invitation of that flat that this user created is revoked (`revoked_at`) in the same transaction and audited like a manual revoke (`tenant.invitation.revoked`). Used, expired and already revoked invitations, invitations of other creators (global admins without membership included) and of other flats are untouched.
 9. **I9** *(implemented)* The token is part of the URL, so the frontend answers `/invite/*` with `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow` (`frontend/next.config.ts`).
 10. **I10** Only an account whose e-mail equals the invited address (ignoring case) can accept; otherwise 403 `invitation_email_mismatch`. *(implemented)* If the access token says `email_verified: false`, a matching address is refused with 403 `invitation_email_unverified`. A token without the claim is accepted, so the IdP must guarantee that users cannot give themselves an unverified address.
-11. **I11** *(implemented)* *Account lock.* The job `accounts.lock` (every 5 minutes, only with `AUTHENTIK_API_TOKEN`) deactivates the Authentik user whose linked resident has moved out and who is needed nowhere else: no membership with a resident who lives there or will, no tenant admin role without a resident, no open invitation to their address. It marks the user with the attribute `flur_locked` and reactivates only marked users, as soon as one of those conditions holds again (an invitation is enough, so inviting someone again unlocks them). Superusers, members of `OIDC_ADMIN_GROUP` and already inactive users are left alone. Nothing is stored in FLUR. A membership removed before the job ran leaves no move-out behind and locks nothing. The OIDC subject must be the Authentik user id (provider `sub_mode: user_id`).
 
 Implementation notes (*implemented*): validity (revoked, expired, not yet used) is decided in database time (`now()`) so that list, registration and accept agree. Accepting an invitation of an existing member returns the membership unchanged and does not count as a second use (I2). The `invitations.prune` job (invitations that expired or were revoked more than 30 days ago; `tenants::invitations::prune`) is registered with the job runner in `jobs/builtin.rs`. Resident links are checked through the `ResidentsProvider` seam, backed by `residents::read::CoreResidents` in the server (`NoResidents`, which refuses every link, remains for tests).
 
 ## Authentik reference setup
 
-Provider "OAuth2/OpenID": confidential client, redirect `PUBLIC_URL/api/auth/callback/oidc`, **signing key = certificate** (otherwise HS256, not verifiable via JWKS), scopes `openid email profile offline_access`, access token 5–10 min, refresh token 30 days. Group `flur-admins`. **Invite-only enrollment:** the enrollment flow `default-enrollment-flow` (email verification enabled, SMTP configured) starts with an *Invitation stage* (`continue_flow_without_invitation: false`) with the lowest order; the login identification stage has no enrollment flow. The `email` prompt is of type **`text_read_only`**, so the address cannot differ from the invitation's. Users must not be able to change their address afterwards. The email scope mapping may omit `email_verified`; if it sends the claim, it must be true for verified addresses, otherwise nobody can accept. The application's launch URL is `PUBLIC_URL`. The provider's subject mode is **"based on the user's ID"** (`sub_mode: user_id`). A service account with an API token (backend `AUTHENTIK_API_TOKEN`) has exactly the permissions `add_invitation`, `view_flow`, `view_user` and `change_user`. Base URL and application slug come from `OIDC_ISSUER`. The dev stack ships all of this as a blueprint (`support/dev/authentik-blueprints/`). The production Authentik is deployed from another repository and needs the same settings. With another IdP, or without the token, only people who already have an account can accept.
+Provider "OAuth2/OpenID": confidential client, redirect `PUBLIC_URL/api/auth/callback/oidc`, **signing key = certificate** (otherwise HS256, not verifiable via JWKS), scopes `openid email profile offline_access`, access token 5–10 min, refresh token 30 days. Group `flur-admins`. **Invite-only enrollment:** the enrollment flow `default-enrollment-flow` (email verification enabled, SMTP configured) starts with an *Invitation stage* (`continue_flow_without_invitation: false`) with the lowest order; the login identification stage has no enrollment flow. The `email` prompt is of type **`text_read_only`**, so the address cannot differ from the invitation's. Users must not be able to change their address afterwards. The email scope mapping may omit `email_verified`; if it sends the claim, it must be true for verified addresses, otherwise nobody can accept. The application's launch URL is `PUBLIC_URL`. The provider's subject mode must not change once people have signed in: `sub` is what identifies an account in FLUR. A service account with an API token (backend `AUTHENTIK_API_TOKEN`) has exactly the permissions `add_invitation` and `view_flow`. Base URL and application slug come from `OIDC_ISSUER`. The dev stack ships all of this as a blueprint (`support/dev/authentik-blueprints/`). The production Authentik is deployed from another repository and needs the same settings. With another IdP, or without the token, only people who already have an account can accept.
 
 The first global admin is the IdP's bootstrap account; everyone else arrives through an invitation.
 
@@ -140,9 +139,8 @@ Network isolation (VPN, IP allow-lists) is deliberately not part of the setup.
 | ID9 | Account with another or no address accepts | 403 `invitation_email_mismatch` |
 | ID10 | Registration without `AUTHENTIK_API_TOKEN` | 503 `registration_unavailable` |
 | ID14 | Token with `email_verified: false` accepts an invitation for its address | 403 `invitation_email_unverified`; without the claim: accepted |
-| ID13 | resident moved out, no other flat | account locked (I11); with another flat or an open invitation it stays or is reactivated |
 
-Tests: ID8–ID9 are table tests in `invitations.rs`, ID10 is a test in `tenants/idp.rs`, ID14 covers the claim parsing in `auth/oidc.rs`, ID13 table tests in `tenants/account_lock.rs` and `tenants/idp.rs`; the invitation revocation of I8 is an ignored database test (`FLUR_TEST_DATABASE_URL`) in `invitations.rs`, called by leave, remove and demote (`members.rs`). Token verification and group claims have unit tests in `auth/`; the other cases have no test.
+Tests: ID8–ID9 are table tests in `invitations.rs`, ID10 is a test in `tenants/idp.rs`, ID14 covers the claim parsing in `auth/oidc.rs`; the invitation revocation of I8 is an ignored database test (`FLUR_TEST_DATABASE_URL`) in `invitations.rs`, called by leave, remove and demote (`members.rs`). Token verification and group claims have unit tests in `auth/`; the other cases have no test.
 
 ## Source map
 
@@ -155,8 +153,7 @@ Tests: ID8–ID9 are table tests in `invitations.rs`, ID10 is a test in `tenants
 | `GET /api/v1/me` (*implemented*) | `backend/crates/core/src/auth/me.rs` |
 | ~~Fake IdP and signed test tokens~~ (removed, see [testing](testing.md)) | – |
 | Tenants, memberships, invitations (*implemented*) | `backend/crates/core/src/tenants/` (`tenant.rs`, `members.rs`, `invitations.rs`, `audit.rs`) |
-| IdP client: registration links, account locks (*implemented*) | `backend/crates/core/src/tenants/idp.rs` |
-| Account lock job (*implemented*) | `backend/crates/core/src/tenants/account_lock.rs` |
+| IdP client: registration links (*implemented*) | `backend/crates/core/src/tenants/idp.rs` |
 | Global admin API (*implemented*) | `backend/crates/core/src/tenants/admin.rs` |
 | Auth.js config | `frontend/lib/auth.ts` |
 | Invite pages | `frontend/app/(auth)/invite/[token]/` |

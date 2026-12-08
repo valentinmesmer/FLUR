@@ -17,7 +17,6 @@ use tokio::net::TcpListener;
 
 use flur_core::jobs::{JobRunner, builtin};
 use flur_core::secrets::{Secrets, SecretsKey};
-use flur_core::tenants::account_lock;
 use flur_module_api::SystemClock;
 use flur_server::config::Config;
 use flur_server::state::AppState;
@@ -131,11 +130,6 @@ async fn serve() -> anyhow::Result<()> {
     // Scheduled jobs: every instance runs the loops; leases pick one runner per run.
     let mut runner = JobRunner::new(db, Arc::new(SystemClock), Uuid::new_v4().to_string());
     builtin::register(&mut runner)?;
-    account_lock::register(
-        &mut runner,
-        state.idp.clone(),
-        state.config.oidc.admin_group.clone(),
-    )?;
     runner.register_module_jobs(Arc::new(state.instances.clone()))?;
     let runner = Arc::new(runner);
     tokio::spawn(Arc::clone(&runner).run(events.shutdown_receiver()));

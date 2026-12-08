@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
 import {
@@ -26,6 +26,8 @@ import {
   occupiesOn,
   type ResidentView,
   residencyStatus,
+  type StayDraft,
+  staysProblem,
 } from "./domain";
 import { InviteMemberDialog } from "./invite-member-dialog";
 import {
@@ -38,6 +40,7 @@ import {
   usePatchResident,
   useResidents,
   useTenantView,
+  useUpdateStays,
 } from "./queries";
 import { QueryView } from "./query-view";
 import { useTodayInTenantZone } from "./use-today";
@@ -86,6 +89,7 @@ function ResidentTable({
   const locale = useLocale();
   const today = useTodayInTenantZone();
   const [editing, setEditing] = useState<ResidentView | null>(null);
+  const [editingStays, setEditingStays] = useState<ResidentView | null>(null);
   const [leaving, setLeaving] = useState<ResidentView | null>(null);
   const [returning, setReturning] = useState<ResidentView | null>(null);
   const [granting, setGranting] = useState<ResidentView | null>(null);
@@ -107,17 +111,22 @@ function ResidentTable({
       id: "stays",
       header: t("columns.stays"),
       cell: (row) => (
-        <span className="flex flex-col">
-          {row.stays.map((stay) => (
-            <span key={stay.entry_date}>
-              {stay.exit_date
-                ? t("stayRange", {
-                    entry: formatDay(stay.entry_date, locale),
-                    exit: formatDay(stay.exit_date, locale),
-                  })
-                : t("stayOpen", { entry: formatDay(stay.entry_date, locale) })}
-            </span>
-          ))}
+        <span className="flex items-center gap-2">
+          <span className="flex flex-col">
+            {row.stays.map((stay) => (
+              <span key={stay.entry_date}>
+                {stay.exit_date
+                  ? t("stayRange", {
+                      entry: formatDay(stay.entry_date, locale),
+                      exit: formatDay(stay.exit_date, locale),
+                    })
+                  : t("stayOpen", { entry: formatDay(stay.entry_date, locale) })}
+              </span>
+            ))}
+          </span>
+          <IconButton label={t("editStays")} onClick={() => setEditingStays(row)}>
+            <Icon icon={Pencil} />
+          </IconButton>
         </span>
       ),
     },
@@ -179,6 +188,14 @@ function ResidentTable({
       />
       {editing ? (
         <EditResidentDialog key={editing.id} resident={editing} onClose={() => setEditing(null)} />
+      ) : null}
+      {editingStays ? (
+        <EditStaysDialog
+          key={editingStays.id}
+          resident={editingStays}
+          today={today}
+          onClose={() => setEditingStays(null)}
+        />
       ) : null}
       {granting && tenant ? (
         <InviteMemberDialog
@@ -427,6 +444,122 @@ function EditResidentDialog({
           <DatePicker value={birthDate} onValueChange={setBirthDate} max={today} clearable />
         </FormField>
         <ErrorLine error={patch.error} />
+      </form>
+    </Dialog>
+  );
+}
+
+function EditStaysDialog({
+  resident,
+  today,
+  onClose,
+}: {
+  resident: ResidentView;
+  today: string;
+  onClose: () => void;
+}) {
+  const formId = useId();
+  const t = useTranslations("admin.residents");
+  const toast = useToast();
+  const update = useUpdateStays();
+  const [stays, setStays] = useState<StayDraft[]>(
+    resident.stays.map((stay) => ({
+      entry_date: stay.entry_date,
+      exit_date: stay.exit_date ?? "",
+    })),
+  );
+  const problem = staysProblem(stays);
+
+  function change(index: number, patch: Partial<StayDraft>) {
+    setStays((current) => current.map((stay, at) => (at === index ? { ...stay, ...patch } : stay)));
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (problem) return;
+    update.mutate(
+      {
+        residentId: resident.id,
+        body: {
+          stays: stays.map((stay) => ({
+            entry_date: stay.entry_date,
+            exit_date: stay.exit_date || null,
+          })),
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.toast({ title: t("staysUpdated") });
+          onClose();
+        },
+      },
+    );
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("editStaysTitle")}
+      description={t("editStaysDescription", { name: resident.display_name })}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            disabled={update.isPending || problem !== null}
+          >
+            {t("save")}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+        {stays.map((stay, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: drafts have no id; rows only change in place
+          <div key={index} className="flex items-end gap-2">
+            <FormField label={t("entryDate")} required>
+              <DatePicker
+                value={stay.entry_date}
+                onValueChange={(value) => change(index, { entry_date: value })}
+              />
+            </FormField>
+            <FormField label={t("exitDate")}>
+              <DatePicker
+                value={stay.exit_date}
+                onValueChange={(value) => change(index, { exit_date: value })}
+                min={stay.entry_date || undefined}
+                clearable
+              />
+            </FormField>
+            <IconButton
+              label={t("removeStay")}
+              disabled={stays.length === 1}
+              onClick={() => setStays((current) => current.filter((_, at) => at !== index))}
+            >
+              <Icon icon={Trash2} />
+            </IconButton>
+          </div>
+        ))}
+        <Button
+          variant="ghost"
+          onClick={() => setStays((current) => [...current, { entry_date: today, exit_date: "" }])}
+        >
+          <Icon icon={Plus} />
+          {t("addStay")}
+        </Button>
+        {problem ? (
+          <p role="alert" className="text-sm font-semibold text-danger">
+            {t(`staysProblem.${problem}`)}
+          </p>
+        ) : null}
+        <ErrorLine error={update.error} />
       </form>
     </Dialog>
   );

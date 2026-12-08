@@ -71,7 +71,7 @@ fn routes() -> ModuleRoutes<Self> {
 ```
 
 - No route without an `Action`; no role checks in handlers. `Act` is open to every actor (user or kiosk) for any resident: never restrict a domain action to "the own resident".
-- `ctx.actor()` says who is acting: `Actor::User { user_id, resident }` or `Actor::Kiosk { kiosk_id }`. Use `ctx.actor().resident()` to default "for whom?" and ask only when it is `None`; the frontend counterpart is `useActor()`. Who concerned is the audit subject: `ctx.audit(action, entity, subject)`; the actor itself is recorded by the core.
+- `ctx.actor()` says who is acting: `Actor::User { user_id, resident }` or `Actor::Kiosk { kiosk_id }`. Use `ctx.actor().resident()` (the linked resident, only while it lives in the flat) to default "for whom?" and ask only when it is `None`; the frontend counterpart is `useActor()`. Who concerned is the audit subject: `ctx.audit(action, entity, subject)`; the actor itself is recorded by the core.
 - Database access only through the context transaction (RLS active); never filter by `tenant_id` manually. The `ctx.tx()` guard is a short, scoped borrow: never hold it while calling `ctx.residents()`, `ctx.secret()`, `ctx.peer_get()`, `ctx.audit()` or a helper that locks it again; take it in a tight block after those calls ([M8](multi-tenancy.md#rules)). A second lock fails with an internal error.
 - Writes call `ctx.audit.record(...)` and `ctx.events.publish(DataChanged)`.
 - Errors: own enum, codes prefixed `<type>_`, mapped to RFC 7807 by `module-api`.

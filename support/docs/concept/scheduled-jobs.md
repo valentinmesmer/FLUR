@@ -44,10 +44,9 @@ create table job_lease (
 |---|---|---|---|
 | `audit.prune` | daily 03:30 UTC | core | delete audit events older than 12 months |
 | `invitations.prune` | daily 03:45 UTC | core | delete invitations expired > 30 days |
-| `accounts.lock` | every 5 min | core | lock or reactivate IdP accounts after move-outs ([identity](identity-and-onboarding.md#rules), I11) |
 | `kiosk.prune_pairing` | hourly | core | clear expired pairing codes |
 
-Status: `audit.prune` and `kiosk.prune_pairing` are *implemented* (T09). `invitations.prune` is *implemented* (`jobs/builtin.rs`), `accounts.lock` is *implemented* (`tenants/account_lock.rs`). Module jobs reach the runner through `ModuleJobDispatcher`; the instance enumeration behind it is provided with the instance tables (T12); `cleaning.ensure_periods` is implemented (T14). An interval override `FLUR_JOB_<NAME>_INTERVAL` (seconds, or `15m`, `2h`, `1d`) replaces the schedule with a fixed interval; a daily job without override runs at its fixed time.
+Status: `audit.prune` and `kiosk.prune_pairing` are *implemented* (T09). `invitations.prune` is *implemented* (`jobs/builtin.rs`). Module jobs reach the runner through `ModuleJobDispatcher`; the instance enumeration behind it is provided with the instance tables (T12); `cleaning.ensure_periods` is implemented (T14). An interval override `FLUR_JOB_<NAME>_INTERVAL` (seconds, or `15m`, `2h`, `1d`) replaces the schedule with a fixed interval; a daily job without override runs at its fixed time.
 
 ## Source map
 

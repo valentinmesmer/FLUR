@@ -251,10 +251,16 @@ describe("overview helpers", () => {
     expect(markDone(undefined, "a1")).toBeUndefined();
   });
 
-  it("pending tasks are those of the current round only: the own ones, a kiosk sees all", () => {
+  it("pending tasks: open ones of the current round plus catch-up ones of the round before", () => {
     const names = (list: Assignment[]) => list.map((a) => a.task_name);
     expect(names(pendingAssignments(OVERVIEW, "r1"))).toEqual(["Küche", "Müll"]);
-    expect(names(pendingAssignments(OVERVIEW, null))).toEqual(["Küche", "Bad", "Müll"]);
+    expect(names(pendingAssignments(OVERVIEW, "r1", PAST))).toEqual(["Fenster", "Küche", "Müll"]);
+    expect(names(pendingAssignments(OVERVIEW, null, PAST))).toEqual([
+      "Fenster",
+      "Küche",
+      "Bad",
+      "Müll",
+    ]);
     expect(pendingAssignments(PAST, "r1")).toEqual([]);
   });
 });
@@ -435,7 +441,9 @@ describe("chores tiles", () => {
     stub(OVERVIEW);
     tile("1x1");
     expect(await screen.findByText("Aufgaben offen")).toBeTruthy();
-    expect(screen.getByText("2")).toBeTruthy();
+    // Two open tasks of this round plus "Fenster" to catch up from the round before, in warning yellow.
+    const figure = await screen.findByText("3");
+    expect(figure.className).toContain("text-warning");
     expect(screen.queryByText("Küche")).toBeNull();
   });
 
@@ -444,8 +452,9 @@ describe("chores tiles", () => {
     tile("2x1");
     expect((await screen.findAllByText("Küche")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Müll").length).toBeGreaterThan(0);
-    expect(screen.getByText("2 offen")).toBeTruthy();
-    expect(screen.queryByText("2")).toBeNull();
+    expect(await screen.findByText("3 offen")).toBeTruthy();
+    expect(screen.getAllByText("Fenster").length).toBeGreaterThan(0);
+    expect(screen.queryByText("3")).toBeNull();
   });
 
   it("2x2 on a kiosk: all open tasks, each with the person", async () => {
@@ -453,18 +462,24 @@ describe("chores tiles", () => {
     tile("2x2", true);
     expect((await screen.findAllByText("Bad")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Ben").length).toBeGreaterThan(0);
-    expect(screen.getByText("3 offen")).toBeTruthy();
-    expect(screen.queryByText("3")).toBeNull();
+    expect(await screen.findByText("4 offen")).toBeTruthy();
+    expect(screen.queryByText("4")).toBeNull();
   });
 
   it("nothing left: says so", async () => {
-    stub({
-      ...OVERVIEW,
-      period: {
-        ...OVERVIEW.period,
-        assignments: [assignment({ id: "z", task_name: "Küche", status: "done" })],
+    // r2 has no catch-up task in the round before.
+    stub(
+      {
+        ...OVERVIEW,
+        period: {
+          ...OVERVIEW.period,
+          assignments: [
+            assignment({ id: "z", task_name: "Küche", resident_id: "r2", status: "done" }),
+          ],
+        },
       },
-    });
+      "r2",
+    );
     tile("1x1");
     expect(await screen.findByText("Alles erledigt.")).toBeTruthy();
   });

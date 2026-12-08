@@ -13,6 +13,7 @@ import {
   type ResidentView,
   residencyStatus,
   slugify,
+  staysProblem,
 } from "./domain";
 
 const resident = (id: string, entry: string, exit?: string | null) =>
@@ -71,6 +72,21 @@ describe("residencies (E10)", () => {
     expect(canMoveInAgain(resident("r1", "2023-01-01", "2026-09-01"), "2026-12-07")).toBe(true);
     expect(canMoveInAgain(resident("r1", "2026-01-01"), "2026-12-07")).toBe(false);
     expect(canMoveInAgain(resident("r1", "2027-01-01", "2027-06-01"), "2026-12-07")).toBe(false);
+  });
+});
+
+describe("staysProblem", () => {
+  const stay = (entry_date: string, exit_date = "") => ({ entry_date, exit_date });
+  it("accepts ordered stays, also back to back and with an open last stay", () => {
+    expect(staysProblem([stay("2026-01-01", "2026-06-01"), stay("2026-06-01")])).toBeNull();
+    expect(staysProblem([stay("2026-06-01"), stay("2026-01-01", "2026-06-01")])).toBeNull();
+  });
+  it("names what is wrong", () => {
+    expect(staysProblem([])).toBe("empty");
+    expect(staysProblem([stay("")])).toBe("missingEntry");
+    expect(staysProblem([stay("2026-06-02", "2026-06-01")])).toBe("beforeEntry");
+    expect(staysProblem([stay("2026-01-01", "2026-06-02"), stay("2026-06-01")])).toBe("overlap");
+    expect(staysProblem([stay("2026-01-01"), stay("2027-01-01")])).toBe("overlap");
   });
 });
 

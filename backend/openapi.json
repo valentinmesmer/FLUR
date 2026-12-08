@@ -821,7 +821,7 @@
           "tenants"
         ],
         "summary": "Leaves a flat on one's own behalf (`DELETE /api/v1/me/memberships/{tenant_id}`).",
-        "description": "Every member may leave, global admins included: the global role is not a membership.\nThe last tenant admin cannot leave (P8, `last_tenant_admin`).",
+        "description": "Every member may leave, global admins included: the global role is not a membership.\nThe last tenant admin cannot leave (P7, `last_tenant_admin`).",
         "operationId": "leaveFlat",
         "parameters": [
           {
@@ -4092,6 +4092,77 @@
           },
           "422": {
             "description": "Exit before entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/residents/{id}/stays": {
+      "put": {
+        "tags": [
+          "residents"
+        ],
+        "summary": "`PUT /tenants/{tenant_id}/residents/{id}/stays` (E6, E9)",
+        "operationId": "updateStays",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The flat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Resident id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaysInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stays replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResidentView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No stay, exit before entry or overlapping stays",
             "content": {
               "application/json": {
                 "schema": {
@@ -7928,6 +7999,28 @@
           "done_late"
         ]
       },
+      "StayInput": {
+        "type": "object",
+        "description": "One stay in the body of `PUT /tenants/{tenant_id}/residents/{id}/stays`.",
+        "required": [
+          "entry_date"
+        ],
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the stay."
+          },
+          "exit_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Move-out day (exclusive); `null` while living there."
+          }
+        }
+      },
       "StayView": {
         "type": "object",
         "description": "One stay of a resident in the flat.",
@@ -7947,6 +8040,22 @@
             ],
             "format": "date",
             "description": "Move-out day (exclusive); `null` while living there."
+          }
+        }
+      },
+      "StaysInput": {
+        "type": "object",
+        "description": "Body of `PUT /tenants/{tenant_id}/residents/{id}/stays` (E6): all stays of the resident.",
+        "required": [
+          "stays"
+        ],
+        "properties": {
+          "stays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StayInput"
+            },
+            "description": "The complete list of stays; replaces the current one. At least one."
           }
         }
       },

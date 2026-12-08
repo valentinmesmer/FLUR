@@ -17,6 +17,7 @@ export type CreatedInvitation = components["schemas"]["CreatedInvitation"];
 export type ResidentView = components["schemas"]["ResidentView"];
 export type MoveInInput = components["schemas"]["MoveInInput"];
 export type MoveOutInput = components["schemas"]["MoveOutInput"];
+export type StaysInput = components["schemas"]["StaysInput"];
 export type MoveInAgainInput = components["schemas"]["MoveInAgainInput"];
 export type ResidentPatch = components["schemas"]["ResidentPatch"];
 export type AdminModuleTypeDto = components["schemas"]["AdminModuleTypeDto"];
@@ -314,6 +315,21 @@ export function useMoveOut() {
     mutationFn: async ({ residentId, body }: { residentId: string; body: MoveOutInput }) =>
       unwrap(
         await api.POST("/api/v1/tenants/{tenant_id}/residents/{id}/move-out", {
+          params: { path: { tenant_id: tenantId, id: residentId } },
+          body,
+        }),
+      ),
+    onSuccess: () => invalidateResidency(queryClient, tenantId),
+  });
+}
+
+export function useUpdateStays() {
+  const tenantId = useTenantId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ residentId, body }: { residentId: string; body: StaysInput }) =>
+      unwrap(
+        await api.PUT("/api/v1/tenants/{tenant_id}/residents/{id}/stays", {
           params: { path: { tenant_id: tenantId, id: residentId } },
           body,
         }),

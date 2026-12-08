@@ -102,10 +102,12 @@ impl MembershipWithZone {
     }
 }
 
-/// P9: who may enter a flat. `role` is `None` without a membership. `lives_here` is `None`
-/// when no resident is linked, which only a tenant admin may be.
+/// P9: who may enter a flat. `role` is `None` without a membership. `lives_here` binds only
+/// a member (`None`: no resident linked); a tenant admin enters with or without a resident,
+/// whatever its dates.
 fn entry_allowed(global_admin: bool, role: Option<TenantRole>, lives_here: Option<bool>) -> bool {
-    global_admin || role.is_some_and(|role| lives_here.unwrap_or(role == TenantRole::TenantAdmin))
+    global_admin
+        || role.is_some_and(|role| role == TenantRole::TenantAdmin || lives_here == Some(true))
 }
 
 /// Tenant resolution and transaction scoping. Cheap to clone; lives in the application state.
@@ -194,17 +196,17 @@ impl Tenancy {
                     Some(m) => (Some(parse_role(&m.role)?), m.resident_id),
                     None => (None, None),
                 };
-                if !self
-                    .may_enter_as(tenant_id, user.global_admin, role, resident, &row.timezone)
-                    .await?
-                {
+                let (allowed, acting) = self
+                    .entry(tenant_id, user.global_admin, role, resident, &row.timezone)
+                    .await?;
+                if !allowed {
                     return Err(ApiError::not_found());
                 }
                 Principal::User {
                     user_id: user.user_id,
                     global_admin: user.global_admin,
                     role,
-                    resident,
+                    resident: acting,
                 }
             }
         };
@@ -219,18 +221,6 @@ impl Tenancy {
             },
             principal,
         ))
-    }
-
-    /// "Today" of a flat, for routes outside the tenant context.
-    pub(crate) async fn today(&self, tenant_id: TenantId) -> Result<chrono::NaiveDate, ApiError> {
-        let zone: String = sqlx::query_scalar("select timezone from tenant where id = $1")
-            .bind(tenant_id)
-            .fetch_one(&self.pool)
-            .await
-            .map_err(|e| ApiError::internal(&e))?;
-        let zone = TenantTz::parse(&zone)
-            .map_err(|e| ApiError::internal(&format!("tenant {tenant_id}: {e}")))?;
-        Ok(self.clock.today_in(zone))
     }
 
     /// P9 for a user outside a request (re-check of open realtime streams, RT5): reads the
@@ -255,26 +245,30 @@ impl Tenancy {
             return Ok(false);
         };
         let role = role.as_deref().map(parse_role).transpose()?;
-        self.may_enter_as(tenant_id, global_admin, role, resident, &timezone)
-            .await
+        Ok(self
+            .entry(tenant_id, global_admin, role, resident, &timezone)
+            .await?
+            .0)
     }
 
-    /// P9, looking up the residency only where the rule depends on it.
-    async fn may_enter_as(
+    /// P9 and the actor: whether the user may enter, and the resident they act as, which is
+    /// the linked one only while it lives in the flat.
+    async fn entry(
         &self,
         tenant_id: TenantId,
         global_admin: bool,
         role: Option<TenantRole>,
         resident: Option<ResidentId>,
         timezone: &str,
-    ) -> Result<bool, ApiError> {
+    ) -> Result<(bool, Option<ResidentId>), ApiError> {
         let lives_here = match resident {
-            Some(resident) if !global_admin => {
-                Some(self.lives_here(tenant_id, resident, timezone).await?)
-            }
-            _ => None,
+            Some(resident) => Some(self.lives_here(tenant_id, resident, timezone).await?),
+            None => None,
         };
-        Ok(entry_allowed(global_admin, role, lives_here))
+        Ok((
+            entry_allowed(global_admin, role, lives_here),
+            resident.filter(|_| lives_here == Some(true)),
+        ))
     }
 
     /// The memberships of a user in non-archived tenants, ordered by tenant name.
@@ -305,7 +299,7 @@ impl Tenancy {
             // P9, the same rule as `resolve`.
             let role = Some(parse_role(&summary.role)?);
             if self
-                .may_enter_as(
+                .entry(
                     summary.tenant_id,
                     global_admin,
                     role,
@@ -313,6 +307,7 @@ impl Tenancy {
                     &timezone,
                 )
                 .await?
+                .0
             {
                 visible.push(summary);
             }
@@ -554,9 +549,11 @@ mod tests {
     use chrono::{NaiveDate, TimeZone, Utc};
     use flur_module_api::time::FakeClock;
 
+    use crate::auth::AuthUser;
+
     use super::*;
 
-    // R6, R6b, R6c: the entry rule P9.
+    // R6, R6b, R6c, R6e: the entry rule P9.
     #[test]
     fn entry_rule() {
         use TenantRole::{Member, TenantAdmin};
@@ -567,7 +564,7 @@ mod tests {
             (false, Some(Member), Some(false), false),
             (false, Some(Member), None, false),
             (false, Some(TenantAdmin), Some(true), true),
-            (false, Some(TenantAdmin), Some(false), false),
+            (false, Some(TenantAdmin), Some(false), true),
             (false, Some(TenantAdmin), None, true),
             (true, None, None, true),
             (true, Some(Member), Some(false), true),
@@ -581,7 +578,8 @@ mod tests {
         }
     }
 
-    // R6c, R6d: from the move-out day on, in the flat's time zone, and only in that flat.
+    // R6c, R6d, R6e: a member from the move-out day on, in the flat's time zone, and only in
+    // that flat; a tenant admin keeps the flat.
     // Run with an empty database that has the core migration applied.
     #[tokio::test]
     #[ignore = "needs FLUR_TEST_DATABASE_URL"]
@@ -595,17 +593,24 @@ mod tests {
         let tenant = flat(&pool).await;
         let other = flat(&pool).await;
 
-        // (role, entry, exit, may enter)
+        // (role, entry, exit, may enter, acts as the linked resident)
         let cases = [
-            ("member", "2026-01-01", None, true),
-            ("member", "2026-01-01", Some("2026-11-27"), true),
-            ("member", "2026-01-01", Some("2026-11-26"), false),
-            ("member", "2026-01-01", Some("2026-09-01"), false),
-            ("member", "2027-01-01", None, false),
-            ("tenant_admin", "2026-01-01", Some("2026-09-01"), false),
-            ("tenant_admin", "2026-01-01", None, true),
+            ("member", "2026-01-01", None, true, true),
+            ("member", "2026-01-01", Some("2026-11-27"), true, true),
+            ("member", "2026-01-01", Some("2026-11-26"), false, false),
+            ("member", "2026-01-01", Some("2026-09-01"), false, false),
+            ("member", "2027-01-01", None, false, false),
+            (
+                "tenant_admin",
+                "2026-01-01",
+                Some("2026-09-01"),
+                true,
+                false,
+            ),
+            ("tenant_admin", "2027-01-01", None, true, false),
+            ("tenant_admin", "2026-01-01", None, true, true),
         ];
-        for (role, entry, exit, allowed) in cases {
+        for (role, entry, exit, allowed, acts) in cases {
             let resident: ResidentId = sqlx::query_scalar(
                 "insert into resident (tenant_id, first_name, last_name) \
                  values ($1, 'A', 'B') returning id",
@@ -648,6 +653,27 @@ mod tests {
             assert_eq!(may, allowed, "{case}");
             let listed = tenancy.memberships_of(user, false).await.unwrap();
             assert_eq!(listed.len(), usize::from(allowed), "{case}");
+            let identity = Identity::User(AuthUser {
+                user_id: user,
+                global_admin: false,
+                email: None,
+                email_unverified: false,
+                display_name: None,
+                locale: None,
+            });
+            match tenancy.resolve(&identity, &tenant.to_string()).await {
+                Ok((
+                    _,
+                    Principal::User {
+                        resident: acting, ..
+                    },
+                )) => {
+                    assert!(allowed, "{case}");
+                    assert_eq!(acting, acts.then_some(resident), "{case}");
+                }
+                Ok(_) => panic!("{case}: not a user principal"),
+                Err(_) => assert!(!allowed, "{case}"),
+            }
             assert!(!tenancy.may_enter(other, user, false).await.unwrap());
             assert!(tenancy.may_enter(tenant, user, true).await.unwrap());
         }

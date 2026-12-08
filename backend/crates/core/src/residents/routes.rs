@@ -23,7 +23,7 @@ use flur_module_api::{
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::domain::validate_name;
+use super::domain::{Stay, validate_name};
 use super::repo::{self, ResidentRow, StayRow};
 use super::service::{self, MoveIn, domain_error};
 use crate::auth::Authenticator;
@@ -144,6 +144,22 @@ pub struct MoveInAgainInput {
 pub struct MoveOutInput {
     /// Move-out day (exclusive); defaults to today.
     pub exit_date: Option<NaiveDate>,
+}
+
+/// One stay in the body of `PUT /tenants/{tenant_id}/residents/{id}/stays`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct StayInput {
+    /// First day of the stay.
+    pub entry_date: NaiveDate,
+    /// Move-out day (exclusive); `null` while living there.
+    pub exit_date: Option<NaiveDate>,
+}
+
+/// Body of `PUT /tenants/{tenant_id}/residents/{id}/stays` (E6): all stays of the resident.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct StaysInput {
+    /// The complete list of stays; replaces the current one. At least one.
+    pub stays: Vec<StayInput>,
 }
 
 fn path_id<T: std::str::FromStr>(params: &HashMap<String, String>) -> Result<T, ApiError> {
@@ -304,6 +320,32 @@ pub async fn move_out(
     Ok(Json(view))
 }
 
+/// `PUT /tenants/{tenant_id}/residents/{id}/stays` (E6, E9)
+#[utoipa::path(put, path = "/api/v1/tenants/{tenant_id}/residents/{id}/stays", operation_id = "updateStays", params(("tenant_id" = String, Path, description = "The flat"), ("id" = String, Path, description = "Resident id")), request_body = StaysInput,
+    responses((status = 200, description = "Stays replaced", body = ResidentView), (status = 404, description = "Unknown resident", body = flur_module_api::Problem), (status = 422, description = "No stay, exit before entry or overlapping stays", body = flur_module_api::Problem)), tag = "residents")]
+pub async fn update_stays(
+    ctx: TenantCtx,
+    State(instances): State<Instances>,
+    Extension(scope): Extension<Arc<RouteScope>>,
+    Path(params): Path<HashMap<String, String>>,
+    ApiJson(input): ApiJson<StaysInput>,
+) -> Result<Json<ResidentView>, ApiError> {
+    let id: ResidentId = path_id(&params)?;
+    let write = Write::begin(instances, &ctx, &scope).await?;
+    let stays = input
+        .stays
+        .into_iter()
+        .map(|stay| Stay {
+            entry: stay.entry_date,
+            exit: stay.exit_date,
+        })
+        .collect();
+    service::replace_stays(write.tenant(), id, stays).await?;
+    let view = load_resident(&ctx, id).await?;
+    write.commit().await?;
+    Ok(Json(view))
+}
+
 /// `PATCH /tenants/{tenant_id}/residents/{id}`
 ///
 /// The route declares `Act` (actor principle, P3): every actor may change nickname and
@@ -392,6 +434,11 @@ where
             "/tenants/{tenant_id}/residents/{id}/move-out",
             Action::Manage,
             move_out,
+        )
+        .put(
+            "/tenants/{tenant_id}/residents/{id}/stays",
+            Action::Manage,
+            update_stays,
         )
         .patch(
             "/tenants/{tenant_id}/residents/{id}",

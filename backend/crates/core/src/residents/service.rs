@@ -10,14 +10,15 @@
 use chrono::NaiveDate;
 use flur_module_api::{
     ApiError, AuditRecord, ModuleHooksDispatcher, MoveInRequest, ResidentChange,
-    ResidentChangeKind, ResidentId, TenantContext, UserId, ValidationErrors,
+    ResidentChangeKind, ResidentId, TenantContext, ValidationErrors,
 };
 use sqlx::PgConnection;
 
 use crate::audit::{AuditActor, write_event};
-use crate::tenants::members::ensure_other_admin;
 
-use super::domain::{DomainError, Stay, resolve_exit, validate_name, validate_new_stay};
+use super::domain::{
+    DomainError, Stay, resolve_exit, validate_name, validate_new_stay, validate_stays,
+};
 use super::repo;
 
 /// Input of a move-in (E1, E4).
@@ -50,6 +51,9 @@ pub fn domain_error(error: DomainError) -> ApiError {
         }
         DomainError::OverlapsStay => {
             ApiError::validation_failed(&ValidationErrors::single("entry_date", "overlaps_stay"))
+        }
+        DomainError::NoStay => {
+            ApiError::validation_failed(&ValidationErrors::single("stays", "empty"))
         }
     }
 }
@@ -201,19 +205,6 @@ pub async fn move_out(
     let latest = stays.last().ok_or_else(ApiError::not_found)?;
     let exit =
         resolve_exit(ctx.today(), latest.entry_date, requested_exit).map_err(domain_error)?;
-    // P7: a move-out ends the linked account's access (P9), also for an admin.
-    let admin: Option<UserId> = sqlx::query_scalar(
-        "select user_id from membership \
-         where tenant_id = $1 and resident_id = $2 and role = 'tenant_admin'",
-    )
-    .bind(ctx.tenant_id())
-    .bind(resident_id)
-    .fetch_optional(&mut *conn)
-    .await
-    .map_err(|e| ApiError::internal(&e))?;
-    if let Some(admin) = admin {
-        ensure_other_admin(&mut conn, ctx.tenant_id(), admin, ctx.today()).await?;
-    }
     repo::set_exit(&mut conn, resident_id, exit)
         .await
         .map_err(|e| ApiError::internal(&e))?;
@@ -223,4 +214,32 @@ pub async fn move_out(
         resident_id,
         effective_date: exit,
     })
+}
+
+/// Edits the stays of a resident (E6): the list replaces all stays. Always allowed as long as
+/// the result is valid; module guards do not run (nobody moves in or out).
+///
+/// # Errors
+/// 404 for an unknown resident, 422 for E6 and B5.
+pub async fn replace_stays(
+    ctx: &TenantContext,
+    resident_id: ResidentId,
+    mut stays: Vec<Stay>,
+) -> Result<(), ApiError> {
+    stays.sort_by_key(|stay| stay.entry);
+    validate_stays(&stays).map_err(domain_error)?;
+    let mut conn = ctx.tx().await?;
+    if !repo::lock_resident(&mut conn, resident_id).await? {
+        return Err(ApiError::not_found());
+    }
+    repo::replace_stays(&mut conn, ctx.tenant_id(), resident_id, &stays)
+        .await
+        .map_err(|e| ApiError::internal(&e))?;
+    audit_event(
+        ctx,
+        &mut conn,
+        "residents.resident.stays_updated",
+        resident_id,
+    )
+    .await
 }

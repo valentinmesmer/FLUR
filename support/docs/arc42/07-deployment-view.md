@@ -44,7 +44,7 @@ Configuration only via environment variables, (development values: `support/dev/
 | `REDIS_URL` | backend | Cache, pub/sub |
 | `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP` | backend | Token verification, global admin |
 | `SECRETS_KEY` | backend | 32 bytes, base64, AEAD for instance secrets |
-| `AUTHENTIK_API_TOKEN` | backend | Registration links for invitations, account locks after move-out (Authentik service account) |
+| `AUTHENTIK_API_TOKEN` | backend | Registration links for invitations (Authentik service account) |
 | `PUBLIC_URL` | both | Invitation links, CSRF origin |
 | `AUTH_SECRET`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | frontend | Auth.js |
 | `AUTH_URL` | frontend | Public origin; set it in production (Auth.js uses `trustHost`). The reverse proxy must overwrite `Host`, `X-Forwarded-Host` and `X-Forwarded-For`. |
