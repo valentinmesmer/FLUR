@@ -937,10 +937,17 @@ describe("expenses tile", () => {
     expect(screen.getByText("An Anna")).toBeTruthy();
   });
 
+  it("a kiosk shows the total of the open settlements at 1x1", async () => {
+    stub({ resident: null });
+    tile("1x1", true);
+    expect(await screen.findByText("offen")).toBeTruthy();
+    expect(screen.getByText("20,00")).toBeTruthy();
+  });
+
   it("a kiosk sees the open settlements of everybody", async () => {
     stub({ resident: null });
     tile("2x1", true);
-    expect(await screen.findByText("2 offen")).toBeTruthy();
+    expect(await screen.findByText("2 Ausgleiche")).toBeTruthy();
     expect(screen.getByText("Ben an Anna")).toBeTruthy();
     expect(screen.getByText("Cem an Anna")).toBeTruthy();
   });

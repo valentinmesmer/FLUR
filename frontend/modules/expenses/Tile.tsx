@@ -22,7 +22,7 @@ import {
 
 /**
  * The actor's own balance (a resident) or the open settlements of the pot (a kiosk or a user
- * without a linked resident).
+ * without a linked resident): their total as the figure, each one as a line.
  */
 export function Tile({ instance }: TileProps<ExpensesConfig>) {
   const t = useModuleTranslations();
@@ -44,12 +44,17 @@ export function Tile({ instance }: TileProps<ExpensesConfig>) {
 
   if (!overview || own === null) {
     const open = overview?.settlements ?? [];
+    const totalCents = open.reduce((sum, s) => sum + s.amount_cents, 0);
     return (
       <TileView
         label={instance.name}
         loading={query.isPending || actor.isPending}
         message={message}
-        figure={{ value: open.length, caption: t("tile.openCount") }}
+        figure={{
+          value: number(totalCents / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          unit: symbol,
+          caption: t("tile.openFigure"),
+        }}
         summary={t("tile.summaryOpen", { count: open.length })}
         lines={open.map((s) => ({
           key: `${s.from_id}-${s.to_id}`,

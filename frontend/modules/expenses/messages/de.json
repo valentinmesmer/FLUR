@@ -116,8 +116,8 @@
     "unknown": "Ausgaben nicht erreichbar",
     "none": "Noch keine Ausgaben.",
     "allEven": "Alles ausgeglichen.",
-    "openCount": "Ausgleichszahlungen",
-    "summaryOpen": "{count} offen",
+    "openFigure": "offen",
+    "summaryOpen": "{count, plural, one {# Ausgleich} other {# Ausgleiche}}",
     "figure": {
       "gets": "bekommst du",
       "owes": "schuldest du",

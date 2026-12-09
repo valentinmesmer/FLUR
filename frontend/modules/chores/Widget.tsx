@@ -181,7 +181,6 @@ function PeriodHeader({
     .join(" · ");
   return (
     <Stepper
-      className="sm:w-96"
       title={title}
       description={description}
       previousLabel={t("widget.goPrevious")}

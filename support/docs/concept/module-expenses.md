@@ -93,8 +93,8 @@ A primary "+ Eintrag" button opens the **entry dialog**: "Art" (RadioGroup *Ausg
 
 | Tile content | Actor with linked resident | Kiosk / no resident |
 |---|---|---|
-| `figure` (`1x1`) | own balance, `value` digits, `unit` currency symbol, caption "bekommst du" / "schuldest du" / "ausgeglichen", tone accent/danger | number of open settlements, caption "Ausgleichszahlungen" |
-| `summary` | "+12,50 €" / "−8,00 €" / "Ausgeglichen" | "{n} offen" |
+| `figure` (`1x1`) | own balance, `value` digits, `unit` currency symbol, caption "bekommst du" / "schuldest du" / "ausgeglichen", tone accent/danger | total of the open settlements, `unit` currency symbol, caption "offen" |
+| `summary` | "+12,50 €" / "−8,00 €" / "Ausgeglichen" | "{n} Ausgleiche" |
 | `lines` | settlements involving them: `primary` "An Anna" / "Von Ben", `trailing` amount | all settlements: `primary` "Ben an Anna", `trailing` amount |
 | `message` | unreachable: "Ausgaben nicht erreichbar"; no entries: "Noch keine Ausgaben."; all even: "Alles ausgeglichen." | same |
 
