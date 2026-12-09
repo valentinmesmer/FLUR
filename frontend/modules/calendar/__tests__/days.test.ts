@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays, addMonths, firstOf, lastOf, laterOf, monthOf, todayIn } from "../days";
 import {
-  agendaPath,
   type Calendar,
+  detailPath,
   type Entry,
   markTicked,
   planAgenda,
@@ -84,20 +84,13 @@ describe("entry helpers", () => {
   });
 });
 
-describe("agenda query", () => {
+describe("detail query", () => {
   it.each([
-    [
-      "the current month reaches three months back",
-      2026,
-      11,
-      "2026-11-20",
-      "2026-08-01&to=2026-11-30",
-    ],
-    ["also on the first and across the year", 2027, 1, "2027-01-01", "2026-10-01&to=2027-01-31"],
-    ["a past month asks for itself", 2026, 10, "2026-11-20", "2026-10-01&to=2026-10-31"],
-    ["a later month asks for itself", 2026, 12, "2026-11-20", "2026-12-01&to=2026-12-31"],
-  ])("%s", (_, year, month, today, range) => {
-    expect(agendaPath({ year, month }, today)).toBe(`/entries?from=${range}`);
+    ["three months back, a year long", "2026-11-20", "2026-08-01&to=2027-08-01"],
+    ["also on the first and across the year", "2027-01-01", "2026-10-01&to=2027-10-01"],
+    ["a leap year stays within 366 days", "2028-04-10", "2028-01-01&to=2028-12-31"],
+  ])("%s", (_, today, range) => {
+    expect(detailPath(today)).toBe(`/entries?from=${range}`);
   });
 });
 

@@ -5581,19 +5581,6 @@
           }
         }
       },
-      "ExpensesCategory": {
-        "type": "string",
-        "description": "What an expense or income was for (rule EX12). Stored as text, so a new category needs no\nmigration.",
-        "enum": [
-          "groceries",
-          "household",
-          "rent",
-          "utilities",
-          "leisure",
-          "transport",
-          "other"
-        ]
-      },
       "ExpensesEntry": {
         "type": "object",
         "description": "One entry of the pot.",
@@ -5612,17 +5599,6 @@
             "type": "integer",
             "format": "int64",
             "description": "The whole amount in minor units."
-          },
-          "category": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ExpensesCategory",
-                "description": "Optional category of an expense or income."
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "id": {
             "type": "string",
@@ -5681,17 +5657,6 @@
             "type": "integer",
             "format": "int64",
             "description": "The whole amount in minor units, 1 to 100 000 000."
-          },
-          "category": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ExpensesCategory",
-                "description": "Optional category of an expense or income."
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "kind": {
             "$ref": "#/components/schemas/ExpensesKind",
@@ -7046,17 +7011,6 @@
                   "type": "integer",
                   "format": "int64",
                   "description": "The whole amount in minor units."
-                },
-                "category": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/ExpensesCategory",
-                      "description": "Optional category of an expense or income."
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 },
                 "id": {
                   "type": "string",

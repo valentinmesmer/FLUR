@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import {
-  Badge,
   Button,
   Checkbox,
   EmptyState,
@@ -16,7 +15,10 @@ import {
   Panel,
   SkeletonText,
   StaleNotice,
-  Stepper,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@/components/ui";
 import {
   useFormat,
@@ -26,41 +28,41 @@ import {
   type WidgetProps,
 } from "@/module-sdk";
 import type { CalendarConfig } from "./config";
-import { addDays, addMonths, firstOf, lastOf, type Month, monthOf, todayIn } from "./days";
+import { addDays, daysBetween, todayIn } from "./days";
 import { KIND_ICON, useDescribe } from "./describe";
 import { EditEntryDialog, NewEntryDialog } from "./EntryDialogs";
-import { agendaPath, type Calendar, type Entry, isOverdue, kindInfo, planAgenda } from "./entries";
+import {
+  type Calendar,
+  detailPath,
+  type Entry,
+  isOverdue,
+  kindInfo,
+  planDetail,
+  planSeries,
+  type Scope,
+} from "./entries";
 import { useTick } from "./tick";
 
 /**
- * The flat's calendar: one month as a list of the days that have entries. The current month starts
- * at today, with overdue todos first and the days that are over behind a button. Which kinds appear
- * and can be added is set by the administration (concept module-calendar). Todos are ticked off in
- * the list (optimistic, rolled back with a toast); the pencil opens the entry for changing or
- * deleting. Loading, empty, error and stale states are rendered here.
+ * The flat's calendar: what is to do today (overdue todos and today's entries in one section) and
+ * the days ahead one click away; where a kind can repeat, a second tab lists the series. One fixed
+ * query feeds all of it (concept module-calendar). Todos are ticked off in the list (optimistic,
+ * rolled back with a toast); the pencil opens the entry for changing or deleting. Loading, empty,
+ * error and stale states are rendered here.
  */
 export function Widget({ instance }: WidgetProps<CalendarConfig>) {
   const t = useModuleTranslations();
   const messageFor = useModuleErrorMessage();
-  const { date, timeZone } = useFormat();
+  const { timeZone } = useFormat();
   const describe = useDescribe();
   const today = todayIn(timeZone);
-  const [month, setMonth] = useState<Month>(() => monthOf(today));
-  const [showEarlier, setShowEarlier] = useState(false);
+  const [showAhead, setShowAhead] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Entry | null>(null);
+  const [editing, setEditing] = useState<{ entry: Entry; scope: Scope } | null>(null);
 
-  const first = firstOf(month);
-  const last = lastOf(month);
-  const current = first <= today && today <= last;
-  const path = agendaPath(month, today);
+  const path = detailPath(today);
   const query = useInstanceQuery<Calendar>(instance, path);
   const data = query.data;
-
-  const go = (next: Month) => {
-    setMonth(next);
-    setShowEarlier(false);
-  };
 
   if (data && data.kinds.length === 0) {
     return (
@@ -70,32 +72,32 @@ export function Widget({ instance }: WidgetProps<CalendarConfig>) {
     );
   }
 
-  const creatable = data?.kinds.filter((info) => info.can_create) ?? [];
-  const group = (key: string, heading: string, entries: readonly Entry[], dated = false) => (
-    <DayGroup key={key} heading={heading}>
-      {entries.map((entry) => (
-        <EntryRow
-          key={entry.id ?? `${entry.kind}-${entry.resident_id}-${entry.starts_on}`}
-          instance={instance}
-          entry={entry}
-          path={path}
-          today={today}
-          dated={dated}
-          onEdit={() => setEditing(entry)}
-        />
-      ))}
-    </DayGroup>
+  const row = (entry: Entry, inToday: boolean) => (
+    <EntryRow
+      key={entry.id ?? `${entry.kind}-${entry.resident_id}-${entry.starts_on}`}
+      instance={instance}
+      entry={entry}
+      path={path}
+      today={today}
+      inToday={inToday}
+      onEdit={() => setEditing({ entry, scope: "this" })}
+    />
   );
-  const dayHeading = (day: string) => {
-    if (day === today) return t("widget.today");
-    if (day === addDays(today, 1)) return t("widget.tomorrow");
-    return describe.heading(day);
-  };
+  const dayHeading = (day: string) =>
+    day === addDays(today, 1) ? t("widget.tomorrow") : describe.heading(day);
 
   const canCreate = data?.kinds.some((info) => info.can_create) ?? false;
-  let body: ReactNode;
+  const repeatable = data?.kinds.some((info) => info.shape?.repeatable) ?? false;
+  const add = canCreate ? (
+    <Button variant="primary" onClick={() => setCreating(true)}>
+      <Icon icon={Plus} small />
+      {t("widget.add")}
+    </Button>
+  ) : null;
+
+  let content: ReactNode;
   if (!data) {
-    body = query.isError ? (
+    content = query.isError ? (
       <ErrorState
         message={messageFor(query.error)}
         onRetry={() => {
@@ -106,83 +108,137 @@ export function Widget({ instance }: WidgetProps<CalendarConfig>) {
       <SkeletonText lines={6} />
     );
   } else {
-    const agenda = planAgenda(data.entries, first, last, today);
-    const nothingBefore = agenda.overdue.length === 0 && agenda.earlier.length === 0;
-    body = (
-      <>
-        {query.isError ? <StaleNotice message={t("widget.stale")} /> : null}
-        {agenda.overdue.length > 0
-          ? group("overdue", t("entry.overdue"), agenda.overdue, true)
-          : null}
-        {agenda.earlier.length > 0 ? (
-          <div className="flex justify-center">
+    const plan = planDetail(data.entries, today);
+    const aheadCount = plan.ahead.reduce((sum, { entries }) => sum + entries.length, 0);
+    const upcoming = (
+      <div className="flex flex-col gap-4">
+        <Section
+          heading={t("widget.today")}
+          empty={
+            plan.today.length === 0 ? (
+              <p className="px-4 text-md text-text-muted">{t("widget.nothingToday")}</p>
+            ) : undefined
+          }
+        >
+          {plan.today.map((entry) => row(entry, true))}
+        </Section>
+        {aheadCount > 0 ? (
+          <div className="flex flex-col gap-2">
             <Button
               variant="ghost"
-              aria-expanded={showEarlier}
-              onClick={() => setShowEarlier(!showEarlier)}
+              className="self-start"
+              aria-expanded={showAhead}
+              onClick={() => setShowAhead(!showAhead)}
             >
-              {showEarlier ? t("widget.hideEarlier") : t("widget.showEarlier")}
+              <Icon icon={showAhead ? ChevronDown : ChevronRight} small />
+              {t("widget.ahead")}
+              <span className="text-text-muted tabular-nums">{aheadCount}</span>
             </Button>
+            {showAhead
+              ? plan.ahead.map(({ day, entries }) => (
+                  <Section key={day} heading={dayHeading(day)}>
+                    {entries.map((entry) => row(entry, false))}
+                  </Section>
+                ))
+              : null}
           </div>
         ) : null}
-        {showEarlier
-          ? agenda.earlier.map(({ day, entries }) => group(day, dayHeading(day), entries))
-          : null}
-        {agenda.days.map(({ day, entries }) => group(day, dayHeading(day), entries))}
-        {agenda.days.length === 0 ? (
-          <p className="text-md text-text-muted">
-            {current && !nothingBefore ? t("widget.nothingAhead") : t("widget.emptyMonth")}
-          </p>
-        ) : null}
+      </div>
+    );
+    const series = planSeries(data.entries, today);
+    content = (
+      <>
+        {query.isError ? <StaleNotice message={t("widget.stale")} /> : null}
+        {repeatable ? (
+          <>
+            <TabsContent value="upcoming" className="mt-0">
+              {upcoming}
+            </TabsContent>
+            <TabsContent value="series" className="mt-0">
+              {series.length > 0 ? (
+                <List aria-label={t("widget.series")}>
+                  {series.map((entry) => (
+                    <SeriesRow
+                      key={entry.series_id}
+                      entry={entry}
+                      today={today}
+                      onEdit={() => setEditing({ entry, scope: "series" })}
+                    />
+                  ))}
+                </List>
+              ) : (
+                <p className="px-4 text-md text-text-muted">{t("widget.noSeries")}</p>
+              )}
+            </TabsContent>
+          </>
+        ) : (
+          upcoming
+        )}
         <NewEntryDialog
           instance={instance}
-          kinds={creatable}
-          day={current ? today : first}
+          kinds={data.kinds.filter((info) => info.can_create)}
+          day={today}
           open={creating}
           onOpenChange={setCreating}
         />
         <EditEntryDialog
           instance={instance}
-          entry={editing}
-          info={editing ? kindInfo(data, editing.kind) : undefined}
-          name={editing ? describe.primary(editing) : ""}
+          entry={editing?.entry ?? null}
+          info={editing ? kindInfo(data, editing.entry.kind) : undefined}
+          name={editing ? describe.primary(editing.entry) : ""}
+          scope={editing?.scope}
           onClose={() => setEditing(null)}
         />
       </>
     );
   }
 
+  // One toolbar row: the tabs on the left, the one action on the right (stacked on the phone).
+  const toolbar =
+    repeatable || add ? (
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {repeatable ? (
+          <TabsList aria-label={t("widget.view")}>
+            <TabsTrigger value="upcoming">{t("widget.upcoming")}</TabsTrigger>
+            <TabsTrigger value="series">{t("widget.series")}</TabsTrigger>
+          </TabsList>
+        ) : (
+          <span />
+        )}
+        {add}
+      </div>
+    ) : null;
+
   return (
     <Panel title={instance.name}>
-      <div className="flex flex-col gap-4">
-        {/* The toolbar: month on the left, the one action on the right (stacked on the phone). */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <Stepper
-            className="sm:w-96"
-            title={date(`${first}T12:00:00Z`, { month: "long", year: "numeric", timeZone: "UTC" })}
-            previousLabel={t("widget.previous")}
-            nextLabel={t("widget.next")}
-            onPrevious={() => go(addMonths(month, -1))}
-            onNext={() => go(addMonths(month, 1))}
-            reset={
-              current ? undefined : { label: t("widget.today"), onClick: () => go(monthOf(today)) }
-            }
-          />
-          {canCreate ? (
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              <Icon icon={Plus} small />
-              {t("widget.add")}
-            </Button>
-          ) : null}
+      {repeatable ? (
+        <Tabs defaultValue="upcoming" className="flex flex-col gap-4">
+          {toolbar}
+          {content}
+        </Tabs>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {toolbar}
+          {content}
         </div>
-        {body}
-      </div>
+      )}
     </Panel>
   );
 }
 
-/** A heading and the rows below it; the heading starts where the rows' content starts. */
-function DayGroup({ heading, children }: { heading: string; children: ReactNode }) {
+/**
+ * A heading and the rows below it, the list named by the heading; the heading starts where the
+ * rows' content starts. `empty` replaces the list when there are no rows.
+ */
+function Section({
+  heading,
+  empty,
+  children,
+}: {
+  heading: string;
+  empty?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <section className="flex flex-col gap-1">
@@ -192,7 +248,7 @@ function DayGroup({ heading, children }: { heading: string; children: ReactNode 
       >
         {heading}
       </h3>
-      <List aria-labelledby={id}>{children}</List>
+      {empty ?? <List aria-labelledby={id}>{children}</List>}
     </section>
   );
 }
@@ -202,15 +258,15 @@ function EntryRow({
   entry,
   path,
   today,
-  dated,
+  inToday,
   onEdit,
 }: {
   instance: WidgetProps<CalendarConfig>["instance"];
   entry: Entry;
   path: string;
   today: string;
-  /** Names the day in the second line, for rows that are not listed under their day. */
-  dated: boolean;
+  /** A row of today's section: a todo says only its rule, an overdue one how late it is. */
+  inToday: boolean;
   onEdit: () => void;
 }) {
   const t = useModuleTranslations();
@@ -218,12 +274,15 @@ function EntryRow({
   const tick = useTick(instance, entry, path);
   const done = entry.done_on !== null;
   const primary = describe.primary(entry);
-  const secondary = describe.secondary(entry, dated);
+  const todo = entry.kind === "todo";
+  const rule = entry.recurrence ? describe.repeat(entry.recurrence) : undefined;
+  const secondary = inToday && todo ? rule : describe.secondary(entry, false);
+  const late = isOverdue(entry, today) ? daysBetween(entry.ends_on, today) : undefined;
 
   return (
     <ListRow
       leading={
-        entry.kind === "todo" ? (
+        todo ? (
           <Checkbox
             aria-label={t(done ? "widget.undoTodo" : "widget.doTodo", { name: primary })}
             checked={done}
@@ -237,10 +296,9 @@ function EntryRow({
       secondary={secondary}
       trailing={
         <>
-          {/* The dated rows are the "overdue" group: its heading says it already. */}
-          {!dated && isOverdue(entry, today) ? (
-            <Badge tone="warning">{t("entry.overdue")}</Badge>
-          ) : null}
+          {late === undefined ? null : (
+            <span className="text-warning">{t("entry.since", { days: late })}</span>
+          )}
           {entry.can_edit ? (
             <IconButton label={t("widget.edit", { name: primary })} onClick={onEdit}>
               <Icon icon={Pencil} />
@@ -249,7 +307,33 @@ function EntryRow({
         </>
       }
     >
-      {primary}
+      <span className={done ? "text-text-muted line-through" : undefined}>{primary}</span>
+    </ListRow>
+  );
+}
+
+/** One series: its text, rule and next day; the pencil opens it for the whole series. */
+function SeriesRow({ entry, today, onEdit }: { entry: Entry; today: string; onEdit: () => void }) {
+  const t = useModuleTranslations();
+  const describe = useDescribe();
+  const name = describe.primary(entry);
+  const next =
+    entry.starts_on === today
+      ? t("widget.nextToday")
+      : t("widget.nextTime", { date: describe.short(entry.starts_on) });
+  const rule = entry.recurrence ? describe.repeat(entry.recurrence) : "";
+  return (
+    <ListRow
+      secondary={`${rule} · ${next}`}
+      trailing={
+        entry.can_edit ? (
+          <IconButton label={t("widget.edit", { name })} onClick={onEdit}>
+            <Icon icon={Pencil} />
+          </IconButton>
+        ) : null
+      }
+    >
+      {name}
     </ListRow>
   );
 }

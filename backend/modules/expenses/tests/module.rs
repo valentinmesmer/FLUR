@@ -37,7 +37,7 @@ fn descriptor_exposes_type_version_and_defaults() {
 fn the_module_has_its_tables_and_no_jobs_or_hooks() {
     let registry = registry();
     let descriptor = registry.get("expenses").unwrap();
-    assert_eq!(descriptor.migrator().migrations.len(), 1);
+    assert_eq!(descriptor.migrator().migrations.len(), 2);
     assert!(descriptor.jobs().is_empty());
     assert!(!descriptor.has_hooks());
     assert!(descriptor.helpers_router().is_none());

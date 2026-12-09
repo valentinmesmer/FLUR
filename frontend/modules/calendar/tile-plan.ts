@@ -9,12 +9,12 @@ export interface TilePlan {
   overdue: number;
   /** Birthdays and absences of today. */
   notes: Entry[];
-  /** Todos ticked today: they stay, so a tap by mistake can be taken back. */
+  /** Todos ticked today: only counted by the tile ("Erledigt"), never listed. */
   done: Entry[];
 }
 
 /**
- * Sorts today's entries: what is to do, what is to know, what is done. A repeating todo is overdue
+ * Sorts today's entries: what is to do, what is to know, what is done (the last only to say so). A repeating todo is overdue
  * once, with its newest occurrence that has begun, like in the widget; what starts later or is
  * over is left out. Pure: the caller passes the flat's today and the entries from the overdue reach
  * on.

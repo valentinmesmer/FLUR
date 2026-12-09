@@ -71,14 +71,12 @@ describe("navModel", () => {
   it("in a flat: the flat's pages as tabs, Verwaltung only for flat admins, no strip outside it", () => {
     const base = { pathname: "/t/a", slug: "a" };
     expect(keys(navModel({ ...base, tenantAdmin: false }).tabs)).toEqual([
-      "shell.nav.today",
-      "shell.nav.modules",
+      "shell.nav.overview",
       "shell.nav.profile",
     ]);
     const admin = navModel({ ...base, tenantAdmin: true, globalAdmin: true });
     expect(keys(admin.tabs)).toEqual([
-      "shell.nav.today",
-      "shell.nav.modules",
+      "shell.nav.overview",
       "shell.nav.profile",
       "shell.nav.admin",
     ]);
@@ -87,6 +85,13 @@ describe("navModel", () => {
       "shell.nav.flat",
       "admin.layout.label",
       undefined,
+    ]);
+  });
+
+  it("a module page keeps Übersicht current, the page it links back to", () => {
+    const model = navModel({ pathname: "/t/a/m/x", slug: "a", tenantAdmin: false });
+    expect(model.tabs.filter((link) => link.current).map((link) => link.labelKey)).toEqual([
+      "shell.nav.overview",
     ]);
   });
 
@@ -150,7 +155,7 @@ describe("AppShell", () => {
       </Providers>,
     );
     expect(await screen.findByText("Inhalt")).toBeTruthy();
-    for (const link of screen.getAllByRole("link", { name: shell.nav.today })) {
+    for (const link of screen.getAllByRole("link", { name: shell.nav.overview })) {
       expect(link.getAttribute("aria-current")).toBe("page");
     }
     expect(screen.queryByRole("link", { name: shell.nav.admin })).toBeNull();
@@ -177,8 +182,7 @@ describe("AppShell", () => {
         .getAllByRole("link")
         .map((link) => [link.textContent, link.getAttribute("href")]);
       expect(tabs).toEqual([
-        [shell.nav.today, "/t/a"],
-        [shell.nav.modules, "/t/a/m"],
+        [shell.nav.overview, "/t/a"],
         [shell.nav.profile, "/t/a/profile"],
         ...(role === "tenant_admin" ? [[shell.nav.admin, "/t/a/admin/general"]] : []),
       ]);

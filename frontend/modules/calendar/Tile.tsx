@@ -12,8 +12,8 @@ import { planTile } from "./tile-plan";
 
 /**
  * Today at a glance: one flat list of the todos to do (overdue first, ticked off right here), then
- * today's birthdays and absences, then what was ticked today. Nothing of later days: that is the
- * widget's. An overdue todo has a warning checkbox and says on the right
+ * today's birthdays and absences. Todos ticked today are not listed (the widget has them), and
+ * nothing of later days is. An overdue todo has a warning checkbox and says on the right
  * for how many days; todos carry no other detail, so the names get the room.
  */
 export function Tile({ instance }: TileProps<CalendarConfig>) {
@@ -29,7 +29,7 @@ export function Tile({ instance }: TileProps<CalendarConfig>) {
     const name = describe.primary(entry);
     const todo = entry.kind === "todo";
     const days = isOverdue(entry, today) ? daysBetween(entry.ends_on, today) : undefined;
-    const late = days === undefined ? undefined : t("tile.since", { days });
+    const late = days === undefined ? undefined : t("entry.since", { days });
     return {
       key: `${entry.id ?? entry.kind}-${entry.resident_id}-${entry.starts_on}`,
       primary: name,
@@ -43,7 +43,6 @@ export function Tile({ instance }: TileProps<CalendarConfig>) {
         </span>
       ),
       secondary: todo ? undefined : describe.secondary(entry, false),
-      struck: entry.done_on !== null,
       // Short and on the right, so a long name is cut and never this.
       trailing:
         days === undefined ? undefined : (
@@ -51,7 +50,7 @@ export function Tile({ instance }: TileProps<CalendarConfig>) {
         ),
     };
   };
-  const lines = [...open, ...notes, ...done].map(line);
+  const lines = [...open, ...notes].map(line);
 
   // What is still on today: the open todos and the birthdays and absences.
   const count = open.length + notes.length;
@@ -67,7 +66,11 @@ export function Tile({ instance }: TileProps<CalendarConfig>) {
       label={instance.name}
       loading={query.isPending}
       message={
-        !query.data ? t("tile.unknown") : lines.length === 0 ? t("tile.nothingToday") : undefined
+        !query.data
+          ? t("tile.unknown")
+          : lines.length === 0
+            ? t(done.length > 0 ? "tile.done" : "tile.nothingToday")
+            : undefined
       }
       figure={{
         value: count,

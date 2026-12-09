@@ -29,6 +29,13 @@ export function useAdminTenant() {
   };
 }
 
+/** The way back from a page below "Module einrichten", named like the nav entry it returns to. */
+export function useModulesBack(): { href: string; label: string } {
+  const t = useTranslations("admin.layout");
+  const { membership } = useAdminTenant();
+  return { href: `/t/${membership.slug}/admin/modules`, label: t("modules") };
+}
+
 /** Text for a stable error `code` from the core `errors` catalog (unknown codes: generic text). */
 export function useCodeMessage(): (code: string) => string {
   const t = useTranslations("errors");

@@ -7,18 +7,6 @@ export type EntryPage = ApiSchemas["Page_ExpensesEntry"];
 export type EntryBody = ApiSchemas["ExpensesEntryBody"];
 export type Settlement = ApiSchemas["ExpensesSettlement"];
 export type Kind = ApiSchemas["ExpensesKind"];
-export type Category = ApiSchemas["ExpensesCategory"];
-
-/** The categories of an expense or income (backend `Category`), in the order of the picker. */
-export const CATEGORIES: readonly Category[] = [
-  "groceries",
-  "household",
-  "rent",
-  "utilities",
-  "leisure",
-  "transport",
-  "other",
-];
 
 /** The kinds a new entry can have, in the order of the picker. */
 export const KINDS: readonly Kind[] = ["expense", "income", "transfer"];

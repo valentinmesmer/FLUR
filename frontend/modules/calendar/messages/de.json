@@ -27,12 +27,10 @@
     "absence": "{name} ist abwesend",
     "until": "bis {date}",
     "doneOn": "Erledigt {date}",
-    "overdue": "Überfällig"
+    "since": "{days, plural, one {seit gestern} other {seit # Tagen}}"
   },
   "widget": {
     "today": "Heute",
-    "previous": "Voriger Monat",
-    "next": "Nächster Monat",
     "add": "Eintragen",
     "empty": "Dieser Kalender zeigt nichts. Die Verwaltung wählt in den Einstellungen, welche Einträge er zeigt.",
     "stale": "Der Stand konnte nicht aktualisiert werden.",
@@ -40,10 +38,14 @@
     "undoTodo": "{name} wieder auf offen setzen",
     "edit": "{name} ändern",
     "tomorrow": "Morgen",
-    "showEarlier": "Frühere anzeigen",
-    "hideEarlier": "Frühere ausblenden",
-    "emptyMonth": "In diesem Monat ist nichts eingetragen.",
-    "nothingAhead": "Ab heute ist in diesem Monat nichts mehr eingetragen."
+    "nothingToday": "Heute steht nichts an.",
+    "view": "Ansicht",
+    "upcoming": "Anstehend",
+    "series": "Serien",
+    "nextTime": "Nächstes Mal {date}",
+    "nextToday": "Nächstes Mal heute",
+    "noSeries": "Es gibt keine wiederkehrenden Aufgaben.",
+    "ahead": "Demnächst"
   },
   "dialog": {
     "addTitle": "Eintragen",
@@ -95,7 +97,6 @@
     "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
     "today": "{count, plural, one {Eintrag heute} other {Einträge heute}}",
     "overdue": "davon {count} überfällig",
-    "since": "{days, plural, one {seit gestern} other {seit # Tagen}}",
     "nothingToday": "Heute steht nichts an.",
     "days": "{days, plural, one {# Tag} other {# Tage}}"
   },

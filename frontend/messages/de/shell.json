@@ -5,8 +5,7 @@
   "unknownTenant": "Diese Wohnung gibt es nicht, oder du hast keinen Zugang.",
   "nav": {
     "label": "Hauptnavigation",
-    "today": "Heute",
-    "modules": "Module",
+    "overview": "Übersicht",
     "profile": "Profil",
     "admin": "Verwaltung",
     "flats": "Meine Wohnungen",

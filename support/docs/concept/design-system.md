@@ -70,7 +70,7 @@ The tile figure value is the only text that scales to fit: an inline `font-size`
 
 | Token group | Values |
 |---|---|
-| Space (`--spacing`, base 4 px) | 4, 8, 12, 16, 24, 32, 48, 64 px, used as Tailwind steps 1, 2, 3, 4, 6, 8, 12, 16; controls use `h-control` (44 px on touch devices, 40 px with a mouse, 56 px kiosk), icons `size-icon` (20 px, 24 px kiosk) |
+| Space (`--spacing`, base 4 px) | 4, 8, 12, 16, 24, 32, 48, 64 px, used as Tailwind steps 1, 2, 3, 4, 6, 8, 12, 16; controls use `h-control` (44 px on touch devices, 36 px with a mouse, 56 px kiosk), icons `size-icon` (20 px, 24 px kiosk) |
 | Radius | `--radius-sm` 6 px (controls), `--radius-md` 10 px (panels, sheets); full only for avatars |
 | Border | 1 px everywhere; 2 px focus ring in accent with 2 px offset |
 | Shadow | `--shadow-overlay` only for dialog, sheet, popover, toast |
@@ -83,7 +83,7 @@ Built on Radix primitives where interaction is non-trivial; styled only with tok
 
 | Component | Notes |
 |---|---|
-| `Button` | variants `primary`, `secondary`, `ghost`, `danger`; sizes `md` (`h-control` as minimum, `text-sm`), `lg` (56 px, kiosk); only `primary` is semibold; a long label wraps, a button never sticks out of its row |
+| `Button` | variants `primary`, `secondary`, `ghost`, `danger`; one size (`h-control` as minimum, `text-sm`; the kiosk scale raises it); only `primary` is semibold; a long label wraps, a button never sticks out of its row |
 | `Stepper` | previous / next through periods (rounds, months): arrow buttons left and right of the title, optional way back to the current one; never text buttons for paging |
 | `IconButton` | always with accessible label |
 | `FormField` | label, help, error; wraps `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `RadioGroup`, `DatePicker`, `TimeInput` |
@@ -98,7 +98,7 @@ Built on Radix primitives where interaction is non-trivial; styled only with tok
 | `Skeleton` | layout-matching, delayed 300 ms |
 | `Initials` | resident avatar from initials, neutral colours |
 | `DataTable` | admin lists with server pagination; below 640 px every row is an entry: the first column as title, the other columns as label (left, muted) and value (right), columns marked `actions` as a row of buttons at the bottom without label |
-| `PageHeader`, `BackLink` | page title + actions, optional `back` link above the title |
+| `PageHeader`, `BackLink` | page title + actions, optional `back` link above the title. **Back rule:** navigation destinations (sidebar, tab bar, section strip) have no back link; every page below one has exactly one, pointing to the destination the navigation highlights on it and labelled with that entry's own message key (never `router.back()`), also in its loading, error and not-found states |
 | `Sidebar`, `TabBar`, `SectionStrip`, `NavGroups` | the navigation, one look everywhere (see Navigation below) |
 | `Tile`, `TileSizeProvider`, `fitLines` | the one home-screen tile renderer: label, key figure, summary, facts, lines, loading and message states; the host sets the size through `TileSizeProvider`, the size picks the detail (figure at `1x1`, the list above) and the measured space the line count and columns; `TileToggle` is the checkbox of a line ([tiles](tiles.md)) |
 | `CodeEditor` | Monaco wrapper with FLUR theme for YAML |
@@ -113,17 +113,17 @@ Modelled on the platform conventions people know from their phones and Macs (sid
 |---|---|---|
 | `Sidebar` | from 900 px, the only navigation there (no top bar) | page background with a hairline to the content; top: flat switcher (in a flat) or wordmark; sections with small muted headings ("Wohnung", "Verwaltung", "Administration"); rows with icon and label, all starting on one 24 px edge; current row: soft accent fill, accent icon, semibold; bottom: the account row |
 | top bar | below 900 px | 56 px, surface, hairline: flat switcher left, initials (account sheet) right |
-| `TabBar` | below 900 px, fixed bottom | the areas as equal tabs, icon above label: in a flat Heute, Module, Profil and Verwaltung for flat admins; outside a flat the flat list and the platform. Current: accent icon and semibold label; no edges, no fills, no "more" tab |
+| `TabBar` | below 900 px, fixed bottom | the areas as equal tabs, icon above label: in a flat Übersicht, Profil and Verwaltung for flat admins; outside a flat the flat list and the platform. Current: accent icon and semibold label; no edges, no fills, no "more" tab |
 | `SectionStrip` | below 900 px, sticky under the top bar | the pages of the open area (administration, platform) as chips that scroll sideways; current chip filled with the accent. A tapped chip is current at once and stays so until the route arrives. The strip scrolls only when the current chip is not fully visible, and as little as needed (instant on first show and under reduced motion, else smooth); sideways overscroll stays in the strip, and `scroll-padding-top` keeps new pages below the bars; chip width never changes with the state |
-| `NavGroups` inset | sheets (flat switcher, account), module list | grouped rows on a surface card with hairlines between them; chevron for links, a check for the current entry, an arrow for other sites |
+| `NavGroups` inset | sheets (flat switcher, account) | grouped rows on a surface card with hairlines between them; chevron for links, a check for the current entry, an arrow for other sites |
 
 The account sheet (initials) holds the flat list, the platform for platform admins, the source code and sign out.
 
 ## Layout
 
-- **Shell:** see Navigation. Every module has a URL (`/t/[slug]/m/[instanceId]`), the module list is `/t/[slug]/m`. Pages use the full width next to the sidebar (16 px gutter on the phone, 32 px from 900 px); only form fields keep the reading width (`max-w-detail`).
+- **Shell:** see Navigation. Every module has a URL (`/t/[slug]/m/[instanceId]`); it is reached from the dashboard, which places every module the flat wants to show. Pages use the full width next to the sidebar (16 px gutter on the phone, 32 px from 900 px); only form fields keep the reading width (`max-w-detail`).
 - **Dashboard:** starts with the date line as `h1`; home screen grid of 2 columns below 640 px (width 1 = half, width ≥ 2 = full width), 4 from 640 px; widgets are 1×1 to 4×2 cells ([tiles](tiles.md)) and link to their module page (the kiosk opens them in place).
-- **Detail pages:** the host shows the module's name once as `h1` (with a back link to Heute) and the module's panel below it without a second heading.
+- **Detail pages:** the host shows the module's name once as `h1` (with a back link to Übersicht) and the module's panel below it without a second heading.
 - **Admin pages:** full width; their sections are in the sidebar (≥ 900 px) and in the section strip (phone).
 - **Widget anatomy:** title (what), primary content (today/now), at most one primary action. Details go to the module page, not into the widget.
 

@@ -23,7 +23,6 @@ Next.js (App Router, TypeScript strict), Bun, Biome, Auth.js (`next-auth` v5, ge
 | `/me` | tenant selection, language, account | user |
 | `/invite/[token]` | create account or sign in, then accept | public / user |
 | `/t/[slug]` | dashboard (personal or tenant view) | member |
-| `/t/[slug]/m` | list of the flat's module instances | member |
 | `/t/[slug]/m/[instanceId]` | one module full page (its `Widget`; home tiles link here) | member |
 | `/t/[slug]/profile` | own resident data and personal view | member |
 | `/t/[slug]/admin/{general,members,residents,modules,modules/[id],view,kiosks,audit}` | tenant administration | tenant admin |

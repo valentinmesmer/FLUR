@@ -204,9 +204,7 @@ function CreateInstanceDialog({
             if (name.trim() !== "" && !create.isPending) submit();
           }}
         >
-          <FormField layout="group" label={t("type")}>
-            <RadioGroup options={options} value={selected ?? ""} onValueChange={setType} />
-          </FormField>
+          {/* The name first: the list of types is long, a field below it goes unseen. */}
           <FormField
             label={t("name")}
             help={t("nameHelp")}
@@ -219,6 +217,9 @@ function CreateInstanceDialog({
             }
           >
             <Input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
+          </FormField>
+          <FormField layout="group" label={t("type")}>
+            <RadioGroup options={options} value={selected ?? ""} onValueChange={setType} />
           </FormField>
         </form>
       )}

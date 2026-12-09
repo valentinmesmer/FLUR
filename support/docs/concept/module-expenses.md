@@ -18,14 +18,14 @@ The balance of a resident is *paid − shares* for an expense or transfer and *s
 
 | Now (MVP) | Later (the model leaves room for it) |
 |---|---|
-| Expenses with title, amount, payer, date, optional category | Percentages (new `split` value) |
+| Expenses with title, amount, payer, date | Percentages (new `split` value) |
 | Split equally among chosen residents | Guests who are not residents |
 | Split by shares ("2 parts") | Receipts / photos (needs core file storage) |
 | Split by exact amounts per resident | Several currencies per pot, exchange rates |
 | Transfers (pay back), also entered by hand | Recurring expenses (rent, internet) via a scheduled job |
 | Incomes (deposit refund) split like an expense | CSV export, PayPal/IBAN payment links, notifications |
 | Balances and settlement suggestions | Linking a shopping list purchase to an expense (needs a core hook) |
-| Record a suggested settlement with one tap | Statistics per category and month in `analytics` |
+| Record a suggested settlement with one tap | Statistics per month in `analytics` |
 | Statistics: total, paid and own share per resident | |
 | Edit and delete entries, audit trail | |
 | One currency per instance | |
@@ -41,7 +41,7 @@ currency: EUR   # ISO 4217, one of the supported currencies (all with 2 decimals
 ## Rules
 
 1. **EX1** Amounts are integers in minor units (`amount_cents`, `i64`), `1 ≤ amount ≤ 100 000 000` (1 000 000,00). No floats anywhere, also not in the frontend (parse the input string to cents).
-2. **EX2** An entry has `kind` (`expense` | `transfer` | `income`, plain text checked by the application, so a new kind needs no migration), `title` (expense and income: 1–80 characters, required; transfer: optional), `amount_cents`, `payer_id` (resident; for an income the one who received the money), `spent_on` (tenant-local date, T3), `split` (`equal` | `shares` | `amounts`, kept so the dialog reopens in the same mode) and an optional `category` (EX12).
+2. **EX2** An entry has `kind` (`expense` | `transfer` | `income`, plain text checked by the application, so a new kind needs no migration), `title` (expense and income: 1–80 characters, required; transfer: optional), `amount_cents`, `payer_id` (resident; for an income the one who received the money), `spent_on` (tenant-local date, T3), `split` (`equal` | `shares` | `amounts`, kept so the dialog reopens in the same mode).
 3. **EX3** Payer and every share's resident are residents of the tenant (`ResidentsReader::list`, moved-out residents allowed), else `422 unknown_resident` with the field path. A resident appears at most once in the shares (`duplicate`).
 4. **EX4** `split: equal` takes `participants: [resident_id]` (≥ 1). The amount is divided `amount / n`; the remainder cents go one each to the first participants in the order `(entry_date, id)` of the resident list, so the result is deterministic and sums up exactly. Stored as resolved amounts.
 4a. **EX4a** `split: shares` takes `weights: [{resident_id, weight}]` (≥ 1, `weight` an integer 1–100, each resident once; else `422 out_of_range` with the path `weights[i].weight`, `required`, `duplicate`, `unknown_resident`). Each part is `amount × weight / Σ weights` rounded down; the leftover cents (fewer than the number of parts) go one each to the first participants in the resident order of EX4. The weight is stored in the share row, so the dialog reopens with the same parts. `participants` and `shares` are `not_allowed` in this mode, and `weights` in any other.
@@ -52,7 +52,7 @@ currency: EUR   # ISO 4217, one of the supported currencies (all with 2 decimals
 9. **EX9** Writes are `Act` ([actor principle](roles-and-permissions.md#the-actor-principle)): every actor (user or kiosk) may create, change or delete any entry. The dialog preselects the actor's own resident as payer (`ctx.actor().resident()`, `useActor()` in the frontend). Audit `expenses.entry.created|updated|deleted` with the entry as entity and the payer as subject; every write publishes `instance.data_changed`.
 10. **EX10** Changing an entry replaces it completely (kind cannot change: `422 not_allowed`, path `kind`). Deleting is a hard delete of the entry and its shares; the audit row keeps the trace.
 11. **EX11** The entry list is newest first by `(spent_on desc, created_at desc, id desc)`, paged with the shared pagination (`?page=` ≥ 1, `?page_size=` 1–200, default 50; `api-conventions`). At most 10 000 entries per instance (`409 expenses_too_many_entries`).
-12. **EX12** `category` is optional on an expense or income and one of `groceries`, `household`, `rent`, `utilities`, `leisure`, `transport`, `other` (nullable text column checked by the application; an unknown value in the request is a `422`, one in the database reads as none). A transfer takes none (`422 not_allowed`, path `category`). A replace without `category` clears it.
+12. **EX12** *(removed)* Entries have no category any more; migration `20261209100000_drop_category` dropped the column with its data.
 13. **EX13** Statistics count expenses only (no transfers, no incomes): `total_spent_cents` is their sum; per resident `paid_cents` is what they paid ("von mir bezahlt") and `share_cents` what the expenses cost them, their own shares ("Meine Ausgaben"). Σ `paid_cents` = Σ `share_cents` = `total_spent_cents`.
 
 ## Endpoints
@@ -60,8 +60,8 @@ currency: EUR   # ISO 4217, one of the supported currencies (all with 2 decimals
 | Method | Path | Action |
 |---|---|---|
 | GET | `/instances/{id}/expenses/overview` | Read – `{currency, total_spent_cents, balances: [{resident_id, name, moved_out, balance_cents, paid_cents, share_cents}], settlements: [{from_id, to_id, amount_cents}]}`; `total_spent_cents`, `paid_cents` and `share_cents` count expenses only (EX13) |
-| GET | `/instances/{id}/expenses/entries?page=&page_size=` | Read – `{items: [{id, kind, title, amount_cents, payer_id, payer_name, spent_on, split, category, shares: [{resident_id, name, amount_cents, weight}]}], page, page_size, total}`; `weight` is set for `split: shares` only |
-| POST | `/instances/{id}/expenses/entries` | Act – `{kind, title?, amount_cents, payer_id, spent_on, split, participants?, shares?, weights?, category?}` → 201 entry |
+| GET | `/instances/{id}/expenses/entries?page=&page_size=` | Read – `{items: [{id, kind, title, amount_cents, payer_id, payer_name, spent_on, split, shares: [{resident_id, name, amount_cents, weight}]}], page, page_size, total}`; `weight` is set for `split: shares` only |
+| POST | `/instances/{id}/expenses/entries` | Act – `{kind, title?, amount_cents, payer_id, spent_on, split, participants?, shares?, weights?}` → 201 entry |
 | PUT | `/instances/{id}/expenses/entries/{eid}` | Act – same body → 200 entry |
 | DELETE | `/instances/{id}/expenses/entries/{eid}` | Act → 204 |
 
@@ -73,7 +73,7 @@ Display names come from the core resident list on the server, also for residents
 
 ```
 m_expenses_entry (id, tenant_id, instance_id, kind, title, amount_cents bigint, payer_id uuid,
-                  spent_on date, split text, category text null, created_at, updated_at)
+                  spent_on date, split text, created_at, updated_at)
 m_expenses_share (tenant_id, entry_id, resident_id, amount_cents bigint, weight int null,
                   primary key (entry_id, resident_id))
 ```
@@ -85,9 +85,9 @@ Both FORCE RLS (template `backend/crates/module-api/sql/rls_template.sql`); entr
 **Widget** (detail view), two tabs:
 
 - **Salden** (default): one row per listed resident (V3, a muted "· ausgezogen" after the name of one who moved out) with balance ("bekommt 12,50 €" accent tone / "schuldet 8,00 €" danger tone / "ausgeglichen") and the muted line "bezahlt 30,00 € · Anteil 10,00 €" (own row: "Du · bezahlt …"); own row uses the "yours" highlight. Then "Statistik": "Gesamtausgaben", and for an actor with a resident "Meine Ausgaben" (own share) and "Von mir bezahlt". Below "So wird ausgeglichen": the settlements "Ben zahlt Anna" with the amount, each with a button "Als bezahlt eintragen" (creates the transfer, dated today, toast with undo = delete). Nothing to settle: "Alles ausgeglichen."
-- **Ausgaben**: entries newest first (title, muted "Anna hat bezahlt · 3 Personen · 21.11.", amount right-aligned; transfers with the title or "Rückzahlung" and the muted line "Ben an Anna · 18.11.", incomes with the muted prefix "Einnahme · Ben hat erhalten …" and a "+" amount in the accent tone; an entry with a category starts its muted line with it, "Lebensmittel · …"), "Mehr laden" for paging. Tap → edit dialog with a delete button (confirm dialog).
+- **Ausgaben**: entries newest first (title, muted "Anna hat bezahlt · 3 Personen · 21.11.", amount right-aligned; transfers with the title or "Rückzahlung" and the muted line "Ben an Anna · 18.11.", incomes with the muted prefix "Einnahme · Ben hat erhalten …" and a "+" amount in the accent tone), "Mehr laden" for paging. Tap → edit dialog with a delete button (confirm dialog).
 
-A primary "+ Eintrag" button opens the **entry dialog**: "Art" (RadioGroup *Ausgabe* / *Einnahme* / *Rückzahlung*, only for a new entry; the kind of an existing entry cannot change), title (not for a transfer), amount (text input, `inputmode="decimal"`, parsed to cents; "12", "12,5", "12.50" and "1.234,56" are valid, "1,234" is not), date (DatePicker, default today), "Bezahlt von" (Select, default own resident; "Erhalten von" for an income; a transfer has "An" instead of the split), "Kategorie" (Select, optional), "Aufteilen" (RadioGroup *gleichmäßig* with a checkbox per resident living in the flat today, preselected (V1; when an entry is edited, residents it already involves stay in the list and selected, also if they moved out); *nach Anteilen* with a whole number 1–100 per resident, preset to 1, blank or 0 leaves somebody out (row dimmed, amount "–"), and next to each row the resulting amount, computed in the frontend with the backend algorithm of EX4a (`weightedShares` in `money.ts`); *Beträge* with an amount input per resident and the live remainder "noch 3,20 € zu verteilen" / "… zu viel verteilt"). Every split row keeps the name on the left and a fixed-width input on the right (`w-24 shrink-0` wrapper; `className` widths on `Input` do not override its full width). The same residents are listed in all three modes; the typed parts of each mode survive switching. A `422` on `shares`/`weights`/`participants` is shown at the split section. States: loading skeleton, empty ("Noch keine Ausgaben." + add action), error with retry, stale notice. Amounts via `useFormat().number(cents / 100, {style: "currency", currency})`.
+A primary "+ Eintrag" button opens the **entry dialog**: "Art" (RadioGroup *Ausgabe* / *Einnahme* / *Rückzahlung*, only for a new entry; the kind of an existing entry cannot change), title (not for a transfer; focused), amount (text input, `inputmode="decimal"`, parsed to cents; "12", "12,5", "12.50" and "1.234,56" are valid, "1,234" is not), **Few clicks for the usual case:** a new expense or income shows only kind, title and amount plus one muted summary line ("Anna hat bezahlt · heute · gleichmäßig auf 3 Personen", "… hat erhalten …" for an income) and an "Anpassen" button, so the standard entry is title, amount, "Eintragen". "Anpassen" reveals the details below. They are always shown when an entry is edited, for a transfer (amount, from, to, date are its whole point), for a kiosk (no own resident, the payer must be chosen) and as soon as a split error or a `422` on the split needs them. Details: date (DatePicker, default today), "Bezahlt von" (Select, default own resident; "Erhalten von" for an income; a transfer has "An" instead of the split), "Aufteilen" (RadioGroup *gleichmäßig* with a checkbox per resident living in the flat today, preselected (V1; when an entry is edited, residents it already involves stay in the list and selected, also if they moved out); *nach Anteilen* with a whole number 1–100 per resident, preset to 1, blank or 0 leaves somebody out (row dimmed, amount "–"), and next to each row the resulting amount, computed in the frontend with the backend algorithm of EX4a (`weightedShares` in `money.ts`); *Beträge* with an amount input per resident and the live remainder "noch 3,20 € zu verteilen" / "… zu viel verteilt"). Every split row keeps the name on the left and a fixed-width input on the right (`w-24 shrink-0` wrapper; `className` widths on `Input` do not override its full width). The same residents are listed in all three modes; the typed parts of each mode survive switching. A `422` on `shares`/`weights`/`participants` is shown at the split section. States: loading skeleton, empty ("Noch keine Ausgaben." + add action), error with retry, stale notice. Amounts via `useFormat().number(cents / 100, {style: "currency", currency})`.
 
 **Tile** (display-only; sizes `1x1 2x1 3x1 4x1 1x2 2x2 3x2 4x2`; rules in [tiles](tiles.md)):
 

@@ -8,7 +8,7 @@ use flur_module_api::{InstanceId, ResidentId, TenantId};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::domain::{Category, Draft, EntryShare, Flow, Kind, Split};
+use crate::domain::{Draft, EntryShare, Flow, Kind, Split};
 
 /// One row of `m_expenses_entry`.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -20,7 +20,6 @@ struct EntryRow {
     payer_id: ResidentId,
     spent_on: NaiveDate,
     split: String,
-    category: Option<String>,
 }
 
 /// One row of `m_expenses_share`.
@@ -49,8 +48,6 @@ pub struct Entry {
     pub spent_on: NaiveDate,
     /// How it was split.
     pub split: Split,
-    /// The category, if any.
-    pub category: Option<Category>,
     /// The shares, ordered by resident id.
     pub shares: Vec<EntryShare>,
 }
@@ -59,7 +56,7 @@ pub struct Entry {
 macro_rules! select_entries {
     ($tail:literal) => {
         concat!(
-            "select id, kind, title, amount_cents, payer_id, spent_on, split, category ",
+            "select id, kind, title, amount_cents, payer_id, spent_on, split ",
             "from m_expenses_entry ",
             $tail
         )
@@ -78,7 +75,6 @@ fn assemble(rows: Vec<EntryRow>, shares: Vec<ShareRow>) -> Vec<Entry> {
                 payer_id: row.payer_id,
                 spent_on: row.spent_on,
                 split: Split::from_key(&row.split)?,
-                category: row.category.as_deref().and_then(Category::from_key),
                 shares: shares
                     .iter()
                     .filter(|share| share.entry_id == row.id)
@@ -182,8 +178,8 @@ pub async fn insert(
 ) -> Result<Uuid, sqlx::Error> {
     let id: Uuid = sqlx::query_scalar(
         "insert into m_expenses_entry \
-           (tenant_id, instance_id, kind, title, amount_cents, payer_id, spent_on, split, category) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id",
+           (tenant_id, instance_id, kind, title, amount_cents, payer_id, spent_on, split) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id",
     )
     .bind(tenant)
     .bind(instance)
@@ -193,7 +189,6 @@ pub async fn insert(
     .bind(draft.payer)
     .bind(draft.spent_on)
     .bind(draft.split.key())
-    .bind(draft.category.map(Category::key))
     .fetch_one(&mut *conn)
     .await?;
     insert_shares(conn, tenant, id, &draft.shares).await?;
@@ -210,7 +205,7 @@ pub async fn replace(
 ) -> Result<bool, sqlx::Error> {
     let result = sqlx::query(
         "update m_expenses_entry set title = $3, amount_cents = $4, payer_id = $5, spent_on = $6, \
-           split = $7, category = $8, updated_at = now() where instance_id = $1 and id = $2",
+           split = $7, updated_at = now() where instance_id = $1 and id = $2",
     )
     .bind(instance)
     .bind(id)
@@ -219,7 +214,6 @@ pub async fn replace(
     .bind(draft.payer)
     .bind(draft.spent_on)
     .bind(draft.split.key())
-    .bind(draft.category.map(Category::key))
     .execute(&mut *conn)
     .await?;
     if result.rows_affected() != 1 {

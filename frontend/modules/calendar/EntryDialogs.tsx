@@ -261,6 +261,7 @@ export function EditEntryDialog({
   entry,
   info,
   name,
+  scope,
   onClose,
 }: {
   instance: Instance;
@@ -268,6 +269,8 @@ export function EditEntryDialog({
   info: KindInfo | undefined;
   /** What the entry is called in the delete confirmation. */
   name: string;
+  /** What a change of a series entry applies to at first; the list of series asks for the whole. */
+  scope?: Scope;
   onClose: () => void;
 }) {
   // Keyed by the entry, so every opening starts from its stored values.
@@ -279,6 +282,7 @@ export function EditEntryDialog({
       id={entry.id}
       info={info}
       name={name}
+      initialScope={scope}
       onDone={onClose}
     />
   ) : null;
@@ -290,6 +294,7 @@ function EditEntryForm({
   id,
   info,
   name,
+  initialScope = "this",
   onDone,
 }: {
   instance: Instance;
@@ -297,6 +302,7 @@ function EditEntryForm({
   id: string;
   info: KindInfo;
   name: string;
+  initialScope?: Scope;
   onDone: () => void;
 }) {
   const t = useModuleTranslations();
@@ -310,7 +316,7 @@ function EditEntryForm({
   const [until, setUntil] = useState("");
   const [titleError, setTitleError] = useState<string | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
-  const [scope, setScope] = useState<Scope>("this");
+  const [scope, setScope] = useState<Scope>(initialScope);
   const describe = useDescribe();
   const formId = useId();
   const save = useInstanceMutation<Entry, EntryChange>(instance, `/entries/${id}`, {

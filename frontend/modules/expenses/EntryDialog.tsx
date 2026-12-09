@@ -24,23 +24,11 @@ import {
   useModuleTranslations,
   useResidents,
 } from "@/module-sdk";
-import {
-  CATEGORIES,
-  type Category,
-  type Entry,
-  type EntryBody,
-  KINDS,
-  type Kind,
-  todayIn,
-  useMoney,
-} from "./entries";
+import { type Entry, type EntryBody, KINDS, type Kind, todayIn, useMoney } from "./entries";
 import { centsToInput, MAX_AMOUNT_CENTS, parseCents, parseWeight, weightedShares } from "./money";
 
 type Instance = Pick<ModuleInstance, "id">;
 type Split = EntryBody["split"];
-
-/** Select value for "no category"; the API takes the field as absent. */
-const NO_CATEGORY = "none";
 
 /** The field errors of a `422` response (`meta.errors`), empty for any other error. */
 function fieldErrors(error: unknown): { path: string; code: string }[] {
@@ -182,10 +170,11 @@ function EntryForm({
       ? Object.fromEntries(entry.shares.map((s) => [s.resident_id, String(s.weight ?? 1)]))
       : {},
   );
-  const [category, setCategory] = useState<string>(entry?.category ?? NO_CATEGORY);
   const [receiver, setReceiver] = useState(
     kind === "transfer" ? entry?.shares[0]?.resident_id : undefined,
   );
+  // A new expense or income starts with the usual case (me, today, equal, everybody) folded away.
+  const [opened, setOpened] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [confirming, setConfirming] = useState(false);
   const formId = useId();
@@ -256,14 +245,12 @@ function EntryForm({
       amount_cents: total ?? 0,
       payer_id: payerId,
       spent_on: spentOn,
-      category: category === NO_CATEGORY ? undefined : (category as Category),
     };
     let body: EntryBody | undefined;
     if (kind === "transfer") {
       if (!receiver || receiver === payerId) found.receiver = t("form.receiverInvalid");
       body = {
         ...base,
-        category: undefined,
         title: undefined,
         split: "amounts",
         shares: [{ resident_id: receiver ?? "", amount_cents: total ?? 0 }],
@@ -311,6 +298,14 @@ function EntryForm({
     if (Object.keys(found).length === 0 && body) save.mutate(body);
   }
 
+  // A kiosk has nobody of its own, so the payer must be chosen, not assumed.
+  const noOwnResident = !actor.isPending && !actor.data?.resident;
+  const detailsVisible =
+    kind === "transfer" ||
+    entry !== null ||
+    opened ||
+    noOwnResident ||
+    Boolean(errors.split || rejectionText);
   const name = entry?.title ?? t("entry.transfer");
   const peopleOptions = people.map((person) => ({ value: person.id, label: person.name }));
 
@@ -379,15 +374,19 @@ function EntryForm({
             onChange={(event) => setAmount(event.target.value)}
           />
         </FormField>
-        <FormField label={t("form.date")} required>
-          <DatePicker
-            value={spentOn}
-            onValueChange={(value) => value !== "" && setSpentOn(value)}
-          />
-        </FormField>
-        <FormField label={kind === "income" ? t("form.payerIncome") : t("form.payer")} required>
-          <Select value={payerId} onValueChange={setPayer} options={peopleOptions} />
-        </FormField>
+        {detailsVisible ? (
+          <>
+            <FormField label={t("form.date")} required>
+              <DatePicker
+                value={spentOn}
+                onValueChange={(value) => value !== "" && setSpentOn(value)}
+              />
+            </FormField>
+            <FormField label={kind === "income" ? t("form.payerIncome") : t("form.payer")} required>
+              <Select value={payerId} onValueChange={setPayer} options={peopleOptions} />
+            </FormField>
+          </>
+        ) : null}
         {kind === "transfer" ? (
           <FormField label={t("form.receiver")} required error={errors.receiver}>
             <Select
@@ -396,21 +395,20 @@ function EntryForm({
               options={peopleOptions.filter((option) => option.value !== payerId)}
             />
           </FormField>
+        ) : !detailsVisible ? (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-md text-text-muted">
+              {t(kind === "income" ? "form.summaryIncome" : "form.summary", {
+                name: people.find((person) => person.id === payerId)?.name ?? "",
+                count: participants.size,
+              })}
+            </p>
+            <Button variant="secondary" onClick={() => setOpened(true)}>
+              {t("form.customize")}
+            </Button>
+          </div>
         ) : (
           <>
-            <FormField label={t("form.category")}>
-              <Select
-                value={category}
-                onValueChange={setCategory}
-                options={[
-                  { value: NO_CATEGORY, label: t("form.categoryNone") },
-                  ...CATEGORIES.map((value) => ({
-                    value,
-                    label: t(`entry.category.${value}`),
-                  })),
-                ]}
-              />
-            </FormField>
             <FormField label={t("form.split")} layout="group">
               <RadioGroup
                 value={split}

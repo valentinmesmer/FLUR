@@ -78,12 +78,7 @@
     "new": "neu",
     "add": "{name} hinzufügen"
   },
-  "modules": {
-    "title": "Module",
-    "empty": "Noch keine Module in dieser Wohnung."
-  },
   "module": {
-    "back": "Heute",
     "fallbackTitle": "Modul",
     "unavailable": "Dieses Modul gibt es nicht oder es ist ausgeschaltet."
   }

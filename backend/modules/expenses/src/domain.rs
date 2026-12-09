@@ -93,59 +93,6 @@ impl Split {
     }
 }
 
-/// What an expense or income was for (rule EX12). Stored as text, so a new category needs no
-/// migration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-#[schema(as = ExpensesCategory)]
-pub enum Category {
-    /// Food and drinks.
-    Groceries,
-    /// Cleaning, furniture, things for the flat.
-    Household,
-    /// Rent.
-    Rent,
-    /// Electricity, internet, heating.
-    Utilities,
-    /// Going out, trips, hobbies.
-    Leisure,
-    /// Tickets, fuel.
-    Transport,
-    /// Anything else.
-    Other,
-}
-
-impl Category {
-    /// The key stored in the database.
-    #[must_use]
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Groceries => "groceries",
-            Self::Household => "household",
-            Self::Rent => "rent",
-            Self::Utilities => "utilities",
-            Self::Leisure => "leisure",
-            Self::Transport => "transport",
-            Self::Other => "other",
-        }
-    }
-
-    /// The category of a stored key, `None` for a key this version does not know.
-    #[must_use]
-    pub fn from_key(key: &str) -> Option<Self> {
-        match key {
-            "groceries" => Some(Self::Groceries),
-            "household" => Some(Self::Household),
-            "rent" => Some(Self::Rent),
-            "utilities" => Some(Self::Utilities),
-            "leisure" => Some(Self::Leisure),
-            "transport" => Some(Self::Transport),
-            "other" => Some(Self::Other),
-            _ => None,
-        }
-    }
-}
-
 /// Smallest and largest weight of a resident in a `split: shares` (rule EX4a).
 pub const WEIGHT_RANGE: std::ops::RangeInclusive<i32> = 1..=100;
 
@@ -203,8 +150,6 @@ pub struct Input {
     pub shares: Option<Vec<Share>>,
     /// Weights (`split: shares`).
     pub weights: Option<Vec<Weight>>,
-    /// Optional category of an expense or income.
-    pub category: Option<Category>,
 }
 
 /// A checked entry with its shares resolved to amounts.
@@ -222,8 +167,6 @@ pub struct Draft {
     pub spent_on: NaiveDate,
     /// How it was split.
     pub split: Split,
-    /// Optional category.
-    pub category: Option<Category>,
     /// The resolved shares; they add up to `amount_cents`.
     pub shares: Vec<EntryShare>,
 }
@@ -281,9 +224,6 @@ pub fn resolve(input: Input, residents: &[ResidentId]) -> Result<Draft, Validati
     if !residents.contains(&input.payer_id) {
         errors.push("payer_id", "unknown_resident");
     }
-    if input.kind == Kind::Transfer && input.category.is_some() {
-        errors.push("category", "not_allowed");
-    }
     if input.split != Split::Shares && input.weights.is_some() {
         errors.push("weights", "not_allowed");
     }
@@ -311,7 +251,6 @@ pub fn resolve(input: Input, residents: &[ResidentId]) -> Result<Draft, Validati
         payer: input.payer_id,
         spent_on: input.spent_on,
         split: input.split,
-        category: input.category,
         shares,
     })
 }
@@ -623,7 +562,6 @@ mod tests {
             participants: None,
             shares: None,
             weights: None,
-            category: None,
         }
     }
 
@@ -1065,13 +1003,12 @@ mod tests {
         assert!(resolve(weighted(100, &[(A, 100)]), &flat()).is_ok());
     }
 
-    /// An income needs a title like an expense; a transfer takes no category.
+    /// An income needs a title like an expense.
     #[test]
-    fn income_and_category_rules() {
+    fn income_needs_a_title() {
         let income = Input {
             kind: Kind::Income,
             title: None,
-            category: Some(Category::Household),
             ..equal(1000, &[A, B])
         };
         let errors = resolve(income.clone(), &flat()).unwrap_err();
@@ -1082,34 +1019,11 @@ mod tests {
         };
         let draft = resolve(titled, &flat()).unwrap();
         assert_eq!(draft.kind, Kind::Income);
-        assert_eq!(draft.category, Some(Category::Household));
         assert_eq!(cents(&draft), [(id(A), 500), (id(B), 500)]);
-
-        let transfer = Input {
-            kind: Kind::Transfer,
-            title: None,
-            category: Some(Category::Other),
-            ..amounts(1000, &[(B, 1000)])
-        };
-        let errors = resolve(transfer, &flat()).unwrap_err();
-        assert_eq!(errors.errors()[0].path, "category");
-        assert_eq!(errors.errors()[0].code, "not_allowed");
     }
 
     #[test]
-    fn category_and_kind_keys_round_trip() {
-        for category in [
-            Category::Groceries,
-            Category::Household,
-            Category::Rent,
-            Category::Utilities,
-            Category::Leisure,
-            Category::Transport,
-            Category::Other,
-        ] {
-            assert_eq!(Category::from_key(category.key()), Some(category));
-        }
-        assert_eq!(Category::from_key("pets"), None);
+    fn kind_keys_round_trip() {
         for kind in [Kind::Expense, Kind::Transfer, Kind::Income] {
             assert_eq!(Kind::from_key(kind.key()), Some(kind));
         }

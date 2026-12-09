@@ -251,12 +251,6 @@ function Buttons() {
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="lg">
-          {t("large")}
-        </Button>
-        <Button variant="secondary" size="lg">
-          {t("secondary")}
-        </Button>
         <IconButton label={t("iconLabel")}>
           <Icon icon={Settings} />
         </IconButton>

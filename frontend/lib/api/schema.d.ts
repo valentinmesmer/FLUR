@@ -1488,12 +1488,6 @@ export interface components {
              */
             share_cents: number;
         };
-        /**
-         * @description What an expense or income was for (rule EX12). Stored as text, so a new category needs no
-         *     migration.
-         * @enum {string}
-         */
-        ExpensesCategory: "groceries" | "household" | "rent" | "utilities" | "leisure" | "transport" | "other";
         /** @description One entry of the pot. */
         ExpensesEntry: {
             /**
@@ -1501,7 +1495,6 @@ export interface components {
              * @description The whole amount in minor units.
              */
             amount_cents: number;
-            category?: components["schemas"]["ExpensesCategory"] | null;
             /**
              * Format: uuid
              * @description Entry id.
@@ -1532,7 +1525,6 @@ export interface components {
              * @description The whole amount in minor units, 1 to 100 000 000.
              */
             amount_cents: number;
-            category?: components["schemas"]["ExpensesCategory"] | null;
             /** @description Expense, transfer or income; cannot change on an existing entry. */
             kind: components["schemas"]["ExpensesKind"];
             /** @description The residents sharing equally (`split: equal`), at least one. */
@@ -2178,7 +2170,6 @@ export interface components {
                  * @description The whole amount in minor units.
                  */
                 amount_cents: number;
-                category?: components["schemas"]["ExpensesCategory"] | null;
                 /**
                  * Format: uuid
                  * @description Entry id.

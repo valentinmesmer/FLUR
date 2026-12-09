@@ -6,7 +6,6 @@ import {
   Building2,
   House,
   LayoutDashboard,
-  LayoutGrid,
   type LucideIcon,
   ScrollText,
   Settings,
@@ -18,7 +17,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-/** One navigation link; `labelKey` is a full message path (e.g. `shell.nav.today`). */
+/** One navigation link; `labelKey` is a full message path (e.g. `shell.nav.overview`). */
 export interface NavLink {
   href: string;
   labelKey: string;
@@ -124,12 +123,11 @@ export function navModel({
     const base = `/t/${slug}`;
     const inAdmin = isUnder(pathname, `${base}/admin`);
     const flat: NavLink[] = [
-      { href: base, labelKey: "shell.nav.today", icon: House, current: pathname === base },
       {
-        href: `${base}/m`,
-        labelKey: "shell.nav.modules",
-        icon: LayoutGrid,
-        current: isUnder(pathname, `${base}/m`),
+        href: base,
+        labelKey: "shell.nav.overview",
+        icon: House,
+        current: pathname === base || isUnder(pathname, `${base}/m`),
       },
       {
         href: `${base}/profile`,

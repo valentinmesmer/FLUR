@@ -124,7 +124,6 @@ const REFUND: Entry = {
   payer_name: "Ben",
   spent_on: "2026-11-17",
   split: "shares",
-  category: "household",
   shares: [
     { resident_id: "r1", name: "Anna", amount_cents: 600, weight: 2 },
     { resident_id: "r2", name: "Ben", amount_cents: 300, weight: 1 },
@@ -350,13 +349,13 @@ describe("expenses widget: entries", () => {
     expect(within(rows[1] as HTMLElement).getByText("Ben an Anna · 18.11.")).toBeTruthy();
   });
 
-  it("shows an income distinctly and the category of an entry", async () => {
+  it("shows an income distinctly", async () => {
     stub({
       entries: {
         page: 1,
         page_size: 50,
         total: 2,
-        items: [{ ...GROCERIES, category: "groceries" }, REFUND],
+        items: [GROCERIES, REFUND],
       },
     });
     await openEntries();
@@ -364,29 +363,22 @@ describe("expenses widget: entries", () => {
       "listitem",
     );
     expect(
-      within(rows[0] as HTMLElement).getByText(
-        "Lebensmittel · Anna hat bezahlt · 3 Personen · 19.11.",
-      ),
+      within(rows[0] as HTMLElement).getByText("Anna hat bezahlt · 3 Personen · 19.11."),
     ).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText("Kaution zurück")).toBeTruthy();
     expect(
-      within(rows[1] as HTMLElement).getByText(
-        "Haushalt · Einnahme · Ben hat erhalten · 2 Personen · 17.11.",
-      ),
+      within(rows[1] as HTMLElement).getByText("Einnahme · Ben hat erhalten · 2 Personen · 17.11."),
     ).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText(/\+9,00\s€/)).toBeTruthy();
   });
 
-  it("reopens an income split by shares with its parts and category", async () => {
+  it("reopens an income split by shares with its parts", async () => {
     const fetchMock = stub({ entries: { page: 1, page_size: 50, total: 1, items: [REFUND] } });
     const user = await openEntries();
     await user.click(await screen.findByRole("button", { name: /Kaution zurück/ }));
     const dialog = await screen.findByRole("dialog", { name: "Einnahme ändern" });
     expect(within(dialog).getByRole("combobox", { name: /Erhalten von/ }).textContent).toContain(
       "Ben",
-    );
-    expect(within(dialog).getByRole("combobox", { name: /Kategorie/ }).textContent).toContain(
-      "Haushalt",
     );
     expect(
       within(dialog).getByRole("radio", { name: "Nach Anteilen" }).getAttribute("aria-checked"),
@@ -410,7 +402,6 @@ describe("expenses widget: entries", () => {
       amount_cents: 900,
       payer_id: "r2",
       spent_on: "2026-11-17",
-      category: "household",
       split: "shares",
       weights: [
         { resident_id: "r1", weight: 2 },
@@ -536,6 +527,7 @@ describe("expenses entry dialog", () => {
     show();
     await user.click(await screen.findByRole("button", { name: "Eintrag" }));
     const dialog = await screen.findByRole("dialog", { name: "Eintrag hinzufügen" });
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     // The residents endpoint only returns who lives in the flat today.
     expect(within(dialog).queryByRole("checkbox", { name: "Klemens" })).toBeNull();
     expect(within(dialog).getAllByRole("checkbox")).toHaveLength(3);
@@ -559,6 +551,11 @@ describe("expenses entry dialog", () => {
 
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Pizza");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10,5");
+    expect(
+      within(dialog).getByText("Anna hat bezahlt · heute · gleichmäßig auf 3 Personen"),
+    ).toBeTruthy();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     expect(within(dialog).getByRole("combobox", { name: /Bezahlt von/ }).textContent).toContain(
       "Anna",
     );
@@ -581,9 +578,40 @@ describe("expenses entry dialog", () => {
     });
   });
 
+  it("standard expense: title and amount only, the defaults are sent", async () => {
+    const fetchMock = stub();
+    const { user, dialog } = await openDialog();
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Brot");
+    await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "3");
+    await user.click(within(dialog).getByRole("button", { name: "Eintragen" }));
+    await waitFor(() => expect(writes(fetchMock, "POST")).toHaveLength(1));
+    expect(body(writes(fetchMock, "POST")[0])).toEqual({
+      kind: "expense",
+      title: "Brot",
+      amount_cents: 300,
+      payer_id: "r1",
+      spent_on: "2026-11-20",
+      split: "equal",
+      participants: ["r1", "r2", "r3"],
+    });
+  });
+
+  it("an existing entry opens with all details shown", async () => {
+    stub();
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("tab", { name: "Ausgaben" }));
+    await user.click(await screen.findByRole("button", { name: /Wocheneinkauf/ }));
+    const dialog = await screen.findByRole("dialog", { name: /ändern/ });
+    expect(within(dialog).getByRole("combobox", { name: /Bezahlt von/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Anpassen" })).toBeNull();
+  });
+
   it("splits by amounts with a live remainder and refuses amounts that do not add up", async () => {
     const fetchMock = stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Kino");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("radio", { name: "Beträge" }));
@@ -613,6 +641,7 @@ describe("expenses entry dialog", () => {
   it("splits by shares: everybody starts with one part, a blank part leaves somebody out", async () => {
     const fetchMock = stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Miete");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("radio", { name: "Nach Anteilen" }));
@@ -621,8 +650,6 @@ describe("expenses entry dialog", () => {
     await user.clear(anna);
     await user.type(anna, "2");
     await user.clear(within(dialog).getByRole("textbox", { name: "Anteile von Cem" }));
-    await user.click(within(dialog).getByRole("combobox", { name: /Kategorie/ }));
-    await user.click(await screen.findByRole("option", { name: "Miete" }));
     await user.click(within(dialog).getByRole("button", { name: "Eintragen" }));
     await waitFor(() => expect(writes(fetchMock, "POST")).toHaveLength(1));
     expect(body(writes(fetchMock, "POST")[0])).toEqual({
@@ -631,7 +658,6 @@ describe("expenses entry dialog", () => {
       amount_cents: 1000,
       payer_id: "r1",
       spent_on: "2026-11-20",
-      category: "rent",
       split: "shares",
       weights: [
         { resident_id: "r1", weight: 2 },
@@ -643,6 +669,7 @@ describe("expenses entry dialog", () => {
   it("refuses parts that are not whole numbers from 1 to 100", async () => {
     const fetchMock = stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Miete");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("radio", { name: "Nach Anteilen" }));
@@ -661,6 +688,10 @@ describe("expenses entry dialog", () => {
     const fetchMock = stub();
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole("radio", { name: "Einnahme" }));
+    expect(
+      within(dialog).getByText(/Anna hat erhalten · heute · gleichmäßig auf 3 Personen/),
+    ).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     expect(within(dialog).getByRole("combobox", { name: /Erhalten von/ })).toBeTruthy();
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Kaution zurück");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "1.234,56");
@@ -677,7 +708,7 @@ describe("expenses entry dialog", () => {
     });
   });
 
-  it("adds a transfer by hand: no title, category or split, only payer and receiver", async () => {
+  it("adds a transfer by hand: no title or split, only payer and receiver", async () => {
     const fetchMock = stub();
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole("radio", { name: "Rückzahlung" }));
@@ -703,6 +734,7 @@ describe("expenses entry dialog", () => {
   it("shows the name of every resident next to its input in both split modes", async () => {
     stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     for (const mode of ["Nach Anteilen", "Beträge"]) {
       await user.click(within(dialog).getByRole("radio", { name: mode }));
       for (const name of ["Anna", "Ben", "Cem"]) {
@@ -722,6 +754,7 @@ describe("expenses entry dialog", () => {
   it("shows the resulting amount per person live for a split by shares", async () => {
     stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("radio", { name: "Nach Anteilen" }));
     const row = (name: string) =>
@@ -757,6 +790,7 @@ describe("expenses entry dialog", () => {
   it("keeps the typed parts when switching between the split modes", async () => {
     stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("radio", { name: "Beträge" }));
     await user.type(within(dialog).getByRole("textbox", { name: "Betrag von Anna" }), "4");
@@ -778,6 +812,7 @@ describe("expenses entry dialog", () => {
   it("keeps the remainder right while typing odd amounts and without a total", async () => {
     stub();
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.click(within(dialog).getByRole("radio", { name: "Beträge" }));
     await user.type(within(dialog).getByRole("textbox", { name: "Betrag von Anna" }), "12,5");
     expect(within(dialog).getByText("Erst den Gesamtbetrag eingeben.")).toBeTruthy();
@@ -812,6 +847,7 @@ describe("expenses entry dialog", () => {
         : base(url, init),
     );
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Anpassen" }));
     await user.type(within(dialog).getByRole("textbox", { name: /Wofür/ }), "Kino");
     await user.type(within(dialog).getByRole("textbox", { name: /Betrag \(EUR\)/ }), "10");
     await user.click(within(dialog).getByRole("button", { name: "Eintragen" }));

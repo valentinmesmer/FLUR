@@ -50,7 +50,6 @@ export function PairForm() {
       <Button
         type="submit"
         variant="primary"
-        size="lg"
         className="w-full"
         disabled={busy || !isCodeComplete(code)}
       >

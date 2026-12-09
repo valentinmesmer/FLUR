@@ -49,7 +49,7 @@ describe("planTile", () => {
     ).toEqual([[], ["abs", "b"], []]);
   });
 
-  it("todos ticked today stay as done", () => {
+  it("todos ticked today are kept apart as done", () => {
     expect(
       shape([
         e("a", TODAY, TODAY, { done_on: TODAY }),

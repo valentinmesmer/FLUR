@@ -19,7 +19,7 @@ use uuid::Uuid;
 
 use crate::ExpensesModule;
 use crate::config::Config;
-use crate::domain::{self, Category, Input, Kind, MAX_ENTRIES, Share, Split, Weight};
+use crate::domain::{self, Input, Kind, MAX_ENTRIES, Share, Split, Weight};
 use crate::store::{self, Entry};
 
 /// Errors of the module (codes are prefixed `expenses_`).
@@ -111,8 +111,6 @@ pub struct EntryView {
     pub spent_on: NaiveDate,
     /// How the amount was split.
     pub split: Split,
-    /// Optional category of an expense or income.
-    pub category: Option<Category>,
     /// The resolved shares; they add up to `amount_cents`.
     pub shares: Vec<ShareView>,
 }
@@ -158,9 +156,6 @@ pub struct EntryBody {
     /// Parts per resident (`split: shares`), each 1 to 100.
     #[serde(default)]
     pub weights: Option<Vec<Weight>>,
-    /// Optional category of an expense or income.
-    #[serde(default)]
-    pub category: Option<Category>,
 }
 
 impl EntryBody {
@@ -175,7 +170,6 @@ impl EntryBody {
             participants: self.participants,
             shares: self.shares,
             weights: self.weights,
-            category: self.category,
         }
     }
 }
@@ -226,7 +220,6 @@ fn entry_view(entry: Entry, names: &Names) -> EntryView {
         payer_name: name_of(names, entry.payer_id),
         spent_on: entry.spent_on,
         split: entry.split,
-        category: entry.category,
         shares: entry
             .shares
             .into_iter()
@@ -461,8 +454,7 @@ async fn remove(ctx: InstanceCtx<Config>, Path(id): Path<Uuid>) -> Result<Status
         ShareView,
         Weight,
         Kind,
-        Split,
-        Category
+        Split
     ))
 )]
 struct Doc;

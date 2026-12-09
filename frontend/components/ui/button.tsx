@@ -9,7 +9,7 @@ import { cn } from "./cn";
  * Height is a minimum: a long label wraps instead of sticking out. For previous/next use `Stepper`.
  */
 export const buttonVariants = cva(
-  "inline-flex max-w-full items-center justify-center gap-2 rounded-sm border text-center leading-tight transition-fast disabled:opacity-60",
+  "inline-flex min-h-control max-w-full items-center justify-center gap-2 rounded-sm border px-3 py-1 text-center text-sm sm:px-4 leading-tight transition-fast disabled:opacity-60",
   {
     variants: {
       variant: {
@@ -18,19 +18,13 @@ export const buttonVariants = cva(
         ghost: "border-transparent bg-transparent text-text hover:bg-surface-sunken",
         danger: "border-danger bg-surface text-danger hover:bg-surface-sunken",
       },
-      size: {
-        md: "min-h-control px-3 py-1 text-sm sm:px-4",
-        lg: "min-h-14 px-6 py-2 text-lg",
-      },
     },
-    defaultVariants: { variant: "secondary", size: "md" },
+    defaultVariants: { variant: "secondary" },
   },
 );
 
 export type ButtonProps = ComponentProps<"button"> & VariantProps<typeof buttonVariants>;
 
-export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
-  return (
-    <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
-  );
+export function Button({ variant, className, type = "button", ...props }: ButtonProps) {
+  return <button type={type} className={cn(buttonVariants({ variant }), className)} {...props} />;
 }

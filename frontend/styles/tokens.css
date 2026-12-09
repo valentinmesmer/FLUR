@@ -82,7 +82,7 @@
   /* Space: 4 px base, steps 4, 8, 12, 16, 24, 32, 48, 64 (utilities 1, 2, 3, 4, 6, 8, 12, 16) */
   --spacing: 0.25rem;
   /* Control height (utility `h-control`) and icon size (`size-icon`); the kiosk scale raises both */
-  --spacing-control: 2.5rem;
+  --spacing-control: 2.25rem;
   --spacing-icon: 1.25rem;
 
   /* Shape */

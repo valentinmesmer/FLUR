@@ -24,17 +24,18 @@ import { WidgetBoundary } from "./WidgetBoundary";
 
 /**
  * `/t/[slug]/m/[instanceId]`: one module's widget as a full page, with a link back to the
- * dashboard. Unknown, disabled and unavailable instances get an explanation instead.
+ * overview (the nav entry it belongs to). Unknown, disabled and unavailable instances get an explanation instead.
  */
 export function ModulePage({ instanceId }: { instanceId: string }) {
   const t = useTranslations("views.module");
+  const nav = useTranslations("shell.nav");
   const membership = useCurrentTenant();
   const tenantId = membership.tenant_id;
   const message = useErrorMessage();
   useRealtime(tenantId);
   const instances = useInstances(tenantId);
   const info = useTenantInfo(tenantId);
-  const back = { href: `/t/${membership.slug}`, label: t("back") };
+  const back = { href: `/t/${membership.slug}`, label: nav("overview") };
 
   const failed = [instances, info].find((query) => query.isError && !query.data);
   const stale = instances.isRefetchError || info.isRefetchError;
@@ -76,7 +77,7 @@ export function ModulePage({ instanceId }: { instanceId: string }) {
         message={t("unavailable")}
         action={
           <Link href={back.href} className={buttonVariants({ variant: "secondary" })}>
-            {t("back")}
+            {nav("overview")}
           </Link>
         }
       />,

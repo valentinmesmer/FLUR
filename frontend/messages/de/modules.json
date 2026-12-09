@@ -12,7 +12,7 @@
   },
   "create": {
     "title": "Modul hinzufügen",
-    "description": "Wähle den Typ und gib einen Namen ein. Danach setzt du die Geheimnisse und die Konfiguration.",
+    "description": "Gib einen Namen ein und wähle den Typ. Danach setzt du die Geheimnisse und die Konfiguration.",
     "type": "Modultyp",
     "requires": "Braucht zuerst: {names}",
     "name": "Name",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type { ApiSchemas } from "@/module-sdk";
-import { addDays, addMonths, firstOf, lastOf, laterOf, type Month, monthOf } from "./days";
+import { addDays, addMonths, firstOf, laterOf, monthOf } from "./days";
 
 export type Calendar = ApiSchemas["Calendar"];
 export type Entry = ApiSchemas["EntryView"];
@@ -84,12 +84,20 @@ function overdueFrom(today: string): string {
   return firstOf(addMonths(monthOf(today), -OVERDUE_MONTHS));
 }
 
-/** The query of the list of a month; the current one reaches back for what is overdue. */
-export function agendaPath(month: Month, today: string): string {
-  const first = firstOf(month);
-  const last = lastOf(month);
-  const current = first <= today && today <= last;
-  return entriesPath(current ? overdueFrom(today) : first, last);
+/** Days queried ahead of the first one: CA5 allows 366 days, both ends included. */
+const DETAIL_SPAN = 365;
+
+/** The last day the detail view knows about: what it can list ahead of today. */
+function detailEnd(today: string): string {
+  return addDays(overdueFrom(today), DETAIL_SPAN);
+}
+
+/**
+ * The one query of the detail view: from the overdue reach on for a year. Everything the view
+ * shows (today, ahead, earlier, series) is cut from it, so the path never changes.
+ */
+export function detailPath(today: string): string {
+  return entriesPath(overdueFrom(today), detailEnd(today));
 }
 
 /** A todo of an earlier day that is open, or was ticked today and so stays where it was. */
@@ -158,4 +166,67 @@ export function planAgenda(
     else ahead.push({ day: laterOf(day, today), entry });
   }
   return { overdue, earlier: byDay(earlier), days: byDay(ahead) };
+}
+
+/** The detail view of the calendar, cut from the one query (see `planDetail`). */
+export interface DetailPlan {
+  /**
+   * One section for today: the open todos (overdue ones first, oldest first), then the birthdays
+   * and absences, then the todos ticked today (so a tap by mistake can be taken back).
+   */
+  today: Entry[];
+  /** The days after today, a todo series only at its first day after today. */
+  ahead: AgendaDay[];
+}
+
+/** Where an entry of today's section goes: open todos, then the rest, then the ticked todos. */
+function todayRank(entry: Entry): number {
+  if (entry.kind !== "todo") return 1;
+  return entry.done_on === null ? 0 : 2;
+}
+
+/** The detail view: overdue and today together, then the days ahead. Pure, `last` ends ahead. */
+export function planDetail(
+  entries: readonly Entry[],
+  today: string,
+  last: string = detailEnd(today),
+): DetailPlan {
+  // Nothing that is over is listed, so the shown days start today.
+  const agenda = planAgenda(entries, today, last, today);
+  const seen = new Set<string>();
+  const ahead: AgendaDay[] = [];
+  for (const { day, entries: group } of agenda.days) {
+    if (day <= today) continue;
+    const kept = group.filter((entry) => {
+      if (entry.kind !== "todo" || !entry.series_id) return true;
+      if (seen.has(entry.series_id)) return false;
+      seen.add(entry.series_id);
+      return true;
+    });
+    if (kept.length > 0) ahead.push({ day, entries: kept });
+  }
+  const todays = agenda.days.find(({ day }) => day === today)?.entries ?? [];
+  const overdue = [...agenda.overdue].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  // A stable sort keeps the overdue ones ahead of today's within each rank.
+  return {
+    today: [...overdue, ...todays].sort((a, b) => todayRank(a) - todayRank(b)),
+    ahead,
+  };
+}
+
+/**
+ * The series to list: one occurrence per series, the first one on or after `today`, in the order
+ * of that day, then of the text. A series without such an occurrence is over and left out.
+ */
+export function planSeries(entries: readonly Entry[], today: string): Entry[] {
+  const next = new Map<string, Entry>();
+  for (const entry of entries) {
+    if (!entry.series_id || !entry.recurrence || entry.starts_on < today) continue;
+    const known = next.get(entry.series_id);
+    if (!known || entry.starts_on < known.starts_on) next.set(entry.series_id, entry);
+  }
+  return [...next.values()].sort(
+    (a, b) =>
+      a.starts_on.localeCompare(b.starts_on) || (a.title ?? "").localeCompare(b.title ?? ""),
+  );
 }

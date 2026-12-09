@@ -53,17 +53,7 @@
     "transfer": "Rückzahlung",
     "paidBy": "{name} hat bezahlt · {count, plural, one {# Person} other {# Personen}} · {date}",
     "receivedBy": "Einnahme · {name} hat erhalten · {count, plural, one {# Person} other {# Personen}} · {date}",
-    "withCategory": "{category} · {text}",
     "income": "+{amount}",
-    "category": {
-      "groceries": "Lebensmittel",
-      "household": "Haushalt",
-      "rent": "Miete",
-      "utilities": "Nebenkosten",
-      "leisure": "Freizeit",
-      "transport": "Verkehr",
-      "other": "Sonstiges"
-    },
     "pays": "{from} zahlt {to}",
     "fromTo": "{from} an {to}",
     "transferDetail": "{from} an {to} · {date}"
@@ -87,6 +77,9 @@
     "amount": "Betrag ({currency})",
     "amountInvalid": "Bitte einen Betrag über 0 eingeben, zum Beispiel 12,50.",
     "date": "Datum",
+    "summary": "{name} hat bezahlt · heute · gleichmäßig auf {count, plural, one {# Person} other {# Personen}}",
+    "summaryIncome": "{name} hat erhalten · heute · gleichmäßig auf {count, plural, one {# Person} other {# Personen}}",
+    "customize": "Anpassen",
     "payer": "Bezahlt von",
     "receiver": "An",
     "receiverInvalid": "Bitte jemand anderen als den Zahlenden wählen.",
@@ -111,8 +104,6 @@
       "transfer": "Rückzahlung"
     },
     "payerIncome": "Erhalten von",
-    "category": "Kategorie",
-    "categoryNone": "Keine",
     "weightOf": "Anteile von {name}",
     "weightHint": "0 oder leer: nicht beteiligt. Anteile von 1 bis 100.",
     "weightInvalid": "Bitte ganze Anteile von 1 bis 100 eingeben.",

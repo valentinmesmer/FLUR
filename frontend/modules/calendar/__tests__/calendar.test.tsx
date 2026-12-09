@@ -179,29 +179,35 @@ function show() {
 }
 
 describe("calendar widget", () => {
-  it("lists the month from today on and reaches back for what is overdue", async () => {
+  it("lists today in one section, the days ahead behind a button", async () => {
     const fetchMock = stub(CALENDAR);
+    const user = userEvent.setup();
     show();
-    expect(await screen.findByText("November 2026")).toBeTruthy();
     const today = await screen.findByRole("list", { name: "Heute" });
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE}/entries?from=2026-08-01&to=2026-11-30`);
+    // One fixed query: three months back, a year long.
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE}/entries?from=2026-08-01&to=2027-08-01`);
     const rows = within(today).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     // The absence began earlier, is listed once under today and says until when.
-    expect(within(rows[0] as HTMLElement).getByText("Ben ist abwesend")).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText("Urlaub · bis So., 22.11.")).toBeTruthy();
+    const away = rows.find((row) => within(row).queryByText("Ben ist abwesend")) as HTMLElement;
+    expect(within(away).getByText("Urlaub · bis So., 22.11.")).toBeTruthy();
     expect(screen.getAllByText("Ben ist abwesend")).toHaveLength(1);
-    // A birthday carries the age and cannot be changed.
+    // The birthday is ahead: collapsed until asked.
+    expect(screen.queryByText("Anna hat Geburtstag")).toBeNull();
+    const toggle = screen.getByRole("button", { name: /^Demnächst/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await user.click(toggle);
     const later = screen.getByRole("list", { name: "Mi., 25. November" });
     expect(within(later).getByText("Anna hat Geburtstag")).toBeTruthy();
     expect(within(later).getByText("wird 28")).toBeTruthy();
+    // A birthday cannot be changed.
     expect(within(later).queryByRole("button")).toBeNull();
-    // Nothing to go back to and nothing earlier.
-    expect(screen.queryByRole("button", { name: "Heute" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Frühere anzeigen" })).toBeNull();
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Anna hat Geburtstag")).toBeNull();
   });
 
-  it("puts overdue todos first and hides what is over until asked", async () => {
+  it("merges overdue and today and leaves out what is over", async () => {
     const todo = (id: string, title: string, day: string, done_on: string | null) =>
       entry({ id, kind: "todo", title, starts_on: day, ends_on: day, done_on, can_complete: true });
     stub({
@@ -209,56 +215,96 @@ describe("calendar widget", () => {
       entries: [
         todo("done", "Bad putzen", "2026-11-17", "2026-11-17"),
         todo("late", "Müll rausbringen", "2026-11-18", null),
+        todo("now", "Altglas wegbringen", "2026-11-20", null),
         todo("next", "Pflanzen gießen", "2026-11-21", null),
       ],
     });
     const user = userEvent.setup();
     show();
-    const overdue = await screen.findByRole("list", { name: "Überfällig" });
-    expect(within(overdue).getByText("Müll rausbringen")).toBeTruthy();
-    expect(within(overdue).getByText("Mi., 18.11.")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Morgen" })).toBeTruthy();
-    expect(screen.queryByText("Bad putzen")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Frühere anzeigen" }));
+    const today = await screen.findByRole("list", { name: "Heute" });
+    const rows = within(today).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    // Overdue first, saying how late it is, then today's.
+    expect(within(rows[0] as HTMLElement).getByText("Müll rausbringen")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText("seit 2 Tagen")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("Altglas wegbringen")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).queryByText(/seit/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Morgen" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Demnächst/ }));
     expect(
-      within(screen.getByRole("list", { name: "Di., 17. November" })).getByText("Bad putzen"),
+      within(screen.getByRole("list", { name: "Morgen" })).getByText("Pflanzen gießen"),
     ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Frühere ausblenden" }));
     expect(screen.queryByText("Bad putzen")).toBeNull();
-    // Ticking an overdue todo leaves it in place, without the badge.
+    // Ticking an overdue todo keeps it in the section, at its end and no longer late.
     await user.click(
-      within(overdue).getByRole("checkbox", { name: "Müll rausbringen als erledigt markieren" }),
+      within(today).getByRole("checkbox", { name: "Müll rausbringen als erledigt markieren" }),
     );
     const ticked = await screen.findByRole("checkbox", {
       name: "Müll rausbringen wieder auf offen setzen",
     });
-    const group = screen.getByRole("list", { name: "Überfällig" });
+    const group = screen.getByRole("list", { name: "Heute" });
     expect(group.contains(ticked)).toBe(true);
-    expect(within(group).queryByText("Überfällig")).toBeNull();
+    expect(within(group).queryByText(/seit/)).toBeNull();
+    const after = within(group).getAllByRole("listitem");
+    expect(after[after.length - 1]?.contains(ticked)).toBe(true);
   });
 
-  it("moves through the months, asks for each one and finds the way back", async () => {
-    const fetchMock = stub(CALENDAR);
+  it("lists a series once with its rule and opens it for the whole series", async () => {
+    const bin = (day: string) =>
+      entry({
+        id: `bio-${day}`,
+        kind: "todo",
+        title: "Biomüll",
+        starts_on: day,
+        ends_on: day,
+        series_id: "s1",
+        recurrence: { frequency: "daily", interval: 3, until: null },
+        can_edit: true,
+        can_complete: true,
+      });
+    const fetchMock = stub({
+      ...CALENDAR,
+      entries: [bin("2026-11-17"), bin("2026-11-23"), bin("2026-11-26"), bin("2026-11-29")],
+    });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Nächster Monat" }));
-    expect(await screen.findByText("Dezember 2026")).toBeTruthy();
-    // The stubbed entries do not touch December.
-    expect(await screen.findByText("In diesem Monat ist nichts eingetragen.")).toBeTruthy();
+    await user.click(await screen.findByRole("tab", { name: "Serien" }));
+    const list = await screen.findByRole("list", { name: "Serien" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0] as HTMLElement).getByText("Biomüll")).toBeTruthy();
     expect(
-      fetchMock.mock.calls.some(([url]) => url === `${BASE}/entries?from=2026-12-01&to=2026-12-31`),
-    ).toBe(true);
-    // A new entry starts on the first of the shown month.
-    await user.click(screen.getByRole("button", { name: "Eintragen" }));
-    const dialog = await screen.findByRole("dialog", { name: "Eintragen" });
-    await user.type(within(dialog).getByRole("textbox", { name: /Was ist zu tun/ }), "Kehren");
-    await user.click(within(dialog).getByRole("button", { name: "Eintragen" }));
-    await waitFor(() => expect(writes(fetchMock, "POST")).toHaveLength(1));
-    const [, init] = writes(fetchMock, "POST")[0] as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toMatchObject({ starts_on: "2026-12-01" });
-    await user.click(await screen.findByRole("button", { name: "Heute" }));
-    expect(await screen.findByText("November 2026")).toBeTruthy();
-    expect(await screen.findByRole("list", { name: "Heute" })).toBeTruthy();
+      within(rows[0] as HTMLElement).getByText("Alle 3 Tage · Nächstes Mal Mo., 23.11."),
+    ).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).queryByRole("checkbox")).toBeNull();
+    await user.click(within(list).getByRole("button", { name: "Biomüll ändern" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eintrag ändern" });
+    expect(
+      (
+        within(dialog).getByRole("radio", { name: "Die ganze Serie" }) as HTMLInputElement
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+    await user.click(within(dialog).getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(writes(fetchMock, "PATCH")).toHaveLength(1));
+    const [url, init] = writes(fetchMock, "PATCH")[0] as [string, RequestInit];
+    expect(url).toBe(`${BASE}/entries/bio-2026-11-23`);
+    expect(JSON.parse(String(init.body))).toMatchObject({ scope: "series" });
+  });
+
+  it("says so when there is no series, and shows no tabs when no kind can repeat", async () => {
+    stub(CALENDAR);
+    const user = userEvent.setup();
+    const first = show();
+    await user.click(await screen.findByRole("tab", { name: "Serien" }));
+    expect(await screen.findByText("Es gibt keine wiederkehrenden Aufgaben.")).toBeTruthy();
+    first.unmount();
+    const noRepeat = KINDS.map((info) =>
+      info.shape ? { ...info, shape: { ...info.shape, repeatable: false } } : info,
+    );
+    stub({ ...CALENDAR, kinds: noRepeat });
+    show();
+    await screen.findByRole("list", { name: "Heute" });
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   it("ticks a todo at once and posts it", async () => {
@@ -310,7 +356,7 @@ describe("calendar widget", () => {
   it("shows no add button when nothing can be entered", async () => {
     stub({ ...CALENDAR, kinds: KINDS.map((info) => ({ ...info, can_create: false })) });
     show();
-    await screen.findByText("November 2026");
+    await screen.findByRole("list", { name: "Heute" });
     expect(screen.queryByRole("button", { name: "Eintragen" })).toBeNull();
   });
 
@@ -446,13 +492,11 @@ describe("calendar widget", () => {
     expect(within(dialog).queryByRole("combobox", { name: "Wiederholen" })).toBeNull();
   });
 
-  it("says that nothing is left when the month is over for today", async () => {
+  it("says that nothing is on when today is empty", async () => {
     const past = { starts_on: "2026-11-02", ends_on: "2026-11-02", done_on: "2026-11-02" };
     stub({ ...CALENDAR, entries: [entry({ id: "d", kind: "todo", title: "Kehren", ...past })] });
     show();
-    expect(
-      await screen.findByText("Ab heute ist in diesem Monat nichts mehr eingetragen."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Heute steht nichts an.")).toBeTruthy();
   });
 
   it("says so when the calendar shows no kind at all", async () => {
@@ -534,7 +578,7 @@ describe("calendar tile", () => {
     expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ done: true });
   });
 
-  it("keeps a todo ticked today, checked, and says it is done", async () => {
+  it("does not list a todo ticked today, it only says all is done", async () => {
     stub({
       ...CALENDAR,
       entries: [
@@ -543,9 +587,7 @@ describe("calendar tile", () => {
     });
     tile("2x1");
     expect(await screen.findByText("Erledigt")).toBeTruthy();
-    expect(
-      screen.getByRole("checkbox", { name: "Müll wieder auf offen setzen" }).dataset.state,
-    ).toBe("checked");
+    expect(screen.queryByText("Müll")).toBeNull();
   });
 
   it("nothing for today is said in words, whatever comes later", async () => {

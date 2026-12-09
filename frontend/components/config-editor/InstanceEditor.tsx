@@ -3,8 +3,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
+  BackLink,
   Button,
   ConfirmDialog,
   EmptyState,
@@ -32,7 +33,7 @@ import { findModule } from "@/modules/registry";
 import { ConfigEditor } from "./ConfigEditor";
 import { errorsAt, fieldErrorsOf } from "./errors";
 import { InstanceSecrets } from "./InstanceSecrets";
-import { useAdminTenant, useCodeMessage, useTypeMeta } from "./use-admin";
+import { useAdminTenant, useCodeMessage, useModulesBack, useTypeMeta } from "./use-admin";
 
 /** Admin -> Modules -> one instance: name, enabled flag, configuration (form, YAML import/export), delete. */
 export function InstanceEditor({ instanceId }: { instanceId: string }) {
@@ -44,36 +45,45 @@ export function InstanceEditor({ instanceId }: { instanceId: string }) {
   const instances = useInstances(tenantId);
   const types = useModuleTypes();
   const info = useTenantInfo(tenantId);
+  const back = useModulesBack();
+
+  // Every state below a title-less page keeps the way back, so nothing is a dead end.
+  const framed = (body: ReactNode) => (
+    <div className="flex flex-col gap-6">
+      <BackLink href={back.href} label={back.label} />
+      {body}
+    </div>
+  );
 
   if (isAdmin === false) return <EmptyState message={codeMessage("forbidden")} />;
   if ((instances.isError && !instances.data) || (types.isError && !types.data)) {
     const error = instances.isError ? instances.error : types.error;
-    return (
+    return framed(
       <ErrorState
         message={message(error)}
         onRetry={() => {
           void instances.refetch();
           void types.refetch();
         }}
-      />
+      />,
     );
   }
   if (!instances.data || !types.data || !info.data) {
-    return (
+    return framed(
       <div aria-busy="true" className="flex flex-col gap-4">
         <Skeleton className="h-8 w-1/3" />
         <SkeletonText lines={4} />
-      </div>
+      </div>,
     );
   }
   const instance = instances.data.find((entry) => entry.id === instanceId);
-  if (!instance) return <EmptyState message={t("notFound")} />;
+  if (!instance) return framed(<EmptyState message={t("notFound")} />);
   const module = findModule(instance.module_type);
   const type = types.data.find((entry) => entry.module_type === instance.module_type);
   if (!module || !type || !instance.available) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={instance.name} />
+        <PageHeader title={instance.name} back={back} />
         <EmptyState message={t("unavailable")} />
       </div>
     );
@@ -118,6 +128,7 @@ function InstanceForm({
   const router = useRouter();
   const { toast } = useToast();
   const { membership } = useAdminTenant();
+  const back = useModulesBack();
   const { update, remove } = useInstanceMutations(tenantId);
   const [name, setName] = useState(instance.name);
   const [enabled, setEnabled] = useState(instance.enabled);
@@ -163,7 +174,11 @@ function InstanceForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={instance.name} description={typeMeta(instance.module_type).name} />
+      <PageHeader
+        title={instance.name}
+        description={typeMeta(instance.module_type).name}
+        back={back}
+      />
       {changedElsewhere ? <StaleNotice message={t("changedElsewhere")} /> : null}
       <div className="grid max-w-detail grid-cols-1 gap-4">
         <FormField label={t("name")} error={nameError ? codeMessage(nameError.code) : undefined}>

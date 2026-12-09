@@ -417,12 +417,7 @@ function EntryRows({
         const secondary =
           entry.kind === "transfer"
             ? t("entry.transferDetail", { ...transferParties, date: day })
-            : entry.category
-              ? t("entry.withCategory", {
-                  category: t(`entry.category.${entry.category}`),
-                  text: detail,
-                })
-              : detail;
+            : detail;
         return (
           <ListRow
             key={entry.id}

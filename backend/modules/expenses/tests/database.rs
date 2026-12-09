@@ -757,10 +757,10 @@ async fn the_number_of_entries_is_capped() {
 }
 
 /// EG12–EG14 with real data: split by shares keeps its weights, an income mirrors an expense,
-/// the statistics count expenses only, the category survives a replace.
+/// the statistics count expenses only, a replace drops the weights.
 #[tokio::test]
 #[ignore = "needs FLUR_TEST_DATABASE_URL"]
-async fn shares_incomes_categories_and_statistics() {
+async fn shares_incomes_and_statistics() {
     let setup = setup().await;
     let (ctx, handle, _) = context(&setup, user(1), Config::default()).await;
     let post = |body: Value| {
@@ -771,18 +771,17 @@ async fn shares_incomes_categories_and_statistics() {
     // EG12: 10,00 in the weights 2:1 is 6,67 / 3,33, and the weights come back.
     let (status, split) = post(json!({
         "kind": "expense", "title": "Miete Anteil", "amount_cents": 1000, "payer_id": id(1),
-        "spent_on": "2026-11-20", "split": "shares", "category": "rent",
+        "spent_on": "2026-11-20", "split": "shares",
         "weights": [{ "resident_id": id(2), "weight": 1 }, { "resident_id": id(1), "weight": 2 }],
     }))
     .await;
     assert_eq!(status, StatusCode::CREATED, "{split}");
     assert_eq!(shares(&split), [(id(1), 667), (id(2), 333)]);
     assert_eq!(split["split"], "shares");
-    assert_eq!(split["category"], "rent");
     assert_eq!(split["shares"][0]["weight"], 2);
     assert_eq!(split["shares"][1]["weight"], 1);
 
-    // The weight range is checked, and so is the category.
+    // The weight range is checked.
     let (status, problem) = post(json!({
         "kind": "expense", "title": "x", "amount_cents": 100, "payer_id": id(1),
         "spent_on": "2026-11-20", "split": "shares",
@@ -791,12 +790,6 @@ async fn shares_incomes_categories_and_statistics() {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
     assert_eq!(problem["meta"]["errors"][0]["path"], "weights[0].weight");
-    let (status, problem) = post(json!({
-        "kind": "expense", "title": "x", "amount_cents": 100, "payer_id": id(1),
-        "spent_on": "2026-11-20", "split": "equal", "participants": [id(1)], "category": "pets",
-    }))
-    .await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
 
     // EG13: Anna receives 9,00 that belongs to all three: she owes Ben and Cem 3,00 each.
     let (status, income) = post(json!({
@@ -806,7 +799,6 @@ async fn shares_incomes_categories_and_statistics() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{income}");
     assert_eq!(income["kind"], "income");
-    assert_eq!(income["category"], Value::Null);
     let (_, overview) = get(&ctx, "/expenses/overview").await;
     // An income is not spending.
     assert_eq!(overview["total_spent_cents"], 1000);
@@ -839,7 +831,7 @@ async fn shares_incomes_categories_and_statistics() {
         0
     );
 
-    // Replacing the split mode drops the weights and the category.
+    // Replacing the split mode drops the weights.
     let uri = format!("/expenses/entries/{}", split["id"].as_str().unwrap());
     let (status, replaced) = send(
         &ctx,
@@ -852,7 +844,6 @@ async fn shares_incomes_categories_and_statistics() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{replaced}");
-    assert_eq!(replaced["category"], Value::Null);
     assert_eq!(replaced["shares"][0]["weight"], Value::Null);
     assert_eq!(shares(&replaced), [(id(1), 500), (id(2), 500)]);
     handle.commit().await.unwrap();
