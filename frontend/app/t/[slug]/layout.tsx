@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { QueryProvider } from "@/components/shell/query-provider";
+import { legalLinks } from "@/lib/legal";
 import { requireSession } from "@/lib/session/server";
 
 export default async function TenantLayout({
@@ -15,7 +16,9 @@ export default async function TenantLayout({
   await requireSession(`/t/${slug}`);
   return (
     <QueryProvider>
-      <AppShell tenantSlug={slug}>{children}</AppShell>
+      <AppShell tenantSlug={slug} legal={legalLinks()}>
+        {children}
+      </AppShell>
     </QueryProvider>
   );
 }

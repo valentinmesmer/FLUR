@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 import { getTranslations } from "next-intl/server";
 import { InvitationAccept } from "@/components/admin/invitation-accept";
+import { LegalFooter } from "@/components/shell/legal-footer";
 import { QueryProvider } from "@/components/shell/query-provider";
 import { Button, PageHeader, Wordmark } from "@/components/ui";
+import { legalLinks } from "@/lib/legal";
 import { signInAction } from "@/lib/session/actions";
 import { registerAction } from "@/lib/session/invite-actions";
 import { getSession } from "@/lib/session/server";
@@ -42,6 +44,7 @@ export default async function InvitePage({
             {t("signedOut.signIn")}
           </Button>
         </form>
+        <LegalFooter links={legalLinks()} />
       </main>
     );
   }
@@ -49,6 +52,7 @@ export default async function InvitePage({
     <QueryProvider>
       <main className="mx-auto flex w-full max-w-detail flex-col gap-6 px-4 py-6 md:px-6">
         <InvitationAccept token={token} />
+        <LegalFooter links={legalLinks()} />
       </main>
     </QueryProvider>
   );

@@ -51,6 +51,7 @@ Configuration only via environment variables, (development values: `support/dev/
 | `API_INTERNAL_URL` | frontend | BFF target |
 | `FLUR_ENABLED_MODULES` | backend | optional: subset of compiled-in modules |
 | `FLUR_LOCALES` | frontend | enabled UI languages, default `de` |
+| `FLUR_IMPRINT_URL`, `FLUR_PRIVACY_URL` | frontend | optional: the operator's imprint and privacy notice (absolute `http(s)` URLs), linked in the account sheet and on the kiosk pairing and invitation pages; unset or invalid = no link. The sign-in page is the IdP's: set the same links there |
 
 ## 7.4 CI and release (GitHub Actions, *implemented*: `.github/workflows/ci.yml`)
 

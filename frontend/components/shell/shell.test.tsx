@@ -10,6 +10,7 @@ import { SOURCE_CODE_URL } from "@/lib/project";
 import { makeQueryClient } from "@/lib/query";
 import adminMessages from "@/messages/de/admin.json";
 import auth from "@/messages/de/auth.json";
+import common from "@/messages/de/common.json";
 import errors from "@/messages/de/errors.json";
 import me from "@/messages/de/me.json";
 import shell from "@/messages/de/shell.json";
@@ -41,7 +42,16 @@ function Providers({ children }: { children: ReactNode }) {
   return (
     <NextIntlClientProvider
       locale="de"
-      messages={{ admin: adminMessages, auth, errors, me, shell, ui, platform: { layout: {} } }}
+      messages={{
+        admin: adminMessages,
+        auth,
+        common,
+        errors,
+        me,
+        shell,
+        ui,
+        platform: { layout: {} },
+      }}
     >
       <QueryClientProvider client={makeQueryClient()}>
         <ToastProvider>{children}</ToastProvider>
@@ -131,7 +141,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell>
+        <AppShell legal={{}}>
           <MeView />
         </AppShell>
       </Providers>,
@@ -149,7 +159,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell tenantSlug="a">
+        <AppShell tenantSlug="a" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -171,7 +181,7 @@ describe("AppShell", () => {
       });
       render(
         <Providers>
-          <AppShell tenantSlug="a">
+          <AppShell tenantSlug="a" legal={{}}>
             <p>Inhalt</p>
           </AppShell>
         </Providers>,
@@ -200,7 +210,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell tenantSlug="a">
+        <AppShell tenantSlug="a" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -220,7 +230,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell tenantSlug="a">
+        <AppShell tenantSlug="a" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -233,7 +243,31 @@ describe("AppShell", () => {
     const source = within(dialog).getByRole("link", { name: shell.userMenu.sourceCode });
     expect(source.getAttribute("href")).toBe(SOURCE_CODE_URL);
     expect(source.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(within(dialog).queryByRole("link", { name: common.legal.imprint })).toBeNull();
     expect(within(dialog).getByRole("button", { name: shell.userMenu.signOut })).toBeTruthy();
+  });
+
+  it("lists the operator's imprint and privacy notice only when configured", async () => {
+    pathname = "/t/a";
+    stubMe({
+      user: { id: "u", display_name: "Ada Lovelace" },
+      global_admin: false,
+      memberships: [membership("a", "member")],
+    });
+    render(
+      <Providers>
+        <AppShell tenantSlug="a" legal={{ imprint: "https://example.org/impressum" }}>
+          <p>Inhalt</p>
+        </AppShell>
+      </Providers>,
+    );
+    const [trigger] = await screen.findAllByRole("button", { name: "Kontomenü von Ada Lovelace" });
+    await userEvent.click(trigger as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    const imprint = within(dialog).getByRole("link", { name: common.legal.imprint });
+    expect(imprint.getAttribute("href")).toBe("https://example.org/impressum");
+    expect(imprint.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(within(dialog).queryByRole("link", { name: common.legal.privacy })).toBeNull();
   });
 
   it("switches flats from the top bar with several memberships, plain text with one", async () => {
@@ -245,7 +279,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell tenantSlug="a">
+        <AppShell tenantSlug="a" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -265,7 +299,7 @@ describe("AppShell", () => {
     });
     render(
       <Providers>
-        <AppShell tenantSlug="b">
+        <AppShell tenantSlug="b" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -279,7 +313,7 @@ describe("AppShell", () => {
     stubMe({ user: { id: "u" }, global_admin: false, memberships: [membership("a", "member")] });
     render(
       <Providers>
-        <AppShell tenantSlug="zzz">
+        <AppShell tenantSlug="zzz" legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,
@@ -296,7 +330,7 @@ describe("AppShell", () => {
     );
     render(
       <Providers>
-        <AppShell>
+        <AppShell legal={{}}>
           <p>Inhalt</p>
         </AppShell>
       </Providers>,

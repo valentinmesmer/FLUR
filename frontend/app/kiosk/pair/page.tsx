@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { LegalFooter } from "@/components/shell/legal-footer";
 import { PageHeader, Wordmark } from "@/components/ui";
 import { KIOSK_HOME_PATH } from "@/lib/kiosk/pairing";
 import { getKioskStatus } from "@/lib/kiosk/session";
+import { legalLinks } from "@/lib/legal";
 import { PairForm } from "./pair-form";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,7 @@ export default async function KioskPairPage() {
       </div>
       <PairForm />
       <p className="text-sm text-text-muted">{t("after")}</p>
+      <LegalFooter links={legalLinks()} />
     </main>
   );
 }

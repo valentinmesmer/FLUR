@@ -47,6 +47,7 @@ Implementation notes:
 - The shell loads `/me` once (`useMe`, key `["me"]`); tenant pages resolve `slug → tenant` from its memberships (`useCurrentTenant`). Server components only check that a session exists. The last visited flat is remembered in the cookie `flur_last_tenant` (not sensitive) for the `/` redirect.
 - The typed client's paths start with `/api/v1`; `bffFetch` rewrites them to the BFF's `/api/backend/v1`. `unwrap` turns problem JSON into `ApiError`; `useErrorMessage` translates its `code` via `errors.json` (unknown codes → `errors.unknown`).
 - Source link (invitation to contribute, ADR-013): the account menu (`UserMenu`) links "Quellcode" to `SOURCE_CODE_URL` (`lib/project.ts`).
+- Legal links: when the operator sets `FLUR_IMPRINT_URL` / `FLUR_PRIVACY_URL`, the account menu also links "Impressum" / "Datenschutz"; pages outside the shell (kiosk pairing, invitation) show them in `LegalFooter`. FLUR ships no legal text of its own: the operator hosts it.
 - Stale times (`lib/query.ts`): static 10 min, config 60 s, live 0. 4xx answers are not retried; a 401 sends the user to `/sign-in` (the IdP).
 
 ## Data fetching
@@ -105,6 +106,7 @@ FLUR installs as an app on Android, iPhone, iPad and desktop (*implemented*). No
 | Tenant admin UIs (general, members and invitations, residents, kiosks, audit); invitation accept page (`/invite/[token]`); platform UIs (tenants, users, module types, audit, system status) | *implemented* (T18) |
 | Module SDK, registry, config editor, views, realtime client, clock | *implemented* |
 | PWA: manifest, app icons from the one monogram, Apple metadata, theme colour, install hint | *implemented* |
+| Operator legal links: `FLUR_IMPRINT_URL`, `FLUR_PRIVACY_URL` (`lib/legal.ts`, read on the server) in the account sheet (`components/shell/user-menu.tsx`) and below the kiosk pairing and invitation pages (`components/shell/legal-footer.tsx`); each link only when configured | *implemented* |
 
 ## Source map
 

@@ -20,6 +20,7 @@ import {
   Wordmark,
 } from "@/components/ui";
 import { useErrorMessage } from "@/lib/api/use-error-message";
+import type { LegalLinks } from "@/lib/legal";
 import { forgetTenant, rememberTenant } from "@/lib/session/last-tenant";
 import { canAdminister, type Me, useMe } from "@/lib/session/me";
 import { FlatSwitcher } from "./flat-switcher";
@@ -32,6 +33,8 @@ import "@/lib/pwa/install-prompt";
 export interface AppShellProps {
   /** Slug of the open flat (`/t/[slug]`); omit on `/me`. */
   tenantSlug?: string;
+  /** The operator's imprint and privacy URLs (`legalLinks()`), linked in the account sheet. */
+  legal: LegalLinks;
   children: ReactNode;
 }
 
@@ -41,7 +44,7 @@ export interface AppShellProps {
  * page, and the areas as a tab bar at the bottom. Reads the caller from `/me` and shows loading,
  * error and "no flat yet" states itself.
  */
-export function AppShell({ tenantSlug, children }: AppShellProps) {
+export function AppShell({ tenantSlug, legal, children }: AppShellProps) {
   const t = useTranslations("shell");
   const pathname = usePathname();
   const me = useMe();
@@ -55,7 +58,7 @@ export function AppShell({ tenantSlug, children }: AppShellProps) {
     else if (unknownTenant) forgetTenant();
   }, [membership, unknownTenant]);
 
-  const nav = useShellNav(me.data, membership, pathname);
+  const nav = useShellNav(me.data, membership, pathname, legal);
 
   return (
     <div className="min-h-dvh bg-bg text-text md:flex">
@@ -75,7 +78,9 @@ export function AppShell({ tenantSlug, children }: AppShellProps) {
               <Wordmark />
             </Link>
           )}
-          {me.data ? <UserMenu user={me.data.user} globalAdmin={me.data.global_admin} /> : null}
+          {me.data ? (
+            <UserMenu user={me.data.user} globalAdmin={me.data.global_admin} legal={legal} />
+          ) : null}
         </header>
         {nav?.strip}
         <main id="main" className="w-full min-w-0 flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-8 md:pb-12">
@@ -115,6 +120,7 @@ function useShellNav(
   me: Me | undefined,
   membership: Me["memberships"][number] | undefined,
   pathname: string,
+  legal: LegalLinks,
 ) {
   const t = useTranslations();
   const tShell = useTranslations("shell");
@@ -153,7 +159,9 @@ function useShellNav(
           )
         }
         sections={sections}
-        footer={<UserMenu user={me.user} globalAdmin={me.global_admin} variant="row" />}
+        footer={
+          <UserMenu user={me.user} globalAdmin={me.global_admin} legal={legal} variant="row" />
+        }
       />
     ),
     strip: <SectionStrip label={tShell("nav.sections")} items={model.strip.map(item)} />,

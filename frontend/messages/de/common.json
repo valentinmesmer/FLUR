@@ -12,5 +12,10 @@
     "empty": "Noch nichts vorhanden.",
     "error": "Etwas ist schiefgelaufen.",
     "stale": "Die Daten sind möglicherweise veraltet."
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
   }
 }

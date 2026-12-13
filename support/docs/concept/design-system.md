@@ -117,7 +117,7 @@ Modelled on the platform conventions people know from their phones and Macs (sid
 | `SectionStrip` | below 900 px, sticky under the top bar | the pages of the open area (administration, platform) as chips that scroll sideways; current chip filled with the accent. A tapped chip is current at once and stays so until the route arrives. The strip scrolls only when the current chip is not fully visible, and as little as needed (instant on first show and under reduced motion, else smooth); sideways overscroll stays in the strip, and `scroll-padding-top` keeps new pages below the bars; chip width never changes with the state |
 | `NavGroups` inset | sheets (flat switcher, account) | grouped rows on a surface card with hairlines between them; chevron for links, a check for the current entry, an arrow for other sites |
 
-The account sheet (initials) holds the flat list, the platform for platform admins, the source code and sign out.
+The account sheet (initials) holds the flat list, the platform for platform admins, the source code, the operator's imprint and privacy notice (when configured) and sign out.
 
 ## Layout
 
