@@ -23,7 +23,7 @@ x-authentik-env: &authentik-env
   FLUR_AUTHENTIK_API_TOKEN: ${AUTHENTIK_API_TOKEN:?see support/dev/DEV.md, Authentik blueprints}
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -43,7 +43,7 @@ services:
       retries: 20
 
   valkey:
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:9-alpine
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FLUR_DEV_VALKEY_PORT:-6379}:6379"
@@ -65,7 +65,7 @@ services:
       retries: 10
 
   authentik-postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: authentik
