@@ -1,8 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)", "helpers:pinGitHubActionDigestsToSemver"],
-  "baseBranches": ["development"],
-  "gitSignOff": true,
+  "extends": [
+    "config:recommended",
+    ":gitSignOff",
+    ":semanticCommitTypeAll(chore)",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "baseBranchPatterns": ["development"],
   "dependencyDashboard": true,
   "packageRules": [
     { "matchManagers": ["cargo"], "groupName": "rust dependencies", "matchUpdateTypes": ["minor", "patch"] },
