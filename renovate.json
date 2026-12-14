@@ -7,7 +7,9 @@
     "helpers:pinGitHubActionDigestsToSemver"
   ],
   "baseBranchPatterns": ["development"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "packageRules": [
     { "matchManagers": ["cargo"], "groupName": "rust dependencies", "matchUpdateTypes": ["minor", "patch"] },
     { "matchManagers": ["bun", "npm"], "groupName": "frontend dependencies", "matchUpdateTypes": ["minor", "patch"] },
