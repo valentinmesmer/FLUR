@@ -14,6 +14,16 @@
     { "matchManagers": ["cargo"], "groupName": "rust dependencies", "matchUpdateTypes": ["minor", "patch"] },
     { "matchManagers": ["bun", "npm"], "groupName": "frontend dependencies", "matchUpdateTypes": ["minor", "patch"] },
     { "matchManagers": ["github-actions"], "groupName": "github actions" },
-    { "matchManagers": ["docker-compose", "dockerfile"], "groupName": "container images" }
+    { "matchManagers": ["docker-compose", "dockerfile"], "groupName": "container images" },
+    {
+      "description": "monaco-yaml (monaco-worker-manager) does not support monaco-editor >= 0.55 yet: remcohaszing/monaco-worker-manager#3",
+      "matchPackageNames": ["monaco-editor"],
+      "allowedVersions": "<0.55.0"
+    },
+    {
+      "description": "TypeScript 7 has no JS compiler API; frontend/scripts/lint-*.ts depend on it",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    }
   ]
 }
