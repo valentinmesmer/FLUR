@@ -433,7 +433,7 @@ export interface paths {
         delete: operations["calendarDeleteEntry"];
         options?: never;
         head?: never;
-        /** Rules CA1, CA2, CA4 and CA13. */
+        /** Rules CA1, CA2, CA4, CA13 and CA15. */
         patch: operations["calendarUpdateEntry"];
         trace?: never;
     };

@@ -22,7 +22,7 @@ use crate::config::Config;
 use crate::derived;
 use crate::domain::{self, Draft, Entry, check_range, lives_in_flat};
 use crate::kind::{Kind, Shape, Slot};
-use crate::recurrence::{Frequency, Recurrence};
+use crate::recurrence::{self, Frequency, Recurrence};
 use crate::store::{self, Row};
 
 /// Errors of the module (codes are prefixed `calendar_`).
@@ -437,7 +437,7 @@ async fn load(ctx: &InstanceCtx<Config>, id: Uuid) -> Result<(Row, Kind, Shape),
     Ok((row, kind, shape))
 }
 
-/// Rules CA1, CA2, CA4 and CA13.
+/// Rules CA1, CA2, CA4, CA13 and CA15.
 #[utoipa::path(
     patch,
     path = "/entries/{id}",
@@ -457,6 +457,10 @@ async fn update(
     Path(id): Path<Uuid>,
     ApiJson(change): ApiJson<EntryChange>,
 ) -> Result<ApiJson<EntryView>, ApiError> {
+    {
+        let mut conn = ctx.tx().await?;
+        store::lock(&mut conn, ctx.instance_id(), id).await?;
+    }
     let (row, kind, shape) = load(&ctx, id).await?;
     if change.done.is_some() && !shape.completable {
         return Err(ValidationErrors::single("done", "not_allowed").into());
@@ -489,7 +493,7 @@ async fn update(
     let changed = {
         let mut conn = ctx.tx().await?;
         let instance = ctx.instance_id();
-        match (change.scope, row.series_id) {
+        let changed = match (change.scope, row.series_id) {
             (Scope::This, _) | (_, None) => {
                 store::update(&mut conn, instance, id, &draft, done_on).await?
             }
@@ -509,7 +513,12 @@ async fn update(
                 // A tick is always this occurrence's own.
                 store::set_done(&mut conn, instance, id, done_on).await?
             }
+        };
+        let moved = recurrence::rhythm_shift(draft.starts_on, row.done_on, done_on);
+        if let (Some(series), Some((shift, ticked))) = (row.series_id, moved) {
+            store::shift_later(&mut conn, instance, series, draft.starts_on, ticked, shift).await?;
         }
+        changed
     };
     if !changed {
         return Err(ApiError::not_found());

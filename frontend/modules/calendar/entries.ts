@@ -175,7 +175,10 @@ export interface DetailPlan {
    * and absences, then the todos ticked today (so a tap by mistake can be taken back).
    */
   today: Entry[];
-  /** The days after today, a todo series only at its first day after today. */
+  /**
+   * The days after today. A todo series appears once, at its first day after today, and not at all
+   * while one of its todos is open today or overdue.
+   */
   ahead: AgendaDay[];
 }
 
@@ -193,7 +196,14 @@ export function planDetail(
 ): DetailPlan {
   // Nothing that is over is listed, so the shown days start today.
   const agenda = planAgenda(entries, today, last, today);
+  const todays = agenda.days.find(({ day }) => day === today)?.entries ?? [];
+  const overdue = [...agenda.overdue].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  // The series already listed: at first those still to do today, so only their ticking brings
+  // the next one up.
   const seen = new Set<string>();
+  for (const { kind, series_id, done_on } of [...overdue, ...todays]) {
+    if (kind === "todo" && series_id && done_on === null) seen.add(series_id);
+  }
   const ahead: AgendaDay[] = [];
   for (const { day, entries: group } of agenda.days) {
     if (day <= today) continue;
@@ -205,8 +215,6 @@ export function planDetail(
     });
     if (kept.length > 0) ahead.push({ day, entries: kept });
   }
-  const todays = agenda.days.find(({ day }) => day === today)?.entries ?? [];
-  const overdue = [...agenda.overdue].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   // A stable sort keeps the overdue ones ahead of today's within each rank.
   return {
     today: [...overdue, ...todays].sort((a, b) => todayRank(a) - todayRank(b)),

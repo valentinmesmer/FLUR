@@ -587,6 +587,71 @@ async fn a_series_is_created_changed_and_deleted_by_scope() {
     handle.commit().await.unwrap();
 }
 
+/// CA15: a late tick moves the later occurrences by the delay, taking it back moves them back.
+#[tokio::test]
+#[ignore = "needs FLUR_TEST_DATABASE_URL"]
+async fn a_late_tick_moves_the_rhythm() {
+    const RANGE: &str = "/entries?from=2026-11-01&to=2026-12-31";
+    let setup = setup().await;
+    let (ctx, handle) = context(&setup, &friday(), user(1), Config::default()).await;
+    let series = |title: &str, starts_on: &str| {
+        json!({ "kind": "todo", "title": title, "starts_on": starts_on,
+                "recurrence": { "frequency": "daily", "interval": 3, "until": "2026-11-27" } })
+    };
+    let of = |calendar: &Value, title: &str| -> Vec<String> {
+        days(calendar)
+            .into_iter()
+            .filter_map(|line| line.strip_suffix(&format!(":{title}")).map(str::to_owned))
+            .collect()
+    };
+
+    let (_, late) = send(
+        &ctx,
+        Method::POST,
+        "/entries",
+        Some(series("Biomüll", "2026-11-18")),
+    )
+    .await;
+    let uri = format!("/entries/{}", late["id"].as_str().unwrap());
+    send(&ctx, Method::PATCH, &uri, Some(json!({ "done": true }))).await;
+    // Ticking again changes nothing.
+    send(&ctx, Method::PATCH, &uri, Some(json!({ "done": true }))).await;
+    let (_, calendar) = get(&ctx, RANGE).await;
+    assert_eq!(
+        of(&calendar, "Biomüll"),
+        ["2026-11-18", "2026-11-23", "2026-11-26", "2026-11-29"]
+    );
+    send(&ctx, Method::PATCH, &uri, Some(json!({ "done": false }))).await;
+    let (_, calendar) = get(&ctx, RANGE).await;
+    assert_eq!(
+        of(&calendar, "Biomüll"),
+        ["2026-11-18", "2026-11-21", "2026-11-24", "2026-11-27"]
+    );
+
+    // A later occurrence has begun: ticking the missed one moves nothing.
+    let (_, missed) = send(
+        &ctx,
+        Method::POST,
+        "/entries",
+        Some(series("Lappen", "2026-11-15")),
+    )
+    .await;
+    let uri = format!("/entries/{}", missed["id"].as_str().unwrap());
+    send(&ctx, Method::PATCH, &uri, Some(json!({ "done": true }))).await;
+    let (_, calendar) = get(&ctx, RANGE).await;
+    assert_eq!(
+        of(&calendar, "Lappen"),
+        [
+            "2026-11-15",
+            "2026-11-18",
+            "2026-11-21",
+            "2026-11-24",
+            "2026-11-27"
+        ]
+    );
+    handle.commit().await.unwrap();
+}
+
 /// CA14: a single todo can be made to repeat later; one that already repeats cannot.
 #[tokio::test]
 #[ignore = "needs FLUR_TEST_DATABASE_URL"]

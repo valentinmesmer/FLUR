@@ -234,6 +234,48 @@ pub async fn update_series(
     Ok(())
 }
 
+/// Locks an entry until the request's transaction ends, so two ticks cannot both move a series.
+pub async fn lock(
+    conn: &mut PgConnection,
+    instance: InstanceId,
+    id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("select 1 from m_calendar_entry where instance_id = $1 and id = $2 for update")
+        .bind(instance)
+        .bind(id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Moves the open occurrences of a series after `day` by `shift_days` (rule CA15), unless one of
+/// them had already begun on the day of the tick: then a newer occurrence has taken over.
+pub async fn shift_later(
+    conn: &mut PgConnection,
+    instance: InstanceId,
+    series: Uuid,
+    day: NaiveDate,
+    ticked: NaiveDate,
+    shift_days: i32,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "update m_calendar_entry set \
+           starts_on = starts_on + $5::int, ends_on = ends_on + $5::int \
+         where instance_id = $1 and series_id = $2 and starts_on > $3 and done_on is null \
+           and not exists (select 1 from m_calendar_entry begun \
+             where begun.instance_id = $1 and begun.series_id = $2 \
+               and begun.starts_on > $3 and begun.starts_on <= $4)",
+    )
+    .bind(instance)
+    .bind(series)
+    .bind(day)
+    .bind(ticked)
+    .bind(shift_days)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Removes an entry. `false` when it does not exist.
 pub async fn delete(
     conn: &mut PgConnection,

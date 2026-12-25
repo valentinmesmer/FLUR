@@ -76,10 +76,22 @@ describe("detail plan", () => {
         todo("other", "2026-11-26"),
       ],
       today: ["bin-2026-11-20"],
-      ahead: [
-        ["2026-11-23", ["bin-2026-11-23"]],
-        ["2026-11-26", ["other"]],
+      ahead: [["2026-11-26", ["other"]]],
+    },
+    {
+      name: "a series that is overdue is not listed ahead",
+      entries: [occurrence("bin", "2026-11-18"), occurrence("bin", "2026-11-21")],
+      today: ["bin-2026-11-18"],
+    },
+    {
+      name: "ticking today's todo of a series brings up the next one, once",
+      entries: [
+        occurrence("bin", TODAY, TODAY),
+        occurrence("bin", "2026-11-23"),
+        occurrence("bin", "2026-11-26"),
       ],
+      today: ["bin-2026-11-20"],
+      ahead: [["2026-11-23", ["bin-2026-11-23"]]],
     },
     {
       name: "open todos first, then birthdays and absences, then what was ticked today",

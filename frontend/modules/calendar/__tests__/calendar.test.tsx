@@ -178,6 +178,15 @@ function show() {
   );
 }
 
+/** Opens the add dialog, which starts with an absence, and switches it to a todo. */
+async function addTodoDialog(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Eintragen" }));
+  const dialog = await screen.findByRole("dialog", { name: "Eintragen" });
+  await user.click(within(dialog).getByRole("combobox", { name: "Art" }));
+  await user.click(await screen.findByRole("option", { name: "Aufgabe" }));
+  return dialog;
+}
+
 describe("calendar widget", () => {
   it("lists today in one section, the days ahead behind a button", async () => {
     const fetchMock = stub(CALENDAR);
@@ -334,10 +343,7 @@ describe("calendar widget", () => {
     const fetchMock = stub(CALENDAR);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Eintragen" }));
-    const dialog = await screen.findByRole("dialog", { name: "Eintragen" });
-    // Both kinds can be entered, the first one is preselected.
-    expect(within(dialog).getByRole("combobox", { name: "Art" })).toBeTruthy();
+    const dialog = await addTodoDialog(user);
     // A todo needs a text.
     await user.click(within(dialog).getByRole("button", { name: "Eintragen" }));
     expect(await within(dialog).findByText("Bitte einen Text eingeben.")).toBeTruthy();
@@ -351,6 +357,22 @@ describe("calendar widget", () => {
       title: "Bad lüften",
       starts_on: "2026-11-20",
     });
+  });
+
+  it.each([
+    ["an absence", KINDS, "Abwesenheit"],
+    ["the first kind without absences", KINDS.slice(0, 2), null],
+  ])("starts the add dialog with %s", async (_, kinds, selected) => {
+    stub({ ...CALENDAR, kinds });
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Eintragen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eintragen" });
+    if (selected) {
+      expect(within(dialog).getByRole("combobox", { name: "Art" }).textContent).toContain(selected);
+    } else {
+      expect(within(dialog).getByRole("textbox", { name: /Was ist zu tun/ })).toBeTruthy();
+    }
   });
 
   it("shows no add button when nothing can be entered", async () => {
@@ -401,8 +423,7 @@ describe("calendar widget", () => {
     const fetchMock = stub(CALENDAR);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Eintragen" }));
-    const dialog = await screen.findByRole("dialog", { name: "Eintragen" });
+    const dialog = await addTodoDialog(user);
     await user.type(within(dialog).getByRole("textbox", { name: /Was ist zu tun/ }), "Bad putzen");
     // No end day until the todo repeats.
     expect(within(dialog).queryByText("Endet am")).toBeNull();

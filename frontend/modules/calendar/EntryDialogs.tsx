@@ -56,7 +56,10 @@ function NewEntryForm({ instance, kinds, day, onDone }: NewEntryProps & { onDone
   const t = useModuleTranslations();
   const messageFor = useModuleErrorMessage();
   const actor = useActor();
-  const [kind, setKind] = useState(kinds[0]?.kind);
+  // Absences are entered far more often than the rest, so the form starts with one.
+  const [kind, setKind] = useState(
+    (kinds.find((candidate) => candidate.kind === "absence") ?? kinds[0])?.kind,
+  );
   const [title, setTitle] = useState("");
   const [resident, setResident] = useState<string | undefined>(undefined);
   const [start, setStart] = useState(day);

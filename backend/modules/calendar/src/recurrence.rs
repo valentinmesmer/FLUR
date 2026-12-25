@@ -103,6 +103,21 @@ impl Recurrence {
     }
 }
 
+/// How a change of an occurrence's tick moves the later occurrences (rule CA15): by how many days,
+/// and the day of the tick that is set or taken back. A tick after the occurrence's day is late by
+/// the days in between; the rhythm follows that delay. `None` when nothing moves.
+#[must_use]
+pub fn rhythm_shift(
+    day: NaiveDate,
+    before: Option<NaiveDate>,
+    after: Option<NaiveDate>,
+) -> Option<(i32, NaiveDate)> {
+    let delay = |done: Option<NaiveDate>| done.map_or(0, |done| (done - day).num_days().max(0));
+    let shift = i32::try_from(delay(after) - delay(before)).ok()?;
+    let ticked = after.or(before)?;
+    (shift != 0).then_some((shift, ticked))
+}
+
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
@@ -216,6 +231,25 @@ mod tests {
     ) {
         let result = rule(Frequency::Weekly, interval, until).check(day(2026, 11, 5));
         assert_eq!(result.is_ok(), valid);
+    }
+
+    #[rstest]
+    #[case::late(None, Some(7), Some((2, 7)))]
+    #[case::taken_back(Some(7), None, Some((-2, 7)))]
+    #[case::on_the_day(None, Some(5), None)]
+    #[case::early(None, Some(3), None)]
+    #[case::unchanged(Some(7), Some(7), None)]
+    #[case::never_ticked(None, None, None)]
+    fn a_late_tick_shifts_the_rhythm(
+        #[case] before: Option<u32>,
+        #[case] after: Option<u32>,
+        #[case] expected: Option<(i32, u32)>,
+    ) {
+        let on = |d: u32| day(2026, 11, d);
+        assert_eq!(
+            rhythm_shift(on(5), before.map(on), after.map(on)),
+            expected.map(|(shift, ticked)| (shift, on(ticked)))
+        );
     }
 
     #[test]

@@ -1784,7 +1784,7 @@
         "tags": [
           "calendar"
         ],
-        "summary": "Rules CA1, CA2, CA4 and CA13.",
+        "summary": "Rules CA1, CA2, CA4, CA13 and CA15.",
         "operationId": "calendarUpdateEntry",
         "parameters": [
           {
